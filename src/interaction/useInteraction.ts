@@ -43,6 +43,11 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   // state so the render layer mounts an editor surface; the matching 'editing'
   // mode in modeRef drives the pointer/wheel suppressions.
   const [editingId, setEditingId] = useState<Id | null>(null);
+  // True when the editing session created the object itself (double-click empty
+  // space, or the +Text/+Formula buttons). On commit, an empty NEW object is
+  // removed so abandoned clicks don't litter the canvas; editing an EXISTING
+  // object never auto-deletes (your edits stand, even to empty).
+  const [editingIsNew, setEditingIsNew] = useState(false);
 
   // Mirrors of state for use inside imperative handlers (which must not read
   // stale closure values).
@@ -109,19 +114,31 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
   // --- Editing (text / formula) -------------------------------------------
   //
-  // Double-click a text or formula object to edit it. While editing, pan/drag/
-  // marquee/wheel are suppressed and the editor owns keyboard input (TipTap
-  // history for text; the textarea for formula). One command is committed on
-  // blur / Escape via the editor's registered commit function.
+  // Interaction model (selection / editing / typing-new):
+  //   single-click object      -> select it (replaces selection)
+  //   shift-click object       -> toggle it in/out of the selection
+  //   single-click empty       -> clear selection
+  //   drag object              -> move all selected objects together
+  //   drag empty               -> marquee-select intersecting objects
+  //   double-click text/formula-> edit that object
+  //   double-click empty       -> create a text object there and start typing
+  //   Space-drag / mid-drag / wheel -> pan ; ctrl/cmd+wheel -> zoom
+  //   Esc / click away / blur  -> commit the edit (empty NEW object is deleted)
+  //
+  // While editing, pan/drag/marquee/wheel are suppressed and the editor owns
+  // keyboard input (TipTap history for text; the textarea for formula). One
+  // command is committed on blur / Escape via the editor's registered commit.
 
   const handleExit = useCallback(() => {
     modeRef.current = IDLE;
     setEditingId(null);
+    setEditingIsNew(false);
   }, []);
 
-  const beginEdit = useCallback((id: Id) => {
+  const beginEdit = useCallback((id: Id, isNew = false) => {
     modeRef.current = { kind: 'editing', id };
     setEditingId(id);
+    setEditingIsNew(isNew);
   }, []);
 
   // Flush the current edit (if any) and exit. Called when a pointerdown lands
@@ -134,12 +151,22 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   const onDoubleClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       const id = objectAt(e.target);
-      if (!id) return;
-      const obj = snapshotRef.current.objects.get(id);
-      if (!obj) return;
-      if (obj.type === 'text' || obj.type === 'formula') beginEdit(id);
+      if (id) {
+        // Double-click an object: edit it (only text/formula have editors).
+        const obj = snapshotRef.current.objects.get(id);
+        if (obj && (obj.type === 'text' || obj.type === 'formula')) beginEdit(id, false);
+        return;
+      }
+      // Double-click empty space: drop a text object here and start typing.
+      const { wx, wy } = screenToWorld(e.clientX, e.clientY, cameraRef.current);
+      const newId = nanoid();
+      dispatcher.dispatch({
+        kind: 'addObject',
+        obj: { id: newId, type: 'text', x: wx, y: wy, w: 240, content: textDocFromString('') },
+      });
+      beginEdit(newId, true);
     },
-    [beginEdit, objectAt],
+    [beginEdit, dispatcher, objectAt],
   );
 
   // --- Pointer handlers (attached to the viewport) -------------------------
@@ -528,6 +555,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     selection,
     spaceHeld,
     editingId,
+    editingIsNew,
     commitEditRef,
     viewportRef,
     worldRef,

@@ -4,6 +4,9 @@ import type { Obj } from '../model/types';
 
 interface FormulaEditorProps {
   obj: Extract<Obj, { type: 'formula' }>;
+  // True when this edit session created the object (+Formula). On commit, an
+  // empty NEW formula is removed instead of saved as empty.
+  isNew: boolean;
   dispatcher: CommandDispatcher;
   commitRef: React.MutableRefObject<(() => void) | null>;
   onExit: () => void;
@@ -16,7 +19,7 @@ interface FormulaEditorProps {
  * command is dispatched on blur / Enter (one undo step); Escape reverts to the
  * original source and exits without committing.
  */
-export function FormulaEditor({ obj, dispatcher, commitRef, onExit }: FormulaEditorProps) {
+export function FormulaEditor({ obj, isNew, dispatcher, commitRef, onExit }: FormulaEditorProps) {
   const [draft, setDraft] = useState(obj.latex);
   const committedRef = useRef(false);
   const taRef = useRef<HTMLTextAreaElement>(null);
@@ -24,8 +27,11 @@ export function FormulaEditor({ obj, dispatcher, commitRef, onExit }: FormulaEdi
   const doCommit = (): void => {
     if (committedRef.current) return;
     committedRef.current = true;
-    // Avoid an undo step when nothing changed.
-    if (draft !== obj.latex) {
+    if (isNew && draft.trim() === '') {
+      // Abandoned new formula: remove it.
+      dispatcher.dispatch({ kind: 'removeObjects', ids: [obj.id] });
+    } else if (draft !== obj.latex) {
+      // Avoid an undo step when nothing changed.
       dispatcher.dispatch({ kind: 'setFormulaLatex', id: obj.id, latex: draft });
     }
     onExit();

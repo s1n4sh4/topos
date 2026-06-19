@@ -50,11 +50,13 @@ arrow so you can try the interactions immediately.
 - **Marquee select**: drag on empty space — a box selects everything it
   intersects. **Shift-drag** to add to the current selection.
 - **Move**: drag a selected object; all selected objects move together.
-- **Edit text**: toolbar **+ Text** (drops a box and starts typing immediately),
-  or **double-click** any text object. **Esc** or clicking elsewhere commits.
-- **Edit a formula**: toolbar **+ Formula**, then **double-click** the formula
-  and edit the raw LaTeX (e.g. `\frac{a}{b}`). **Cmd/Ctrl+Enter** commits;
-  **Esc** reverts.
+- **Add & type text**: **double-click empty space** (drops a box and starts
+  typing), or toolbar **+ Text**. Click away / **Esc** to commit. An empty new
+  box is discarded on commit.
+- **Edit existing text/formula**: **double-click** the object. Edit-existing is
+  never auto-deleted.
+- **Edit a formula**: toolbar **+ Formula**, then edit the raw LaTeX
+  (e.g. `\frac{a}{b}`). **Cmd/Ctrl+Enter** commits; **Esc** reverts.
 - **Paste**: copy text anywhere, then paste (**⌘/Ctrl+V**) on the canvas — a new
   text object appears at the viewport center.
 - **Delete**: select, then **Del/Backspace** or the toolbar **Delete** button.

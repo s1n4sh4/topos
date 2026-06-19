@@ -3,9 +3,13 @@ import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import type { CommandDispatcher } from '../commands/dispatch';
 import type { Obj, TextContent } from '../model/types';
+import { textContentFromDoc } from '../model/textContent';
 
 interface TextObjectEditorProps {
   obj: Extract<Obj, { type: 'text' }>;
+  // True when this edit session created the object (double-click empty, +Text).
+  // On commit, an empty NEW object is removed instead of saved as empty.
+  isNew: boolean;
   dispatcher: CommandDispatcher;
   // useInteraction registers its "commit the current edit" trigger here so a
   // pointerdown outside the editor can flush the edit before exiting.
@@ -21,7 +25,7 @@ interface TextObjectEditorProps {
  * command is dispatched on blur / Escape (one undo step), then onExit() unmounts
  * this surface and the static renderer takes over.
  */
-export function TextObjectEditor({ obj, dispatcher, commitRef, onExit }: TextObjectEditorProps) {
+export function TextObjectEditor({ obj, isNew, dispatcher, commitRef, onExit }: TextObjectEditorProps) {
   const committedRef = useRef(false);
   const editor = useEditor({
     extensions: useMemo(() => [StarterKit], []),
@@ -46,9 +50,13 @@ export function TextObjectEditor({ obj, dispatcher, commitRef, onExit }: TextObj
   const doCommit = (): void => {
     if (committedRef.current || !editor) return;
     committedRef.current = true;
-    // getJSON() is TipTap's JSONContent; cast at the boundary into our doc type.
     const content = editor.getJSON() as unknown as TextContent;
-    dispatcher.dispatch({ kind: 'setObjectContent', id: obj.id, content });
+    if (isNew && textContentFromDoc(content).trim() === '') {
+      // Abandoned new text box: remove it so empty clicks don't litter.
+      dispatcher.dispatch({ kind: 'removeObjects', ids: [obj.id] });
+    } else {
+      dispatcher.dispatch({ kind: 'setObjectContent', id: obj.id, content });
+    }
     onExit();
   };
   const doCommitRef = useRef(doCommit);

@@ -14,10 +14,11 @@ export function createSeedObjects(): Obj[] {
       y: 70,
       w: 320,
       content: textDocFromString(
-        'Tessera — double-click to edit me.\n' +
+        'Tessera\n' +
+          'Double-click empty space to add text.\n' +
+          'Double-click any text/formula to edit it.\n' +
           'Drag to move, shift-click to multi-select,\n' +
-          'Space-drag or two-finger scroll to pan,\n' +
-          'ctrl/cmd+scroll to zoom.',
+          'Space-drag or scroll to pan, ctrl/cmd+scroll to zoom.',
       ),
     },
     {

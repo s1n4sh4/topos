@@ -22,6 +22,7 @@ export function App() {
     selection,
     spaceHeld,
     editingId,
+    editingIsNew,
     commitEditRef,
     viewportRef,
     worldRef,
@@ -48,7 +49,7 @@ export function App() {
       obj: { id, type: 'text', x: wx - 150, y: wy - 20, w: 300, content: textDocFromString('') },
     });
     // Drop straight into edit mode so the user can type immediately.
-    beginEdit(id);
+    beginEdit(id, true);
   };
 
   const addFormula = () => {
@@ -59,7 +60,7 @@ export function App() {
       obj: { id, type: 'formula', x: wx - 130, y: wy - 30, w: 260, latex: 'x^2' },
     });
     // Drop straight into edit mode so the user can set the LaTeX immediately.
-    beginEdit(id);
+    beginEdit(id, true);
   };
 
   const editingObj = editingId ? snapshot.objects.get(editingId) : undefined;
@@ -86,6 +87,7 @@ export function App() {
             <EditingSurface
               key={editingObj.id}
               obj={editingObj}
+              isNew={editingIsNew}
               dispatcher={dispatcher}
               commitRef={commitEditRef}
               onExit={handleExit}
@@ -103,23 +105,37 @@ export function App() {
 // world coords and scales with zoom.
 function EditingSurface({
   obj,
+  isNew,
   dispatcher,
   commitRef,
   onExit,
 }: {
   obj: Obj;
+  isNew: boolean;
   dispatcher: CommandDispatcher;
   commitRef: React.MutableRefObject<(() => void) | null>;
   onExit: () => void;
 }) {
   if (obj.type === 'text') {
     return (
-      <TextObjectEditor obj={obj} dispatcher={dispatcher} commitRef={commitRef} onExit={onExit} />
+      <TextObjectEditor
+        obj={obj}
+        isNew={isNew}
+        dispatcher={dispatcher}
+        commitRef={commitRef}
+        onExit={onExit}
+      />
     );
   }
   if (obj.type === 'formula') {
     return (
-      <FormulaEditor obj={obj} dispatcher={dispatcher} commitRef={commitRef} onExit={onExit} />
+      <FormulaEditor
+        obj={obj}
+        isNew={isNew}
+        dispatcher={dispatcher}
+        commitRef={commitRef}
+        onExit={onExit}
+      />
     );
   }
   return null;
