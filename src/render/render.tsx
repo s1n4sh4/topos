@@ -59,23 +59,7 @@ function renderObject(obj: Obj, selected: boolean): ReactElement {
         />
       );
     case 'text':
-      return (
-        <div
-          key={obj.id}
-          data-id={obj.id}
-          className="obj text"
-          style={boxStyle(obj.x, obj.y, obj.w, undefined, selected, {
-            padding: 8,
-            whiteSpace: 'pre-wrap',
-            fontFamily: 'system-ui, sans-serif',
-            fontSize: 14,
-            lineHeight: 1.4,
-            color: '#111',
-          })}
-        >
-          {textContentFromDoc(obj.content)}
-        </div>
-      );
+      return <TextView obj={obj} selected={selected} />;
     case 'formula':
       return <FormulaView obj={obj} selected={selected} />;
     case 'line':
@@ -136,6 +120,40 @@ function renderObject(obj: Obj, selected: boolean): ReactElement {
       );
     }
   }
+}
+
+// Text render with a measured size (same pattern as FormulaView): a
+// ResizeObserver reports the real wrapped height into the measure cache so
+// hit-test / marquee match the on-screen box (wrapping is accounted for, not
+// just newline count). Paints only — never mutates the model.
+function TextView({ obj, selected }: { obj: Extract<Obj, { type: 'text' }>; selected: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = (): void => setMeasuredSize(obj.id, { w: el.offsetWidth, h: el.offsetHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [obj.id]);
+  return (
+    <div
+      key={obj.id}
+      data-id={obj.id}
+      className="obj text"
+      style={boxStyle(obj.x, obj.y, obj.w, undefined, selected, {
+        padding: 8,
+        whiteSpace: 'pre-wrap',
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: 14,
+        lineHeight: 1.4,
+        color: '#111',
+      })}
+    >
+      {textContentFromDoc(obj.content)}
+    </div>
+  );
 }
 
 // Formula render with a measured size: a ResizeObserver reports the real
@@ -200,6 +218,10 @@ export function objBBox(obj: Obj): BBox {
     case 'ellipse':
       return { x: obj.x, y: obj.y, w: obj.w, h: obj.h };
     case 'text': {
+      // Prefer the measured wrapped size; fall back to the line-count estimate
+      // until the text has been laid out at least once.
+      const m = getMeasuredSize(obj.id);
+      if (m) return { x: obj.x, y: obj.y, w: m.w, h: m.h };
       const text = textContentFromDoc(obj.content);
       const lines = Math.max(1, text.split('\n').length);
       return { x: obj.x, y: obj.y, w: obj.w, h: lines * TEXT_LINE_HEIGHT + TEXT_PADDING };

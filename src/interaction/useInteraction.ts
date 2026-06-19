@@ -7,7 +7,7 @@ import { textDocFromString } from '../model/textContent';
 import type { Camera } from '../camera/types';
 import { IDENTITY_CAMERA } from '../camera/types';
 import { clampZoom, screenToWorld, worldTransformCss, zoomAtCursor } from '../camera/transform';
-import { selectByMarquee, selectOne, toggleSelection } from './selection';
+import { hitTest, selectByMarquee, selectOne, toggleSelection } from './selection';
 import { IDLE, type PointerMode } from './state-machine';
 
 // A click/drag smaller than this is inert (treated as a click, not a gesture).
@@ -150,7 +150,12 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
   const onDoubleClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
-      const id = objectAt(e.target);
+      // NOTE: we hit-test by coordinates, not e.target. The first pointerdown of
+      // a double-click calls setPointerCapture on the viewport, which (per spec)
+      // retargets the resulting dblclick to the viewport element — so e.target
+      // is unreliable here. Coordinate hit-test is robust to that.
+      const { wx, wy } = screenToWorld(e.clientX, e.clientY, cameraRef.current);
+      const id = hitTest(snapshotRef.current, wx, wy);
       if (id) {
         // Double-click an object: edit it (only text/formula have editors).
         const obj = snapshotRef.current.objects.get(id);
@@ -158,7 +163,6 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         return;
       }
       // Double-click empty space: drop a text object here and start typing.
-      const { wx, wy } = screenToWorld(e.clientX, e.clientY, cameraRef.current);
       const newId = nanoid();
       dispatcher.dispatch({
         kind: 'addObject',
@@ -166,7 +170,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       });
       beginEdit(newId, true);
     },
-    [beginEdit, dispatcher, objectAt],
+    [beginEdit, dispatcher],
   );
 
   // --- Pointer handlers (attached to the viewport) -------------------------
