@@ -6,8 +6,22 @@ export type Command =
   | { kind: 'addObject'; obj: Obj }
   | { kind: 'removeObjects'; ids: Id[] }
   | { kind: 'moveObjects'; ids: Id[]; dx: number; dy: number }
+  // Geometry resize. Dedicated + type-safe (only x/y/w/h, all optional) so the
+  // command is explicit and applies cleanly across object types: text/formula
+  // take x/y/w (height is content-driven); rect/ellipse take x/y/w/h. One
+  // resize drag dispatches a single resizeObject on pointerup (one undo step).
+  | { kind: 'resizeObject'; id: Id; x?: number; y?: number; w?: number; h?: number }
   | { kind: 'updateObject'; id: Id; patch: Partial<Omit<Obj, 'id' | 'type'>> }
   | { kind: 'reorder'; id: Id; toIndex: number }
+  // Move a set of objects in the paint order as one block (one undo step):
+  // front/back jump to the top/bottom; forward/backward shift by one slot.
+  | { kind: 'reorderObjects'; ids: Id[]; placement: 'front' | 'back' | 'forward' | 'backward' }
+  // Rotation about the object's center, in radians (box-like objects only).
+  | { kind: 'rotateObject'; id: Id; rotation: number }
+  // Grouping: assign every id to the same new groupId (selected/moved as a unit),
+  // or clear the groupId on every id. Selection expands a hit to the whole group.
+  | { kind: 'group'; ids: Id[]; groupId: Id }
+  | { kind: 'ungroup'; ids: Id[] }
   // Phase 2 content edits. Dedicated, type-safe commands (rather than the loose
   // updateObject patch) so the content mutation is explicit and one undo step.
   | { kind: 'setObjectContent'; id: Id; content: TextContent }
