@@ -16,9 +16,12 @@ export function createSeedObjects(): Obj[] {
       content: textDocFromString(
         'Tessera\n' +
           'Double-click empty space to add text.\n' +
-          'Double-click any text/formula to edit it.\n' +
-          'Drag to move, shift-click to multi-select,\n' +
-          'Space-drag or scroll to pan, ctrl/cmd+scroll to zoom.',
+          'Double-click (or press Enter on) a text/formula to edit it.\n' +
+          'While editing, type $E=mc^2$ for inline math or $$\\int_0^1 x^2\\,dx$$ for display math.\n' +
+          'While editing, use the toolbar for bold / italic / headings / lists.\n' +
+          'Select something and drag its handles to resize.\n' +
+          'Drag to move, shift-click to multi-select; ] / [ change z-order; Ctrl/Cmd+G groups.\n' +
+          'Space-drag or scroll to pan, ctrl/cmd+scroll or pinch to zoom.',
       ),
     },
     {

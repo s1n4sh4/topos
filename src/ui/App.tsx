@@ -4,6 +4,7 @@ import { ModelStore } from '../model/store';
 import { CommandDispatcher } from '../commands/dispatch';
 import { useSnapshot } from './useSnapshot';
 import { renderObjects } from '../render/render';
+import { SelectionHandles, isResizable } from '../render/SelectionHandles';
 import { TextObjectEditor } from '../render/TextObjectEditor';
 import { FormulaEditor } from '../render/FormulaEditor';
 import { Toolbar } from './Toolbar';
@@ -27,11 +28,19 @@ export function App() {
     viewportRef,
     worldRef,
     marqueeRef,
+    handlesRef,
+    vGuideRef,
+    hGuideRef,
     handlers,
     beginEdit,
+    startResize,
+    startRotate,
     handleExit,
     resetZoom,
     deleteSelection,
+    reorderSelection,
+    groupSelection,
+    ungroupSelection,
   } = useInteraction({ dispatcher, snapshot });
 
   // World point at the center of the current viewport — used to place new
@@ -63,7 +72,44 @@ export function App() {
     beginEdit(id, true);
   };
 
+  const addRect = () => {
+    const { wx, wy } = worldCenter();
+    dispatcher.dispatch({
+      kind: 'addObject',
+      obj: { id: nanoid(), type: 'rect', x: wx - 60, y: wy - 40, w: 120, h: 80, stroke: '#10b981', fill: '#d1fae5' },
+    });
+  };
+
+  const addEllipse = () => {
+    const { wx, wy } = worldCenter();
+    dispatcher.dispatch({
+      kind: 'addObject',
+      obj: { id: nanoid(), type: 'ellipse', x: wx - 60, y: wy - 45, w: 120, h: 90, stroke: '#f59e0b', fill: '#fef3c7' },
+    });
+  };
+
+  const addLine = () => {
+    const { wx, wy } = worldCenter();
+    dispatcher.dispatch({
+      kind: 'addObject',
+      obj: { id: nanoid(), type: 'line', x1: wx - 80, y1: wy, x2: wx + 80, y2: wy, stroke: '#6b7280' },
+    });
+  };
+
+  const addArrow = () => {
+    const { wx, wy } = worldCenter();
+    dispatcher.dispatch({
+      kind: 'addObject',
+      obj: { id: nanoid(), type: 'arrow', x1: wx - 80, y1: wy, x2: wx + 80, y2: wy, stroke: '#ef4444' },
+    });
+  };
+
   const editingObj = editingId ? snapshot.objects.get(editingId) : undefined;
+
+  // Resize handles show for a single, resizable, non-editing selection.
+  const soleId = selection.size === 1 ? [...selection][0] : undefined;
+  const soleObj = soleId ? snapshot.objects.get(soleId) : undefined;
+  const handleObj = soleObj && soleObj.id !== editingId && isResizable(soleObj) ? soleObj : undefined;
 
   return (
     <>
@@ -75,6 +121,13 @@ export function App() {
         onDelete={deleteSelection}
         onAddText={addText}
         onAddFormula={addFormula}
+        onAddRect={addRect}
+        onAddEllipse={addEllipse}
+        onAddLine={addLine}
+        onAddArrow={addArrow}
+        onReorder={reorderSelection}
+        onGroup={groupSelection}
+        onUngroup={ungroupSelection}
       />
       <div
         ref={viewportRef}
@@ -83,6 +136,16 @@ export function App() {
       >
         <div ref={worldRef} className="world">
           {renderObjects(snapshot, selection, editingId)}
+          {handleObj && (
+            <SelectionHandles
+              key={handleObj.id}
+              obj={handleObj}
+              zoom={camera.k}
+              onResizeStart={startResize}
+              onRotateStart={startRotate}
+              handlesRef={handlesRef}
+            />
+          )}
           {editingObj && (
             <EditingSurface
               key={editingObj.id}
@@ -95,6 +158,8 @@ export function App() {
           )}
         </div>
         <div ref={marqueeRef} className="marquee" style={{ display: 'none' }} />
+        <div ref={vGuideRef} className="snap-guide v" style={{ display: 'none' }} />
+        <div ref={hGuideRef} className="snap-guide h" style={{ display: 'none' }} />
       </div>
     </>
   );
