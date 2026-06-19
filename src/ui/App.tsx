@@ -1,16 +1,17 @@
 import { useState } from 'react';
+import { nanoid } from 'nanoid';
 import { ModelStore } from '../model/store';
 import { CommandDispatcher } from '../commands/dispatch';
 import { useSnapshot } from './useSnapshot';
 import { renderObjects } from '../render/render';
+import { TextObjectEditor } from '../render/TextObjectEditor';
+import { FormulaEditor } from '../render/FormulaEditor';
 import { Toolbar } from './Toolbar';
 import { useInteraction } from '../interaction/useInteraction';
-import { worldTransformCss } from '../camera/transform';
+import { screenToWorld } from '../camera/transform';
+import { textDocFromString } from '../model/textContent';
+import type { Obj } from '../model/types';
 
-// Wires the model + command layer + interaction engine to the DOM. The viewport
-// owns the pointer/wheel/keyboard handlers; the .world div carries the camera
-// transform and holds the objects (in world units). The marquee is a viewport
-// child drawn in screen space.
 export function App() {
   const [store] = useState(() => new ModelStore());
   const [dispatcher] = useState(() => new CommandDispatcher(store));
@@ -20,13 +21,48 @@ export function App() {
     camera,
     selection,
     spaceHeld,
+    editingId,
+    commitEditRef,
     viewportRef,
     worldRef,
     marqueeRef,
     handlers,
+    beginEdit,
+    handleExit,
     resetZoom,
     deleteSelection,
   } = useInteraction({ dispatcher, snapshot });
+
+  // World point at the center of the current viewport — used to place new
+  // objects where the user is looking.
+  const worldCenter = () => {
+    const { wx, wy } = screenToWorld(window.innerWidth / 2, window.innerHeight / 2, camera);
+    return { wx, wy };
+  };
+
+  const addText = () => {
+    const { wx, wy } = worldCenter();
+    const id = nanoid();
+    dispatcher.dispatch({
+      kind: 'addObject',
+      obj: { id, type: 'text', x: wx - 150, y: wy - 20, w: 300, content: textDocFromString('') },
+    });
+    // Drop straight into edit mode so the user can type immediately.
+    beginEdit(id);
+  };
+
+  const addFormula = () => {
+    const { wx, wy } = worldCenter();
+    const id = nanoid();
+    dispatcher.dispatch({
+      kind: 'addObject',
+      obj: { id, type: 'formula', x: wx - 130, y: wy - 30, w: 260, latex: 'x^2' },
+    });
+    // Drop straight into edit mode so the user can set the LaTeX immediately.
+    beginEdit(id);
+  };
+
+  const editingObj = editingId ? snapshot.objects.get(editingId) : undefined;
 
   return (
     <>
@@ -36,17 +72,55 @@ export function App() {
         selectionSize={selection.size}
         onResetZoom={resetZoom}
         onDelete={deleteSelection}
+        onAddText={addText}
+        onAddFormula={addFormula}
       />
       <div
         ref={viewportRef}
         className={`viewport${spaceHeld ? ' space' : ''}`}
         {...handlers}
       >
-        <div ref={worldRef} className="world" style={{ transform: worldTransformCss(camera) }}>
-          {renderObjects(snapshot, selection)}
+        <div ref={worldRef} className="world">
+          {renderObjects(snapshot, selection, editingId)}
+          {editingObj && (
+            <EditingSurface
+              key={editingObj.id}
+              obj={editingObj}
+              dispatcher={dispatcher}
+              commitRef={commitEditRef}
+              onExit={handleExit}
+            />
+          )}
         </div>
         <div ref={marqueeRef} className="marquee" style={{ display: 'none' }} />
       </div>
     </>
   );
+}
+
+// Mounts the right editor for the object being edited. Rendered as a sibling of
+// the static objects inside the (camera-transformed) world div so it sits in
+// world coords and scales with zoom.
+function EditingSurface({
+  obj,
+  dispatcher,
+  commitRef,
+  onExit,
+}: {
+  obj: Obj;
+  dispatcher: CommandDispatcher;
+  commitRef: React.MutableRefObject<(() => void) | null>;
+  onExit: () => void;
+}) {
+  if (obj.type === 'text') {
+    return (
+      <TextObjectEditor obj={obj} dispatcher={dispatcher} commitRef={commitRef} onExit={onExit} />
+    );
+  }
+  if (obj.type === 'formula') {
+    return (
+      <FormulaEditor obj={obj} dispatcher={dispatcher} commitRef={commitRef} onExit={onExit} />
+    );
+  }
+  return null;
 }

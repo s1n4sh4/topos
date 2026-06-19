@@ -1,0 +1,103 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { EditorContent, useEditor } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import type { CommandDispatcher } from '../commands/dispatch';
+import type { Obj, TextContent } from '../model/types';
+
+interface TextObjectEditorProps {
+  obj: Extract<Obj, { type: 'text' }>;
+  dispatcher: CommandDispatcher;
+  // useInteraction registers its "commit the current edit" trigger here so a
+  // pointerdown outside the editor can flush the edit before exiting.
+  commitRef: React.MutableRefObject<(() => void) | null>;
+  onExit: () => void;
+}
+
+/**
+ * The editing surface for one text object. Mounts a TipTap editor initialized
+ * from the object's stored JSON doc. Typing updates the editor's internal
+ * ProseMirror state ONLY — onUpdate is a no-op, so there is no per-keystroke
+ * dispatch, no Yjs churn, and no canvas re-render. Exactly ONE setObjectContent
+ * command is dispatched on blur / Escape (one undo step), then onExit() unmounts
+ * this surface and the static renderer takes over.
+ */
+export function TextObjectEditor({ obj, dispatcher, commitRef, onExit }: TextObjectEditorProps) {
+  const committedRef = useRef(false);
+  const editor = useEditor({
+    extensions: useMemo(() => [StarterKit], []),
+    content: obj.content,
+    editable: true,
+    // No per-keystroke commit — the whole point of the hot-path rule.
+    onUpdate: () => {},
+    editorProps: {
+      attributes: { class: 'tiptap-edit', 'data-editing': 'true' },
+      handleKeyDown: (_view, e) => {
+        if (e.key === 'Escape') {
+          doCommitRef.current();
+          return true;
+        }
+        return false;
+      },
+    },
+  });
+
+  // Keep a ref to the latest commit so handleKeyDown / onBlur never close over a
+  // stale editor instance.
+  const doCommit = (): void => {
+    if (committedRef.current || !editor) return;
+    committedRef.current = true;
+    // getJSON() is TipTap's JSONContent; cast at the boundary into our doc type.
+    const content = editor.getJSON() as unknown as TextContent;
+    dispatcher.dispatch({ kind: 'setObjectContent', id: obj.id, content });
+    onExit();
+  };
+  const doCommitRef = useRef(doCommit);
+  doCommitRef.current = doCommit;
+
+  // Register/unregister the commit trigger for external callers (useInteraction).
+  useEffect(() => {
+    commitRef.current = () => doCommitRef.current();
+    return () => {
+      commitRef.current = null;
+    };
+  }, [commitRef]);
+
+  // Focus on mount so typing works immediately.
+  useEffect(() => {
+    editor?.commands.focus();
+  }, [editor]);
+
+  // Commit when the editor loses focus (e.g. user clicks another focusable
+  // element). The committedRef guard prevents a double commit when Escape also
+  // blurs.
+  useEffect(() => {
+    if (!editor) return;
+    const handler = (): void => doCommitRef.current();
+    editor.on('blur', handler);
+    return () => {
+      editor.off('blur', handler);
+    };
+  }, [editor]);
+
+  return (
+    <div
+      data-id={obj.id}
+      data-editing="true"
+      className="obj text editing"
+      style={{
+        position: 'absolute',
+        left: obj.x,
+        top: obj.y,
+        width: obj.w,
+        boxSizing: 'border-box',
+        padding: 8,
+        background: '#fff',
+        border: '2px solid #6366f1',
+        borderRadius: 4,
+        outline: 'none',
+      }}
+    >
+      <EditorContent editor={editor} />
+    </div>
+  );
+}

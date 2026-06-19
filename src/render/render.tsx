@@ -1,5 +1,8 @@
-import type { CSSProperties, ReactElement } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactElement } from 'react';
 import type { BBox, Id, Obj, Snapshot } from '../model/types';
+import { textContentFromDoc } from '../model/textContent';
+import { KaTeXView } from './KaTeXView';
+import { getMeasuredSize, setMeasuredSize } from './measure';
 
 // Pure render: a function of (snapshot, selection) -> DOM/SVG. No camera read
 // (objects live in world coords inside the .world div, which carries the camera
@@ -9,12 +12,19 @@ const SELECTED_OUTLINE = '2px solid #6366f1';
 const TEXT_LINE_HEIGHT = 20; // px per line (fontSize 14 * 1.4 ≈ 19.6)
 const TEXT_PADDING = 16; // 8px top + 8px bottom
 
-export function renderObjects(snapshot: Snapshot, selection: ReadonlySet<Id>): ReactElement {
+export function renderObjects(
+  snapshot: Snapshot,
+  selection: ReadonlySet<Id>,
+  editingId: Id | null = null,
+): ReactElement {
   return (
     <>
       {snapshot.z.map((id) => {
         const obj = snapshot.objects.get(id);
         if (!obj) return null;
+        // The object being edited is rendered as an editor surface by App, not
+        // by the static renderer — skip it here to avoid a double render.
+        if (id === editingId) return null;
         return renderObject(obj, selection.has(id));
       })}
     </>
@@ -63,9 +73,11 @@ function renderObject(obj: Obj, selected: boolean): ReactElement {
             color: '#111',
           })}
         >
-          {obj.content}
+          {textContentFromDoc(obj.content)}
         </div>
       );
+    case 'formula':
+      return <FormulaView obj={obj} selected={selected} />;
     case 'line':
     case 'arrow': {
       const minX = Math.min(obj.x1, obj.x2);
@@ -126,6 +138,38 @@ function renderObject(obj: Obj, selected: boolean): ReactElement {
   }
 }
 
+// Formula render with a measured size: a ResizeObserver reports the real
+// rendered box (world units) into the measure cache so hit-test / marquee
+// match the on-screen formula instead of a hardcoded height. The component
+// still only paints — it never mutates the model.
+function FormulaView({ obj, selected }: { obj: Extract<Obj, { type: 'formula' }>; selected: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = (): void => setMeasuredSize(obj.id, { w: el.offsetWidth, h: el.offsetHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [obj.id]);
+  return (
+    <div
+      key={obj.id}
+      data-id={obj.id}
+      className="obj formula"
+      style={boxStyle(obj.x, obj.y, obj.w, undefined, selected, {
+        padding: 8,
+        background: '#fff',
+        border: '1px solid #e5e7eb',
+        borderRadius: 6,
+      })}
+    >
+      <KaTeXView latex={obj.latex} displayMode />
+    </div>
+  );
+}
+
 function boxStyle(
   x: number,
   y: number,
@@ -156,8 +200,15 @@ export function objBBox(obj: Obj): BBox {
     case 'ellipse':
       return { x: obj.x, y: obj.y, w: obj.w, h: obj.h };
     case 'text': {
-      const lines = Math.max(1, obj.content.split('\n').length);
+      const text = textContentFromDoc(obj.content);
+      const lines = Math.max(1, text.split('\n').length);
       return { x: obj.x, y: obj.y, w: obj.w, h: lines * TEXT_LINE_HEIGHT + TEXT_PADDING };
+    }
+    case 'formula': {
+      // Prefer the measured rendered size (world units); fall back to an
+      // estimate until the formula has been laid out at least once.
+      const m = getMeasuredSize(obj.id);
+      return { x: obj.x, y: obj.y, w: m?.w ?? obj.w, h: m?.h ?? 56 };
     }
     case 'line':
     case 'arrow': {

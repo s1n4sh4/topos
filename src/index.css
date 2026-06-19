@@ -111,3 +111,37 @@ body {
   text-align: center;
   color: #374151;
 }
+
+/* --- TipTap text editor (mounted only for the object being edited) --- */
+.tiptap-edit {
+  min-height: 1.4em;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #111;
+  white-space: pre-wrap;
+  outline: none;
+}
+.tiptap-edit:empty::before {
+  content: 'Type…';
+  color: #9ca3af;
+  pointer-events: none;
+}
+
+/* --- Formula editor --- */
+.formula-editor-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b7280;
+  margin-bottom: 4px;
+}
+
+.katex-out {
+  /* KaTeX uses em units, so this scales correctly inside the world div. */
+  font-size: 18px;
+}
+.formula .katex-out {
+  overflow-x: auto;
+}
+

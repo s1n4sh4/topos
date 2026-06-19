@@ -33,12 +33,13 @@ export class CommandDispatcher {
         return;
       }
       case 'removeObjects': {
-        for (const id of cmd.ids) {
-          if (!objects.has(id)) continue;
-          objects.delete(id);
-          const idx = z.toArray().indexOf(id);
-          if (idx >= 0) z.delete(idx, 1);
-        }
+        const toDelete = new Set(cmd.ids);
+        // One pass over z: drop the deleted ids, preserving the order of the
+        // rest. (Avoids the O(n*m) indexOf+delete-per-id of the naive approach.)
+        const remaining = z.toArray().filter((id) => !toDelete.has(id));
+        z.delete(0, z.length);
+        z.push(remaining);
+        for (const id of cmd.ids) objects.delete(id);
         return;
       }
       case 'moveObjects': {
@@ -62,6 +63,18 @@ export class CommandDispatcher {
         if (idx === target) return;
         z.delete(idx, 1);
         z.insert(target, [cmd.id]);
+        return;
+      }
+      case 'setObjectContent': {
+        const obj = objects.get(cmd.id);
+        if (!obj || obj.type !== 'text') return;
+        objects.set(cmd.id, { ...obj, content: cmd.content });
+        return;
+      }
+      case 'setFormulaLatex': {
+        const obj = objects.get(cmd.id);
+        if (!obj || obj.type !== 'formula') return;
+        objects.set(cmd.id, { ...obj, latex: cmd.latex });
         return;
       }
     }
@@ -108,6 +121,8 @@ function translateObj(obj: Obj, dx: number, dy: number): Obj {
       return { ...obj, x1: obj.x1 + dx, y1: obj.y1 + dy, x2: obj.x2 + dx, y2: obj.y2 + dy };
     case 'arrow':
       return { ...obj, x1: obj.x1 + dx, y1: obj.y1 + dy, x2: obj.x2 + dx, y2: obj.y2 + dy };
+    case 'formula':
+      return { ...obj, x: obj.x + dx, y: obj.y + dy };
   }
 }
 
@@ -125,6 +140,8 @@ function applyPatch(obj: Obj, patch: Partial<Omit<Obj, 'id' | 'type'>>): Obj {
     case 'line':
       return { ...obj, ...patch };
     case 'arrow':
+      return { ...obj, ...patch };
+    case 'formula':
       return { ...obj, ...patch };
   }
 }

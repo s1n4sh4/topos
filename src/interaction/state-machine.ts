@@ -8,6 +8,11 @@ import type { Id } from '../model/types';
 
 export type PointerMode =
   | { kind: 'idle' }
+  // Editing a text/formula object. While this mode is active, pan/drag/marquee
+  // and wheel zoom are suppressed so the editor owns pointer + keyboard input.
+  // The editing id is also held in React state (editingId) so the render layer
+  // knows which object mounts an editor surface.
+  | { kind: 'editing'; id: Id }
   // Panning the camera. We track the screen-space anchor + the camera at drag
   // start; moving applies cam = camStart + (sx - startSx, sy - startSy).
   | { kind: 'pan'; startSx: number; startSy: number; camStart: Camera }
