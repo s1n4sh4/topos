@@ -1,0 +1,388 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import type { CommandDispatcher } from '../commands/dispatch';
+import type { Id, Snapshot } from '../model/types';
+import type { Camera } from '../camera/types';
+import { IDENTITY_CAMERA } from '../camera/types';
+import { clampZoom, screenToWorld, worldTransformCss, zoomAtCursor } from '../camera/transform';
+import { selectByMarquee, selectOne, toggleSelection } from './selection';
+import { IDLE, type PointerMode } from './state-machine';
+
+const DRAG_THRESHOLD = 3; // world px — a click smaller than this is not a drag
+
+interface UseInteractionArgs {
+  dispatcher: CommandDispatcher;
+  snapshot: Snapshot;
+}
+
+/**
+ * Owns camera + selection state and the entire pointer/wheel/keyboard state
+ * machine. The hot path (pointermove during pan / marquee / drag) updates DOM
+ * imperatively via refs and NEVER calls setState, so React does not re-render
+ * per move. State is committed only at boundaries: pointerup (camera/selection/
+ * move), a click that changes selection, or a discrete wheel tick.
+ */
+export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
+  const [camera, setCamera] = useState<Camera>(IDENTITY_CAMERA);
+  const [selection, setSelection] = useState<Set<Id>>(() => new Set());
+  const [spaceHeld, setSpaceHeld] = useState(false);
+
+  // Mirrors of state for use inside imperative handlers (which must not read
+  // stale closure values).
+  const cameraRef = useRef(camera);
+  const selectionRef = useRef(selection);
+  const snapshotRef = useRef(snapshot);
+  const spaceRef = useRef(false);
+  const modeRef = useRef<PointerMode>(IDLE);
+
+  // DOM refs.
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const worldRef = useRef<HTMLDivElement>(null);
+  const marqueeRef = useRef<HTMLDivElement>(null);
+
+  cameraRef.current = camera;
+  selectionRef.current = selection;
+  snapshotRef.current = snapshot;
+
+  // Commit a new camera: update the ref (so handlers see it) and trigger the
+  // one re-render that syncs the toolbar % and reconciles the world transform.
+  const commitCamera = useCallback((cam: Camera) => {
+    cameraRef.current = cam;
+    setCamera(cam);
+  }, []);
+
+  const screenToWorldAt = useCallback((sx: number, sy: number) => {
+    return screenToWorld(sx, sy, cameraRef.current);
+  }, []);
+
+  // Begin a camera pan from a pointerdown.
+  const startPan = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    viewportRef.current?.setPointerCapture(e.pointerId);
+    modeRef.current = {
+      kind: 'pan',
+      startSx: e.clientX,
+      startSy: e.clientY,
+      camStart: cameraRef.current,
+    };
+    viewportRef.current?.classList.add('panning');
+  }, []);
+
+  // Resolve the object element under a pointer (or null if empty space).
+  const objectAt = useCallback((target: EventTarget | null): Id | null => {
+    if (!(target instanceof HTMLElement)) return null;
+    const el = target.closest('[data-id]');
+    return el?.getAttribute('data-id') ?? null;
+  }, []);
+
+  // --- Pointer handlers (attached to the viewport) -------------------------
+
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      // Middle mouse always pans, even over an object.
+      if (e.button === 1) {
+        startPan(e);
+        return;
+      }
+      // Only the primary button starts the other interactions.
+      if (e.button !== 0) return;
+      const sx = e.clientX;
+      const sy = e.clientY;
+      const id = objectAt(e.target);
+
+      // Space-drag always pans, even over an object.
+      if (spaceRef.current) {
+        startPan(e);
+        return;
+      }
+
+      if (id) {
+        if (e.shiftKey) {
+          // Shift-click toggles membership; no drag starts.
+          setSelection(toggleSelection(selectionRef.current, id));
+          modeRef.current = IDLE;
+          return;
+        }
+        // Plain click on an object: drag the selection. If the target isn't
+        // already selected, it becomes a solo selection first.
+        const sel = selectionRef.current;
+        const ids = sel.has(id) ? [...sel] : [id];
+        if (!sel.has(id)) setSelection(selectOne(id));
+        const els = collectEls(ids);
+        viewportRef.current?.setPointerCapture(e.pointerId);
+        const { wx, wy } = screenToWorldAt(sx, sy);
+        modeRef.current = { kind: 'drag', startWx: wx, startWy: wy, ids, els };
+        return;
+      }
+
+      // Empty space: marquee. Shift adds to the current selection.
+      const additive = e.shiftKey;
+      const base = additive ? new Set(selectionRef.current) : new Set<Id>();
+      if (!additive) setSelection(new Set());
+      viewportRef.current?.setPointerCapture(e.pointerId);
+      modeRef.current = {
+        kind: 'marquee',
+        startSx: sx,
+        startSy: sy,
+        curSx: sx,
+        curSy: sy,
+        additive,
+        base,
+      };
+    },
+    [objectAt, screenToWorldAt],
+  );
+
+  const onPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const mode = modeRef.current;
+      const sx = e.clientX;
+      const sy = e.clientY;
+
+      if (mode.kind === 'pan') {
+        const cam = {
+          ...mode.camStart,
+          x: mode.camStart.x + (sx - mode.startSx),
+          y: mode.camStart.y + (sy - mode.startSy),
+        };
+        cameraRef.current = cam;
+        const world = worldRef.current;
+        if (world) world.style.transform = worldTransformCss(cam);
+        return;
+      }
+
+      if (mode.kind === 'marquee') {
+        mode.curSx = sx;
+        mode.curSy = sy;
+        const left = Math.min(mode.startSx, sx);
+        const top = Math.min(mode.startSy, sy);
+        const w = Math.abs(sx - mode.startSx);
+        const h = Math.abs(sy - mode.startSy);
+        const m = marqueeRef.current;
+        if (m) {
+          m.style.display = 'block';
+          m.style.left = `${left}px`;
+          m.style.top = `${top}px`;
+          m.style.width = `${w}px`;
+          m.style.height = `${h}px`;
+        }
+        return;
+      }
+
+      if (mode.kind === 'drag') {
+        const { wx, wy } = screenToWorldAt(sx, sy);
+        const dx = wx - mode.startWx;
+        const dy = wy - mode.startWy;
+        const t = `translate(${dx}px, ${dy}px)`;
+        for (const el of mode.els) el.style.transform = t;
+        return;
+      }
+    },
+    [screenToWorldAt],
+  );
+
+  const onPointerUp = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const mode = modeRef.current;
+      modeRef.current = IDLE;
+      viewportRef.current?.classList.remove('panning');
+      try {
+        viewportRef.current?.releasePointerCapture(e.pointerId);
+      } catch {
+        /* pointer may already be released */
+      }
+
+      if (mode.kind === 'pan') {
+        commitCamera(cameraRef.current);
+        return;
+      }
+
+      if (mode.kind === 'marquee') {
+        const m = marqueeRef.current;
+        if (m) m.style.display = 'none';
+        // Convert the screen-space rect to world coords, then intersect.
+        const a = screenToWorld(mode.startSx, mode.startSy, cameraRef.current);
+        const b = screenToWorld(mode.curSx, mode.curSy, cameraRef.current);
+        const rect = {
+          x: Math.min(a.wx, b.wx),
+          y: Math.min(a.wy, b.wy),
+          w: Math.abs(a.wx - b.wx),
+          h: Math.abs(a.wy - b.wy),
+        };
+        const hits = selectByMarquee(snapshotRef.current, rect);
+        const next = mode.additive
+          ? new Set([...mode.base, ...hits])
+          : hits;
+        setSelection(next);
+        return;
+      }
+
+      if (mode.kind === 'drag') {
+        const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
+        const dx = wx - mode.startWx;
+        const dy = wy - mode.startWy;
+        // A click (no meaningful move) is not a command — leave the model alone.
+        if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) {
+          for (const el of mode.els) el.style.transform = '';
+          return;
+        }
+        // Commit synchronously so React updates each object's left/top BEFORE
+        // we clear the live transform — otherwise there's a one-frame snap back.
+        flushSync(() => {
+          dispatcher.dispatch({ kind: 'moveObjects', ids: mode.ids, dx, dy });
+        });
+        for (const el of mode.els) el.style.transform = '';
+        return;
+      }
+    },
+    [commitCamera, dispatcher, screenToWorldAt],
+  );
+
+  const onPointerCancel = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const mode = modeRef.current;
+    modeRef.current = IDLE;
+    viewportRef.current?.classList.remove('panning');
+    if (marqueeRef.current) marqueeRef.current.style.display = 'none';
+    // Discard any in-flight drag transform.
+    if (mode.kind === 'drag') for (const el of mode.els) el.style.transform = '';
+    try {
+      viewportRef.current?.releasePointerCapture(e.pointerId);
+    } catch {
+      /* noop */
+    }
+  }, []);
+
+  // --- Wheel: plain scroll pans, ctrl/cmd+scroll zooms at the cursor --------
+
+  const onWheel = useCallback(
+    (e: React.WheelEvent<HTMLDivElement>) => {
+      // We always preventDefault: the surface is the whole canvas, never a
+      // scrollable page. (Passive listeners can't preventDefault, so the
+      // native listener below is attached manually as non-passive.)
+      const cam = cameraRef.current;
+      if (e.ctrlKey || e.metaKey) {
+        const factor = Math.exp(-e.deltaY * 0.0015);
+        const kNew = clampZoom(cam.k * factor);
+        const next = zoomAtCursor({ sx: e.clientX, sy: e.clientY }, kNew, cam);
+        cameraRef.current = next;
+        if (worldRef.current) worldRef.current.style.transform = worldTransformCss(next);
+        commitCamera(next);
+      } else {
+        const next = { ...cam, x: cam.x - e.deltaX, y: cam.y - e.deltaY };
+        cameraRef.current = next;
+        if (worldRef.current) worldRef.current.style.transform = worldTransformCss(next);
+        commitCamera(next);
+      }
+    },
+    [commitCamera],
+  );
+
+  // React's onWheel is passive by default and cannot preventDefault; attach a
+  // native non-passive listener so ctrl+wheel doesn't trigger browser zoom.
+  useEffect(() => {
+    const vp = viewportRef.current;
+    if (!vp) return;
+    const native = (e: WheelEvent): void => {
+      e.preventDefault();
+    };
+    vp.addEventListener('wheel', native, { passive: false });
+    return () => vp.removeEventListener('wheel', native);
+  }, []);
+
+  // --- Keyboard: space (pan), undo/redo, delete ---------------------------
+
+  useEffect(() => {
+    const isEditable = (t: EventTarget | null): boolean =>
+      t instanceof HTMLElement &&
+      (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.code === 'Space') {
+        if (isEditable(e.target)) return;
+        e.preventDefault();
+        spaceRef.current = true;
+        setSpaceHeld(true);
+        return;
+      }
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && (e.key === 'z' || e.key === 'Z')) {
+        e.preventDefault();
+        if (e.shiftKey) dispatcher.redo();
+        else dispatcher.undo();
+        return;
+      }
+      if (mod && e.key === 'y') {
+        e.preventDefault();
+        dispatcher.redo();
+        return;
+      }
+      if ((e.key === 'Delete' || e.key === 'Backspace') && !isEditable(e.target)) {
+        if (selectionRef.current.size === 0) return;
+        e.preventDefault();
+        const ids = [...selectionRef.current];
+        dispatcher.dispatch({ kind: 'removeObjects', ids });
+        setSelection(new Set());
+      }
+    };
+
+    const onKeyUp = (e: KeyboardEvent): void => {
+      if (e.code === 'Space') {
+        spaceRef.current = false;
+        setSpaceHeld(false);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [dispatcher]);
+
+  // --- Toolbar actions -----------------------------------------------------
+
+  const resetZoom = useCallback(() => commitCamera(IDENTITY_CAMERA), [commitCamera]);
+
+  const deleteSelection = useCallback(() => {
+    if (selectionRef.current.size === 0) return;
+    const ids = [...selectionRef.current];
+    dispatcher.dispatch({ kind: 'removeObjects', ids });
+    setSelection(new Set());
+  }, [dispatcher]);
+
+  // Collect the live DOM elements for a set of ids (queried once at drag start).
+  function collectEls(ids: Id[]): HTMLElement[] {
+    const world = worldRef.current;
+    if (!world) return [];
+    const els: HTMLElement[] = [];
+    for (const id of ids) {
+      const el = world.querySelector<HTMLElement>(`[data-id="${cssEscape(id)}"]`);
+      if (el) els.push(el);
+    }
+    return els;
+  }
+
+  return {
+    camera,
+    selection,
+    spaceHeld,
+    viewportRef,
+    worldRef,
+    marqueeRef,
+    handlers: {
+      onPointerDown,
+      onPointerMove,
+      onPointerUp,
+      onPointerCancel,
+      onWheel,
+    },
+    resetZoom,
+    deleteSelection,
+  };
+}
+
+// nanoid ids are URL-safe (-_alnum) so a plain attribute selector is enough;
+// this helper keeps things robust without pulling in a CSS-escape dependency.
+function cssEscape(id: string): string {
+  return id.replace(/"/g, '\\"');
+}

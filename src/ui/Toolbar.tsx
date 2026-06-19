@@ -8,12 +8,19 @@ interface ToolbarProps {
   camera: Camera;
   selectionSize: number;
   onResetZoom: () => void;
+  onDelete: () => void;
 }
 
-// Step 4 (temporary): Add rect + Undo/Redo to verify the command layer end to end.
-// Zoom controls are no-ops until the camera lands in step 5.
-export function Toolbar({ dispatcher, camera, selectionSize, onResetZoom }: ToolbarProps) {
-  // Subscribe to undo/redo stack changes so button enabled-state stays reactive.
+// Add object + Undo/Redo + Delete + zoom controls. Undo/redo enabled-state is
+// driven by useSyncExternalStore over the UndoManager stack so it stays reactive
+// without re-rendering on every model change.
+export function Toolbar({
+  dispatcher,
+  camera,
+  selectionSize,
+  onResetZoom,
+  onDelete,
+}: ToolbarProps) {
   useSyncExternalStore(dispatcher.onStackChange, dispatcher.getStackKey, dispatcher.getStackKey);
   const canUndo = dispatcher.canUndo();
   const canRedo = dispatcher.canRedo();
@@ -34,28 +41,31 @@ export function Toolbar({ dispatcher, camera, selectionSize, onResetZoom }: Tool
     });
   };
 
-  const deleteSelection = (): void => {
-    if (selectionSize === 0) return;
-    // selection ids are passed in by App in later steps; for now nothing is selected.
-  };
-
   return (
     <div className="toolbar">
-      <button onClick={addRect}>+ Rect</button>
+      <button onClick={addRect} title="Add a rectangle (creates one undo step)">
+        + Rect
+      </button>
       <div className="sep" />
-      <button onClick={() => dispatcher.undo()} disabled={!canUndo}>
+      <button onClick={() => dispatcher.undo()} disabled={!canUndo} title="Undo (⌘/Ctrl+Z)">
         Undo
       </button>
-      <button onClick={() => dispatcher.redo()} disabled={!canRedo}>
+      <button
+        onClick={() => dispatcher.redo()}
+        disabled={!canRedo}
+        title="Redo (⌘/Ctrl+Shift+Z)"
+      >
         Redo
       </button>
       <div className="sep" />
-      <button onClick={deleteSelection} disabled={selectionSize === 0}>
+      <button onClick={onDelete} disabled={selectionSize === 0} title="Delete (Del)">
         Delete
       </button>
       <div className="sep" />
       <span className="zoom">{Math.round(camera.k * 100)}%</span>
-      <button onClick={onResetZoom}>Reset</button>
+      <button onClick={onResetZoom} title="Reset zoom to 100%">
+        Reset
+      </button>
     </div>
   );
 }

@@ -29,6 +29,21 @@ body {
   cursor: grabbing;
 }
 
+/* Space held = pan mode (grab cursor everywhere, even over objects). */
+.viewport.space {
+  cursor: grab;
+}
+.viewport.space.panning {
+  cursor: grabbing;
+}
+
+.viewport.space .obj {
+  cursor: grab;
+}
+.viewport.space.panning .obj {
+  cursor: grabbing;
+}
+
 .world {
   position: absolute;
   top: 0;
