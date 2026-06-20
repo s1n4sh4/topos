@@ -9,6 +9,7 @@ import { selectByMarquee, selectOne, toggleSelection } from './selection';
 import { IDLE, type PointerMode } from './state-machine';
 
 const DRAG_THRESHOLD = 3; // world px — a click smaller than this is not a drag
+const MARQUEE_CLICK_THRESHOLD = 3; // screen px — empty click, not box-select
 const WHEEL_COMMIT_DELAY = 100; // ms — collapse a wheel burst into one React commit
 
 interface UseInteractionArgs {
@@ -42,11 +43,11 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   const marqueeRef = useRef<HTMLDivElement>(null);
   const wheelCommitRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  cameraRef.current = camera;
   selectionRef.current = selection;
   snapshotRef.current = snapshot;
 
   useEffect(() => {
+    cameraRef.current = camera;
     applyCameraToDom(worldRef.current, camera);
   }, [camera]);
 
@@ -57,6 +58,12 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     setCamera(cam);
   }, []);
 
+  const commitSelection = useCallback((next: Set<Id>) => {
+    if (sameSelection(selectionRef.current, next)) return;
+    selectionRef.current = next;
+    setSelection(next);
+  }, []);
+
   const screenToWorldAt = useCallback((sx: number, sy: number) => {
     return screenToWorld(sx, sy, cameraRef.current);
   }, []);
@@ -64,6 +71,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   // Begin a camera pan from a pointerdown.
   const startPan = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     viewportRef.current?.setPointerCapture(e.pointerId);
+    setWorldWillChange(worldRef.current, true);
     modeRef.current = {
       kind: 'pan',
       startSx: e.clientX,
@@ -104,7 +112,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       if (id) {
         if (e.shiftKey) {
           // Shift-click toggles membership; no drag starts.
-          setSelection(toggleSelection(selectionRef.current, id));
+          commitSelection(toggleSelection(selectionRef.current, id));
           modeRef.current = IDLE;
           return;
         }
@@ -112,8 +120,9 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         // already selected, it becomes a solo selection first.
         const sel = selectionRef.current;
         const ids = sel.has(id) ? [...sel] : [id];
-        if (!sel.has(id)) setSelection(selectOne(id));
+        if (!sel.has(id)) commitSelection(selectOne(id));
         const els = collectEls(ids);
+        setDragWillChange(els, true);
         viewportRef.current?.setPointerCapture(e.pointerId);
         const { wx, wy } = screenToWorldAt(sx, sy);
         modeRef.current = { kind: 'drag', startWx: wx, startWy: wy, ids, els };
@@ -123,7 +132,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       // Empty space: marquee. Shift adds to the current selection.
       const additive = e.shiftKey;
       const base = additive ? new Set(selectionRef.current) : new Set<Id>();
-      if (!additive) setSelection(new Set());
+      if (!additive) commitSelection(new Set());
       viewportRef.current?.setPointerCapture(e.pointerId);
       modeRef.current = {
         kind: 'marquee',
@@ -135,7 +144,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         base,
       };
     },
-    [objectAt, screenToWorldAt],
+    [commitSelection, objectAt, screenToWorldAt],
   );
 
   const onPointerMove = useCallback(
@@ -197,6 +206,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       }
 
       if (mode.kind === 'pan') {
+        setWorldWillChange(worldRef.current, false);
         commitCamera(cameraRef.current);
         return;
       }
@@ -204,6 +214,13 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       if (mode.kind === 'marquee') {
         const m = marqueeRef.current;
         if (m) m.style.display = 'none';
+        if (
+          Math.abs(mode.curSx - mode.startSx) < MARQUEE_CLICK_THRESHOLD &&
+          Math.abs(mode.curSy - mode.startSy) < MARQUEE_CLICK_THRESHOLD
+        ) {
+          commitSelection(mode.additive ? new Set(mode.base) : new Set());
+          return;
+        }
         // Convert the screen-space rect to world coords, then intersect.
         const a = screenToWorld(mode.startSx, mode.startSy, cameraRef.current);
         const b = screenToWorld(mode.curSx, mode.curSy, cameraRef.current);
@@ -217,7 +234,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         const next = mode.additive
           ? new Set([...mode.base, ...hits])
           : hits;
-        setSelection(next);
+        commitSelection(next);
         return;
       }
 
@@ -227,7 +244,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         const dy = wy - mode.startWy;
         // A click (no meaningful move) is not a command — leave the model alone.
         if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) {
-          for (const el of mode.els) el.style.transform = '';
+          clearDragEls(mode.els);
           return;
         }
         // Commit synchronously so React updates each object's left/top BEFORE
@@ -235,26 +252,33 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         flushSync(() => {
           dispatcher.dispatch({ kind: 'moveObjects', ids: mode.ids, dx, dy });
         });
-        for (const el of mode.els) el.style.transform = '';
+        clearDragEls(mode.els);
         return;
       }
     },
-    [commitCamera, dispatcher, screenToWorldAt],
+    [commitCamera, commitSelection, dispatcher, screenToWorldAt],
   );
 
-  const onPointerCancel = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
-    const mode = modeRef.current;
-    modeRef.current = IDLE;
-    viewportRef.current?.classList.remove('panning');
-    if (marqueeRef.current) marqueeRef.current.style.display = 'none';
-    // Discard any in-flight drag transform.
-    if (mode.kind === 'drag') for (const el of mode.els) el.style.transform = '';
-    try {
-      viewportRef.current?.releasePointerCapture(e.pointerId);
-    } catch {
-      /* noop */
-    }
-  }, []);
+  const onPointerCancel = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const mode = modeRef.current;
+      modeRef.current = IDLE;
+      viewportRef.current?.classList.remove('panning');
+      if (marqueeRef.current) marqueeRef.current.style.display = 'none';
+      if (mode.kind === 'pan') {
+        setWorldWillChange(worldRef.current, false);
+        commitCamera(cameraRef.current);
+      } else if (mode.kind === 'drag') {
+        clearDragEls(mode.els);
+      }
+      try {
+        viewportRef.current?.releasePointerCapture(e.pointerId);
+      } catch {
+        /* noop */
+      }
+    },
+    [commitCamera],
+  );
 
   // --- Wheel: plain scroll pans, ctrl/cmd+scroll zooms at the cursor --------
   //
@@ -280,11 +304,13 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         : { ...cam, x: cam.x - e.deltaX, y: cam.y - e.deltaY };
 
       cameraRef.current = next;
+      setWorldWillChange(worldRef.current, true);
       applyCameraToDom(worldRef.current, next);
 
       if (wheelCommitRef.current) clearTimeout(wheelCommitRef.current);
       wheelCommitRef.current = setTimeout(() => {
         wheelCommitRef.current = null;
+        setWorldWillChange(worldRef.current, false);
         commitCamera(cameraRef.current);
       }, WHEEL_COMMIT_DELAY);
     };
@@ -295,6 +321,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       if (wheelCommitRef.current) {
         clearTimeout(wheelCommitRef.current);
         wheelCommitRef.current = null;
+        setWorldWillChange(worldRef.current, false);
       }
     };
   }, [commitCamera]);
@@ -331,7 +358,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         e.preventDefault();
         const ids = [...selectionRef.current];
         dispatcher.dispatch({ kind: 'removeObjects', ids });
-        setSelection(new Set());
+        commitSelection(new Set());
       }
     };
 
@@ -348,7 +375,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [dispatcher]);
+  }, [commitSelection, dispatcher]);
 
   // --- Toolbar actions -----------------------------------------------------
 
@@ -358,8 +385,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     if (selectionRef.current.size === 0) return;
     const ids = [...selectionRef.current];
     dispatcher.dispatch({ kind: 'removeObjects', ids });
-    setSelection(new Set());
-  }, [dispatcher]);
+    commitSelection(new Set());
+  }, [commitSelection, dispatcher]);
 
   // Collect the live DOM elements for a set of ids (queried once at drag start).
   function collectEls(ids: Id[]): HTMLElement[] {
@@ -393,6 +420,27 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
 function applyCameraToDom(world: HTMLElement | null, cam: Camera): void {
   if (world) world.style.transform = worldTransformCss(cam);
+}
+
+function setWorldWillChange(world: HTMLElement | null, active: boolean): void {
+  if (world) world.style.willChange = active ? 'transform' : '';
+}
+
+function setDragWillChange(els: HTMLElement[], active: boolean): void {
+  for (const el of els) el.style.willChange = active ? 'transform' : '';
+}
+
+function clearDragEls(els: HTMLElement[]): void {
+  for (const el of els) {
+    el.style.transform = '';
+    el.style.willChange = '';
+  }
+}
+
+function sameSelection(a: ReadonlySet<Id>, b: ReadonlySet<Id>): boolean {
+  if (a.size !== b.size) return false;
+  for (const id of a) if (!b.has(id)) return false;
+  return true;
 }
 
 // nanoid ids are URL-safe (-_alnum) so a plain attribute selector is enough;
