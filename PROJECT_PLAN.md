@@ -75,11 +75,7 @@ repo + Vite + TS + 框架;对象模型 schema v0;命令层骨架;接入 Yjs;渲�
 文字对象(TipTap);公式(KaTeX);基础图形(矩形/椭圆/线/箭头);粘贴归一(解析 markdown/LaTeX/HTML → 套用当前样式)。
 *验收:* 能完整讨论一道数学题——打字、`$…$` 渲染、画图、粘贴 AI 文本自动成块。
 
-Phase 2/3 原型回归清单（来自 `codex/phase2-3-archive`，合并回主线前解决）:
-- 选中框/缩放手柄在对象拖动时不能滞留在原位置；要么拖动时隐藏，要么跟随对象一起做命令式 transform。
-- inline math 静态渲染必须在未选中、选中、编辑后退出三种状态都稳定显示。
-- 独立公式 block 的 click/double-click 命中要可靠；single-click 后再 double-click 不应误判为空白并创建 text block。
-- 选中图形时不能让页面文本 selection 介入；复制/粘贴应走对象级 clipboard，而不是浏览器复制普通文字。
+具体缺陷和回归项记录在 `ISSUES.md`；路线图只保留阶段目标和架构决策。
 
 **Phase 3 — 交互打磨**
 缩放/旋转手柄;吸附对齐参考线;z 序/成组;撤销重做完善;触屏/触控笔/触控板(含滚轮-捏合归一)。
