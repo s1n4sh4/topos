@@ -3,6 +3,7 @@ import { deepEqual, equal, ok } from 'node:assert/strict';
 import { CommandDispatcher } from '../src/commands/dispatch';
 import { ModelStore } from '../src/model/store';
 import type { Obj } from '../src/model/types';
+import { textContentFromDoc, textDocFromString } from '../src/model/textContent';
 
 function createTestStore(): { store: ModelStore; dispatcher: CommandDispatcher } {
   const store = new ModelStore({ persist: false, seed: false });
@@ -11,6 +12,14 @@ function createTestStore(): { store: ModelStore; dispatcher: CommandDispatcher }
 
 function rect(id: string): Obj {
   return { id, type: 'rect', x: 0, y: 0, w: 100, h: 80, stroke: '#111', fill: '#fff' };
+}
+
+function text(id: string, content: string): Obj {
+  return { id, type: 'text', x: 0, y: 0, w: 160, content: textDocFromString(content) };
+}
+
+function formula(id: string, latex: string): Obj {
+  return { id, type: 'formula', x: 0, y: 0, w: 160, latex };
 }
 
 test('back-to-back commands undo one command at a time', () => {
@@ -105,5 +114,146 @@ test('setLineEndpoint is undone separately from object creation', () => {
   dispatcher.undo();
   equal(store.getSnapshot().objects.has('line'), false);
   deepEqual(store.getSnapshot().z, []);
+  store.destroy();
+});
+
+test('moveObjectsBy applies per-object deltas and is undone as one command', () => {
+  const { store, dispatcher } = createTestStore();
+  dispatcher.dispatch({ kind: 'addObjects', objs: [rect('a'), rect('b')] });
+  dispatcher.dispatch({
+    kind: 'moveObjectsBy',
+    moves: [
+      { id: 'a', dx: 10, dy: 20 },
+      { id: 'b', dx: -5, dy: 15 },
+    ],
+  });
+
+  const a = store.getSnapshot().objects.get('a');
+  const b = store.getSnapshot().objects.get('b');
+  ok(a && a.type === 'rect');
+  ok(b && b.type === 'rect');
+  equal(a.x, 10);
+  equal(a.y, 20);
+  equal(b.x, -5);
+  equal(b.y, 15);
+
+  dispatcher.undo();
+  const restoredA = store.getSnapshot().objects.get('a');
+  const restoredB = store.getSnapshot().objects.get('b');
+  ok(restoredA && restoredA.type === 'rect');
+  ok(restoredB && restoredB.type === 'rect');
+  equal(restoredA.x, 0);
+  equal(restoredA.y, 0);
+  equal(restoredB.x, 0);
+  equal(restoredB.y, 0);
+  store.destroy();
+});
+
+test('resizeObject and rotateObject undo independently', () => {
+  const { store, dispatcher } = createTestStore();
+  dispatcher.dispatch({ kind: 'addObject', obj: rect('a') });
+  dispatcher.dispatch({ kind: 'resizeObject', id: 'a', x: 5, y: 7, w: 140, h: 90 });
+  dispatcher.dispatch({ kind: 'rotateObject', id: 'a', rotation: Math.PI / 6 });
+
+  const rotated = store.getSnapshot().objects.get('a');
+  ok(rotated && rotated.type === 'rect');
+  equal(rotated.x, 5);
+  equal(rotated.y, 7);
+  equal(rotated.w, 140);
+  equal(rotated.h, 90);
+  equal(rotated.rotation, Math.PI / 6);
+
+  dispatcher.undo();
+  const unrotated = store.getSnapshot().objects.get('a');
+  ok(unrotated && unrotated.type === 'rect');
+  equal(unrotated.rotation, undefined);
+  equal(unrotated.w, 140);
+  equal(unrotated.h, 90);
+
+  dispatcher.undo();
+  const restored = store.getSnapshot().objects.get('a');
+  ok(restored && restored.type === 'rect');
+  equal(restored.x, 0);
+  equal(restored.y, 0);
+  equal(restored.w, 100);
+  equal(restored.h, 80);
+  store.destroy();
+});
+
+test('reorderObjects moves selected ids as a stable block', () => {
+  const { store, dispatcher } = createTestStore();
+  dispatcher.dispatch({ kind: 'addObjects', objs: [rect('a'), rect('b'), rect('c'), rect('d')] });
+  dispatcher.dispatch({ kind: 'reorderObjects', ids: ['b', 'c'], placement: 'front' });
+
+  deepEqual(store.getSnapshot().z, ['a', 'd', 'b', 'c']);
+
+  dispatcher.undo();
+  deepEqual(store.getSnapshot().z, ['a', 'b', 'c', 'd']);
+  store.destroy();
+});
+
+test('group and ungroup are undoable commands', () => {
+  const { store, dispatcher } = createTestStore();
+  dispatcher.dispatch({ kind: 'addObjects', objs: [rect('a'), rect('b')] });
+  dispatcher.dispatch({ kind: 'group', ids: ['a', 'b'], groupId: 'group-1' });
+
+  const groupedA = store.getSnapshot().objects.get('a');
+  const groupedB = store.getSnapshot().objects.get('b');
+  ok(groupedA && groupedA.type === 'rect');
+  ok(groupedB && groupedB.type === 'rect');
+  equal(groupedA.groupId, 'group-1');
+  equal(groupedB.groupId, 'group-1');
+
+  dispatcher.dispatch({ kind: 'ungroup', ids: ['a', 'b'] });
+  const ungroupedA = store.getSnapshot().objects.get('a');
+  const ungroupedB = store.getSnapshot().objects.get('b');
+  ok(ungroupedA && ungroupedA.type === 'rect');
+  ok(ungroupedB && ungroupedB.type === 'rect');
+  equal(ungroupedA.groupId, undefined);
+  equal(ungroupedB.groupId, undefined);
+
+  dispatcher.undo();
+  const regroupedA = store.getSnapshot().objects.get('a');
+  const regroupedB = store.getSnapshot().objects.get('b');
+  ok(regroupedA && regroupedA.type === 'rect');
+  ok(regroupedB && regroupedB.type === 'rect');
+  equal(regroupedA.groupId, 'group-1');
+  equal(regroupedB.groupId, 'group-1');
+
+  dispatcher.undo();
+  const restoredA = store.getSnapshot().objects.get('a');
+  const restoredB = store.getSnapshot().objects.get('b');
+  ok(restoredA && restoredA.type === 'rect');
+  ok(restoredB && restoredB.type === 'rect');
+  equal(restoredA.groupId, undefined);
+  equal(restoredB.groupId, undefined);
+  store.destroy();
+});
+
+test('text and formula content commands undo independently', () => {
+  const { store, dispatcher } = createTestStore();
+  dispatcher.dispatch({ kind: 'addObjects', objs: [text('text', 'old'), formula('formula', 'x')] });
+  dispatcher.dispatch({ kind: 'setObjectContent', id: 'text', content: textDocFromString('new') });
+  dispatcher.dispatch({ kind: 'setFormulaLatex', id: 'formula', latex: 'y^2' });
+
+  const editedText = store.getSnapshot().objects.get('text');
+  const editedFormula = store.getSnapshot().objects.get('formula');
+  ok(editedText && editedText.type === 'text');
+  ok(editedFormula && editedFormula.type === 'formula');
+  equal(textContentFromDoc(editedText.content), 'new');
+  equal(editedFormula.latex, 'y^2');
+
+  dispatcher.undo();
+  const formulaRestored = store.getSnapshot().objects.get('formula');
+  const textStillEdited = store.getSnapshot().objects.get('text');
+  ok(formulaRestored && formulaRestored.type === 'formula');
+  ok(textStillEdited && textStillEdited.type === 'text');
+  equal(formulaRestored.latex, 'x');
+  equal(textContentFromDoc(textStillEdited.content), 'new');
+
+  dispatcher.undo();
+  const textRestored = store.getSnapshot().objects.get('text');
+  ok(textRestored && textRestored.type === 'text');
+  equal(textContentFromDoc(textRestored.content), 'old');
   store.destroy();
 });
