@@ -14,12 +14,19 @@ canvas**. Any object (text, shape, arrow) can be freely positioned and moved.
 - **Selection state machine**: click to select, Shift-click to toggle, drag on
   empty space for marquee (box) select.
 - **Multi-object drag**: drag moves all selected objects together.
+- **Text objects (TipTap)**: double-click to edit rich text; content is stored as
+  deterministic TipTap JSON. Typing never touches Yjs — one `setObjectContent`
+  command commits on blur/Esc (one undo step).
+- **Formula objects (KaTeX)**: a block formula rendered from LaTeX; double-click
+  to edit the raw LaTeX source manually.
+- **Paste normalization**: pasting text on the canvas drops a new text object.
 - **Command layer + Yjs**: every mutation goes through `dispatch(cmd)`; undo/redo
   via `Y.UndoManager`. State persists to IndexedDB (`y-indexeddb`).
 
-The hot path (`pointermove` during pan / marquee / drag) updates the DOM
-imperatively via refs — there is **no React re-render per move**. A single
-command is committed on `pointerup`.
+The hot path (`pointermove` during pan / marquee / drag, every wheel tick, and
+every keystroke while editing) updates the DOM imperatively via refs — there is
+**no React re-render per move/keystroke**. Commands are committed only at
+boundaries (pointerup, the trailing edge of a wheel burst, blur/Esc).
 
 ## Run it
 
@@ -44,20 +51,29 @@ arrow so you can try the interactions immediately.
 - **Marquee select**: drag on empty space — a box selects everything it
   intersects. **Shift-drag** to add to the current selection.
 - **Move**: drag a selected object; all selected objects move together.
+- **Add & type text**: **double-click empty space** (drops a box and starts
+  typing), or toolbar **+ Text**. Click away / **Esc** to commit. An empty new
+  box is discarded on commit.
+- **Edit existing text/formula**: **double-click** the object. Edit-existing is
+  never auto-deleted.
+- **Edit a formula**: toolbar **+ Formula**, then edit the raw LaTeX
+  (e.g. `\frac{a}{b}`). **Cmd/Ctrl+Enter** commits; **Esc** reverts.
+- **Paste**: copy text anywhere, then paste (**⌘/Ctrl+V**) on the canvas — a new
+  text object appears at the viewport center.
 - **Delete**: select, then **Del/Backspace** or the toolbar **Delete** button.
-- **Add**: toolbar **+ Rect** drops a new rectangle.
+- **Add shape**: toolbar **+ Rect**.
 - **Undo / Redo**: **⌘/Ctrl+Z** and **⌘/Ctrl+Shift+Z** (or toolbar buttons). Each
-  create / move / delete is one undo step.
+  create / move / delete / text edit / formula edit is one undo step.
 
 ## Architecture
 
 ```
 src/
-  model/        # scene-graph types, Yjs doc, IndexedDB persistence, seed objects
+  model/        # scene-graph types, Yjs doc, IndexedDB persistence, seed, text-content helpers
   commands/     # Command type + dispatcher — the ONLY way to mutate the model
   camera/       # world↔screen transform, zoom-at-cursor (pure functions)
-  interaction/  # pointer state machine (select / marquee / drag / pan) + hook
-  render/       # render(snapshot, selection) -> DOM/SVG (pure)
+  interaction/  # pointer state machine (select / marquee / drag / pan / editing) + hook
+  render/       # render(snapshot, selection) -> DOM/SVG (pure), + TipTap/KaTeX editor surfaces
   ui/           # App shell, toolbar, snapshot binding
 ```
 

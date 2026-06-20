@@ -117,7 +117,6 @@ npm install
 npm run dev        # dev server
 npm run build      # production build
 npm run typecheck  # tsc --noEmit
-npm run test       # focused engine tests
 ```
 
 (Adjust if the actual scaffold differs; keep this file updated when you do.)

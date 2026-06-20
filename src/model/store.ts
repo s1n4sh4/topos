@@ -2,6 +2,7 @@ import * as Y from 'yjs';
 import { IndexeddbPersistence } from 'y-indexeddb';
 import type { Id, Obj, Snapshot } from './types';
 import { createSeedObjects } from './seed';
+import { isTextContent, textDocFromString } from './textContent';
 
 /**
  * ModelStore wraps a Yjs doc holding the scene graph:
@@ -28,16 +29,43 @@ export class ModelStore {
     this.z.observe(this.onChange);
     this.rebuildSnapshot();
 
-    // Persist to IndexedDB. Seeding waits for the initial sync so we never
-    // duplicate seed objects over a reloaded doc.
+    // Persist to IndexedDB. Migration + seeding wait for the initial sync so a
+    // reloaded doc is upgraded in place before we ever seed over it.
     if (persist) {
       this.persistence = new IndexeddbPersistence(docName, this.doc);
       this.persistence.once('synced', () => {
+        this.migrate();
         if (seed) this.maybeSeed();
       });
-    } else if (seed) {
-      this.maybeSeed();
+    } else {
+      this.migrate();
+      if (seed) this.maybeSeed();
     }
+  }
+
+  // One-time upgrade of legacy text objects whose content was a plain string
+  // (pre-Phase-2 docs) into the TipTap JSON doc shape. Idempotent via a meta
+  // flag so it runs exactly once per doc.
+  private migrate(): void {
+    const meta = this.doc.getMap<number>('meta');
+    if (meta.get('textV') === 1) return;
+    const toMigrate: Id[] = [];
+    this.objects.forEach((obj, id) => {
+      if (obj.type === 'text' && !isTextContent(obj.content as unknown)) toMigrate.push(id);
+    });
+    if (toMigrate.length === 0) {
+      meta.set('textV', 1);
+      return;
+    }
+    this.doc.transact(() => {
+      for (const id of toMigrate) {
+        const obj = this.objects.get(id);
+        if (!obj || obj.type !== 'text') continue;
+        const legacy = typeof (obj.content as unknown) === 'string' ? (obj.content as unknown as string) : '';
+        this.objects.set(id, { ...obj, content: textDocFromString(legacy) });
+      }
+      meta.set('textV', 1);
+    }, this.doc.clientID);
   }
 
   private onChange = (): void => {
