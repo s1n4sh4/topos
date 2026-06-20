@@ -18,7 +18,14 @@ import { objAABB } from '../render/render';
 import { normalizePaste } from '../render/paste';
 import { expandGroups, hitTest, selectByMarquee, toggleGroupSelection } from './selection';
 import { computeOrganize } from './organize';
-import { IDLE, type HandleDir, type PointerMode } from './state-machine';
+import {
+  IDLE,
+  type HandleDir,
+  type LineEndpoint,
+  type LineGeometry,
+  type PointerMode,
+  type TransformableElement,
+} from './state-machine';
 
 // A click/drag smaller than this is inert (treated as a click, not a gesture).
 // The drag branch compares WORLD px; the marquee branch compares SCREEN px
@@ -174,7 +181,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
   // Resolve the object element under a pointer (or null if empty space).
   const objectAt = useCallback((target: EventTarget | null): Id | null => {
-    if (!(target instanceof HTMLElement)) return null;
+    if (!(target instanceof Element)) return null;
     const el = target.closest('[data-id]');
     return el?.getAttribute('data-id') ?? null;
   }, []);
@@ -207,6 +214,31 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         start,
         box,
         rot: isRotatable(obj) ? obj.rotation ?? 0 : 0,
+        el,
+        overlay: handlesRef.current,
+      };
+    },
+    [screenToWorldAt],
+  );
+
+  // --- Line/arrow endpoint resize ------------------------------------------
+  const startLineEndpoint = useCallback(
+    (e: React.PointerEvent, id: Id, endpoint: LineEndpoint): void => {
+      e.stopPropagation();
+      const obj = snapshotRef.current.objects.get(id);
+      if (!obj || (obj.type !== 'line' && obj.type !== 'arrow')) return;
+      const el = worldRef.current?.querySelector(`[data-id="${CSS.escape(id)}"]`);
+      if (!(el instanceof SVGSVGElement)) return;
+      const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
+      viewportRef.current?.setPointerCapture(e.pointerId);
+      if (handlesRef.current) handlesRef.current.style.display = 'none';
+      modeRef.current = {
+        kind: 'lineEndpoint',
+        id,
+        endpoint,
+        startWx: wx,
+        startWy: wy,
+        start: { x1: obj.x1, y1: obj.y1, x2: obj.x2, y2: obj.y2 },
         el,
         overlay: handlesRef.current,
       };
@@ -495,6 +527,12 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         return;
       }
 
+      if (mode.kind === 'lineEndpoint') {
+        const { wx, wy } = screenToWorldAt(sx, sy);
+        applyLineGeometry(mode.el, lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy));
+        return;
+      }
+
       if (mode.kind === 'rotate') {
         const { wx, wy } = screenToWorldAt(sx, sy);
         const rot = rotateAngle(mode, wx, wy, e.shiftKey);
@@ -537,6 +575,9 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     } else if (mode.kind === 'resize') {
       applyResizeStyle(mode.el, mode.start, mode.box);
       if (mode.overlay) applyResizeStyle(mode.overlay, mode.start, mode.box);
+    } else if (mode.kind === 'lineEndpoint') {
+      applyLineGeometry(mode.el, mode.start);
+      showOverlay(mode.overlay);
     } else if (mode.kind === 'rotate') {
       const t = mode.startRot ? `rotate(${mode.startRot}rad)` : '';
       mode.el.style.transform = t;
@@ -592,6 +633,31 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
               : { kind: 'resizeObject', id: mode.id, x: g.x, y: g.y, w: g.w },
           );
         });
+        return;
+      }
+
+      if (mode.kind === 'lineEndpoint') {
+        const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
+        const g = lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy);
+        const moved =
+          mode.endpoint === 'start'
+            ? Math.abs(g.x1 - mode.start.x1) > RESIZE_EPSILON || Math.abs(g.y1 - mode.start.y1) > RESIZE_EPSILON
+            : Math.abs(g.x2 - mode.start.x2) > RESIZE_EPSILON || Math.abs(g.y2 - mode.start.y2) > RESIZE_EPSILON;
+        if (!moved) {
+          applyLineGeometry(mode.el, mode.start);
+          showOverlay(mode.overlay);
+          return;
+        }
+        flushSync(() => {
+          dispatcher.dispatch({
+            kind: 'setLineEndpoint',
+            id: mode.id,
+            endpoint: mode.endpoint,
+            x: mode.endpoint === 'start' ? g.x1 : g.x2,
+            y: mode.endpoint === 'start' ? g.y1 : g.y2,
+          });
+        });
+        showOverlay(mode.overlay);
         return;
       }
 
@@ -948,6 +1014,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     },
     beginEdit,
     startResize,
+    startLineEndpoint,
     startRotate,
     resetRotation,
     handleExit,
@@ -1032,8 +1099,8 @@ function applyResizeStyle(
 // Compose a drag's translate with the element's own rotation (read from data-rot),
 // so dragging a rotated object keeps its angle. Non-rotated elements get a plain
 // translate.
-function dragTransform(el: HTMLElement, dx: number, dy: number): string {
-  const rot = Number(el.dataset.rot) || 0;
+function dragTransform(el: TransformableElement, dx: number, dy: number): string {
+  const rot = Number(el.getAttribute('data-rot')) || 0;
   return rot ? `translate(${dx}px, ${dy}px) rotate(${rot}rad)` : `translate(${dx}px, ${dy}px)`;
 }
 
@@ -1100,12 +1167,50 @@ function computeResizeRotated(
 // restore the transform to the object's OWN rotation (read from data-rot) rather
 // than blanking it — blanking would drop a rotated object's angle until React's
 // next render (React only re-emits `transform` when rotation is nonzero).
-function clearDragEls(els: HTMLElement[]): void {
+function clearDragEls(els: TransformableElement[]): void {
   for (const el of els) {
-    const rot = Number(el.dataset.rot) || 0;
+    const rot = Number(el.getAttribute('data-rot')) || 0;
     el.style.transform = rot ? `rotate(${rot}rad)` : '';
     el.style.willChange = '';
   }
+}
+
+function lineEndpointGeometry(
+  mode: { endpoint: LineEndpoint; start: LineGeometry },
+  dx: number,
+  dy: number,
+): LineGeometry {
+  return mode.endpoint === 'start'
+    ? { ...mode.start, x1: mode.start.x1 + dx, y1: mode.start.y1 + dy }
+    : { ...mode.start, x2: mode.start.x2 + dx, y2: mode.start.y2 + dy };
+}
+
+function applyLineGeometry(el: SVGSVGElement, g: LineGeometry): void {
+  const minX = Math.min(g.x1, g.x2);
+  const minY = Math.min(g.y1, g.y2);
+  const w = Math.max(1, Math.abs(g.x2 - g.x1));
+  const h = Math.max(1, Math.abs(g.y2 - g.y1));
+  const lx1 = g.x1 - minX;
+  const ly1 = g.y1 - minY;
+  const lx2 = g.x2 - minX;
+  const ly2 = g.y2 - minY;
+  el.style.left = `${minX}px`;
+  el.style.top = `${minY}px`;
+  el.style.width = `${w}px`;
+  el.style.height = `${h}px`;
+  el.setAttribute('width', String(w));
+  el.setAttribute('height', String(h));
+  el.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  for (const line of el.querySelectorAll('line')) {
+    line.setAttribute('x1', String(lx1));
+    line.setAttribute('y1', String(ly1));
+    line.setAttribute('x2', String(lx2));
+    line.setAttribute('y2', String(ly2));
+  }
+}
+
+function showOverlay(overlay: HTMLElement | null): void {
+  if (overlay) overlay.style.display = '';
 }
 
 // Precompute snap geometry at drag start: the dragged union's edges and the
@@ -1180,12 +1285,16 @@ function computeSnap(
 
 // Collect the live DOM elements for a set of ids (queried once at drag start).
 // Pure module helper so it is referentially stable and lint-clean.
-function collectEls(world: HTMLElement | null, ids: Id[]): HTMLElement[] {
+function collectEls(world: HTMLElement | null, ids: Id[]): TransformableElement[] {
   if (!world) return [];
-  const els: HTMLElement[] = [];
+  const els: TransformableElement[] = [];
   for (const id of ids) {
-    const el = world.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
-    if (el) els.push(el);
+    const el = world.querySelector(`[data-id="${CSS.escape(id)}"]`);
+    if (el && isTransformableElement(el)) els.push(el);
   }
   return els;
+}
+
+function isTransformableElement(el: Element): el is TransformableElement {
+  return el instanceof HTMLElement || el instanceof SVGElement;
 }

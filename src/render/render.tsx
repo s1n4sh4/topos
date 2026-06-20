@@ -113,9 +113,19 @@ function renderObject(obj: Obj, selected: boolean): ReactElement {
             y1={ly1}
             x2={lx2}
             y2={ly2}
+            stroke="transparent"
+            strokeWidth={14}
+            pointerEvents="stroke"
+          />
+          <line
+            x1={lx1}
+            y1={ly1}
+            x2={lx2}
+            y2={ly2}
             stroke={obj.stroke}
             strokeWidth={2}
             markerEnd={obj.type === 'arrow' ? `url(#${markerId})` : undefined}
+            pointerEvents="none"
           />
         </svg>
       );

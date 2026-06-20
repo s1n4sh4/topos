@@ -6,6 +6,7 @@ export type Command =
   | { kind: 'addObject'; obj: Obj }
   | { kind: 'removeObjects'; ids: Id[] }
   | { kind: 'moveObjects'; ids: Id[]; dx: number; dy: number }
+  | { kind: 'setLineEndpoint'; id: Id; endpoint: 'start' | 'end'; x: number; y: number }
   // Move many objects by PER-OBJECT deltas in one transaction (one undo step).
   // Used by auto-organize, where each object shifts by a different amount.
   | { kind: 'moveObjectsBy'; moves: { id: Id; dx: number; dy: number }[] }

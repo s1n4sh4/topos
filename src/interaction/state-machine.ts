@@ -8,6 +8,15 @@ import type { Id } from '../model/types';
 
 // Which resize handle is being dragged (compass directions on the bbox).
 export type HandleDir = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
+export type LineEndpoint = 'start' | 'end';
+export type TransformableElement = HTMLElement | SVGElement;
+
+export interface LineGeometry {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
 
 export type PointerMode =
   | { kind: 'idle' }
@@ -51,7 +60,7 @@ export type PointerMode =
       startWx: number;
       startWy: number;
       ids: Id[];
-      els: HTMLElement[]; // collected once at pointerdown, mutated in place
+      els: TransformableElement[]; // collected once at pointerdown, mutated in place
       // Snap data, computed once at drag start (positions are world units):
       //   baseX/baseY — the dragged union's [min, center, max] edges before the move
       //   staticX/staticY — candidate snap edges (left/center/right, top/mid/bottom)
@@ -76,6 +85,19 @@ export type PointerMode =
       box: boolean;
       rot: number; // object rotation (rad); resize keeps the opposite anchor fixed
       el: HTMLElement;
+      overlay: HTMLElement | null;
+    }
+  // Resizing a line/arrow by dragging one of its endpoints. The live SVG geometry
+  // is updated imperatively during pointermove; pointerup commits one endpoint
+  // command through Yjs.
+  | {
+      kind: 'lineEndpoint';
+      id: Id;
+      endpoint: LineEndpoint;
+      startWx: number;
+      startWy: number;
+      start: LineGeometry;
+      el: SVGSVGElement;
       overlay: HTMLElement | null;
     }
   // Rotating a single object by dragging its rotate handle. We track the object

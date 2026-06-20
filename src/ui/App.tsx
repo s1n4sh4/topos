@@ -34,6 +34,7 @@ export function App() {
     handlers,
     beginEdit,
     startResize,
+    startLineEndpoint,
     startRotate,
     handleExit,
     resetZoom,
@@ -144,6 +145,7 @@ export function App() {
               obj={handleObj}
               zoom={camera.k}
               onResizeStart={startResize}
+              onLineEndpointStart={startLineEndpoint}
               onRotateStart={startRotate}
               handlesRef={handlesRef}
             />

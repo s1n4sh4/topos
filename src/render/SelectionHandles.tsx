@@ -1,7 +1,7 @@
 import type { CSSProperties, PointerEvent, RefObject } from 'react';
 import type { Id, Obj } from '../model/types';
 import { isRotatable } from '../model/types';
-import type { HandleDir } from '../interaction/state-machine';
+import type { HandleDir, LineEndpoint } from '../interaction/state-machine';
 import { objBBox } from './render';
 
 // Resize-handle overlay for the single selected object. Sits inside the
@@ -45,6 +45,7 @@ interface SelectionHandlesProps {
   obj: Obj;
   zoom: number;
   onResizeStart: (e: PointerEvent, id: Id, handle: HandleDir) => void;
+  onLineEndpointStart: (e: PointerEvent, id: Id, endpoint: LineEndpoint) => void;
   onRotateStart: (e: PointerEvent, id: Id) => void;
   handlesRef: RefObject<HTMLDivElement | null>;
 }
@@ -53,14 +54,47 @@ export function SelectionHandles({
   obj,
   zoom,
   onResizeStart,
+  onLineEndpointStart,
   onRotateStart,
   handlesRef,
 }: SelectionHandlesProps) {
   const bb = objBBox(obj);
-  const box = obj.type === 'rect' || obj.type === 'ellipse';
-  const handles = box ? BOX_HANDLES : WIDTH_HANDLES;
   const size = HANDLE_PX / zoom;
   const border = BORDER_PX / zoom;
+  if (obj.type === 'line' || obj.type === 'arrow') {
+    return (
+      <div
+        ref={handlesRef}
+        className="resize-handles"
+        style={{
+          position: 'absolute',
+          left: bb.x,
+          top: bb.y,
+          width: bb.w,
+          height: bb.h,
+          pointerEvents: 'none',
+        }}
+      >
+        <LineEndpointHandle
+          obj={obj}
+          endpoint="start"
+          size={size}
+          border={border}
+          onLineEndpointStart={onLineEndpointStart}
+        />
+        <LineEndpointHandle
+          obj={obj}
+          endpoint="end"
+          size={size}
+          border={border}
+          onLineEndpointStart={onLineEndpointStart}
+        />
+      </div>
+    );
+  }
+
+  const box = obj.type === 'rect' || obj.type === 'ellipse';
+  const handles = box ? BOX_HANDLES : WIDTH_HANDLES;
   const rotation = isRotatable(obj) ? obj.rotation ?? 0 : 0;
 
   return (
@@ -129,9 +163,51 @@ export function SelectionHandles({
   );
 }
 
+function LineEndpointHandle({
+  obj,
+  endpoint,
+  size,
+  border,
+  onLineEndpointStart,
+}: {
+  obj: Extract<Obj, { type: 'line' | 'arrow' }>;
+  endpoint: LineEndpoint;
+  size: number;
+  border: number;
+  onLineEndpointStart: (e: PointerEvent, id: Id, endpoint: LineEndpoint) => void;
+}) {
+  const bb = objBBox(obj);
+  const x = endpoint === 'start' ? obj.x1 : obj.x2;
+  const y = endpoint === 'start' ? obj.y1 : obj.y2;
+  const left = ((x - bb.x) / bb.w) * 100;
+  const top = ((y - bb.y) / bb.h) * 100;
+  return (
+    <div
+      data-line-endpoint={endpoint}
+      title={endpoint === 'start' ? 'Drag line start' : 'Drag line end'}
+      onPointerDown={(e) => onLineEndpointStart(e, obj.id, endpoint)}
+      style={{
+        position: 'absolute',
+        left: `${left}%`,
+        top: `${top}%`,
+        width: size,
+        height: size,
+        transform: 'translate(-50%, -50%)',
+        background: '#fff',
+        border: `${border}px solid #6366f1`,
+        borderRadius: 2,
+        boxSizing: 'border-box',
+        cursor: 'crosshair',
+        pointerEvents: 'auto',
+        touchAction: 'none',
+      }}
+    />
+  );
+}
+
 // Whether an object exposes resize handles. Text (width) and rect/ellipse (full)
-// have a meaningful box to resize. Formulas are content-sized (the glyphs don't
-// scale with box width), and lines/arrows resize via endpoints — both excluded.
+// have a meaningful box to resize. Lines/arrows resize via endpoint handles.
+// Formulas are content-sized (the glyphs don't scale with box width), so excluded.
 export function isResizable(obj: Obj): boolean {
-  return obj.type === 'rect' || obj.type === 'ellipse' || obj.type === 'text';
+  return obj.type === 'rect' || obj.type === 'ellipse' || obj.type === 'text' || obj.type === 'line' || obj.type === 'arrow';
 }
