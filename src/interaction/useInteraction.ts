@@ -424,12 +424,17 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         // Plain click on an object: drag the selection. If the target isn't
         // already selected, it (and its group) becomes the selection first.
         const sel = selectionRef.current;
-        const ids = sel.has(id) ? [...sel] : [...expandGroups(snapshotRef.current, [id])];
-        if (!sel.has(id)) setSelection(new Set(ids));
+        const wasSelected = sel.has(id);
+        const ids = wasSelected ? [...sel] : [...expandGroups(snapshotRef.current, [id])];
+        if (!wasSelected) {
+          viewportRef.current?.classList.add('suppress-selection-handles');
+          if (handlesRef.current) handlesRef.current.style.display = 'none';
+          setSelection(new Set(ids));
+        }
         const els = collectEls(worldRef.current, ids);
         // If this object is the sole current selection, its resize-handle overlay
         // is mounted — move it in lockstep with the object during the drag.
-        if (sel.size === 1 && sel.has(id) && handlesRef.current) els.push(handlesRef.current);
+        if (sel.size === 1 && wasSelected && handlesRef.current) els.push(handlesRef.current);
         // Promote each dragged element to its own compositor layer so per-move
         // transform writes are GPU-composited (no repaint). Cleared on pointerup.
         for (const el of els) el.style.willChange = 'transform';
@@ -548,6 +553,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   // class. Mode-specific commit/discard is handled by the caller.
   const endGesture = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     viewportRef.current?.classList.remove('panning');
+    viewportRef.current?.classList.remove('suppress-selection-handles');
     try {
       viewportRef.current?.releasePointerCapture(e.pointerId);
     } catch {
@@ -565,6 +571,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     if (mode.kind === 'editing') return;
     modeRef.current = IDLE;
     viewportRef.current?.classList.remove('panning');
+    viewportRef.current?.classList.remove('suppress-selection-handles');
     if (mode.kind === 'pan') {
       commitCamera(cameraRef.current);
     } else if (mode.kind === 'drag') {

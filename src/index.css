@@ -36,6 +36,10 @@ body {
   cursor: grabbing;
 }
 
+.viewport.suppress-selection-handles .resize-handles {
+  display: none !important;
+}
+
 /* Space held = pan mode (grab cursor everywhere, even over objects). */
 .viewport.space {
   cursor: grab;
@@ -319,4 +323,3 @@ body {
   text-align: center;
   margin: 0.35em 0;
 }
-
