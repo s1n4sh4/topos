@@ -9,6 +9,7 @@ import { selectByMarquee, selectOne, toggleSelection } from './selection';
 import { IDLE, type PointerMode } from './state-machine';
 
 const DRAG_THRESHOLD = 3; // world px — a click smaller than this is not a drag
+const WHEEL_COMMIT_DELAY = 100; // ms — collapse a wheel burst into one React commit
 
 interface UseInteractionArgs {
   dispatcher: CommandDispatcher;
@@ -39,10 +40,15 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const marqueeRef = useRef<HTMLDivElement>(null);
+  const wheelCommitRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   cameraRef.current = camera;
   selectionRef.current = selection;
   snapshotRef.current = snapshot;
+
+  useEffect(() => {
+    applyCameraToDom(worldRef.current, camera);
+  }, [camera]);
 
   // Commit a new camera: update the ref (so handlers see it) and trigger the
   // one re-render that syncs the toolbar % and reconciles the world transform.
@@ -145,8 +151,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
           y: mode.camStart.y + (sy - mode.startSy),
         };
         cameraRef.current = cam;
-        const world = worldRef.current;
-        if (world) world.style.transform = worldTransformCss(cam);
+        applyCameraToDom(worldRef.current, cam);
         return;
       }
 
@@ -252,41 +257,47 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   }, []);
 
   // --- Wheel: plain scroll pans, ctrl/cmd+scroll zooms at the cursor --------
-
-  const onWheel = useCallback(
-    (e: React.WheelEvent<HTMLDivElement>) => {
-      // We always preventDefault: the surface is the whole canvas, never a
-      // scrollable page. (Passive listeners can't preventDefault, so the
-      // native listener below is attached manually as non-passive.)
-      const cam = cameraRef.current;
-      if (e.ctrlKey || e.metaKey) {
-        const factor = Math.exp(-e.deltaY * 0.0015);
-        const kNew = clampZoom(cam.k * factor);
-        const next = zoomAtCursor({ sx: e.clientX, sy: e.clientY }, kNew, cam);
-        cameraRef.current = next;
-        if (worldRef.current) worldRef.current.style.transform = worldTransformCss(next);
-        commitCamera(next);
-      } else {
-        const next = { ...cam, x: cam.x - e.deltaX, y: cam.y - e.deltaY };
-        cameraRef.current = next;
-        if (worldRef.current) worldRef.current.style.transform = worldTransformCss(next);
-        commitCamera(next);
-      }
-    },
-    [commitCamera],
-  );
-
-  // React's onWheel is passive by default and cannot preventDefault; attach a
-  // native non-passive listener so ctrl+wheel doesn't trigger browser zoom.
+  //
+  // The wheel hot path is native + non-passive: preventDefault, update cameraRef,
+  // write the world transform imperatively, and commit React state once at the
+  // trailing edge of a wheel burst. That keeps zoom/pan responsive and preserves
+  // the "no framework re-render during camera motion" rule.
   useEffect(() => {
     const vp = viewportRef.current;
     if (!vp) return;
+
     const native = (e: WheelEvent): void => {
       e.preventDefault();
+      if (modeRef.current.kind !== 'idle') return;
+
+      const cam = cameraRef.current;
+      const next = e.ctrlKey || e.metaKey
+        ? zoomAtCursor(
+            { sx: e.clientX, sy: e.clientY },
+            clampZoom(cam.k * Math.exp(-e.deltaY * 0.0015)),
+            cam,
+          )
+        : { ...cam, x: cam.x - e.deltaX, y: cam.y - e.deltaY };
+
+      cameraRef.current = next;
+      applyCameraToDom(worldRef.current, next);
+
+      if (wheelCommitRef.current) clearTimeout(wheelCommitRef.current);
+      wheelCommitRef.current = setTimeout(() => {
+        wheelCommitRef.current = null;
+        commitCamera(cameraRef.current);
+      }, WHEEL_COMMIT_DELAY);
     };
+
     vp.addEventListener('wheel', native, { passive: false });
-    return () => vp.removeEventListener('wheel', native);
-  }, []);
+    return () => {
+      vp.removeEventListener('wheel', native);
+      if (wheelCommitRef.current) {
+        clearTimeout(wheelCommitRef.current);
+        wheelCommitRef.current = null;
+      }
+    };
+  }, [commitCamera]);
 
   // --- Keyboard: space (pan), undo/redo, delete ---------------------------
 
@@ -374,11 +385,14 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       onPointerMove,
       onPointerUp,
       onPointerCancel,
-      onWheel,
     },
     resetZoom,
     deleteSelection,
   };
+}
+
+function applyCameraToDom(world: HTMLElement | null, cam: Camera): void {
+  if (world) world.style.transform = worldTransformCss(cam);
 }
 
 // nanoid ids are URL-safe (-_alnum) so a plain attribute selector is enough;

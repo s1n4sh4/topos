@@ -14,13 +14,16 @@ export class CommandDispatcher {
   constructor(private readonly store: ModelStore) {
     this.undoManager = new Y.UndoManager([store.objects, store.z], {
       trackedOrigins: new Set([store.doc.clientID]),
-      captureTimeout: 500,
+      captureTimeout: 0,
     });
   }
 
   dispatch = (cmd: Command): void => {
     // Origin must match trackedOrigins so UndoManager records the change.
     this.store.doc.transact(() => this.apply(cmd), this.store.doc.clientID);
+    // Keep the contract strict: one dispatched command is one undo step, even when
+    // commands are fired back-to-back in the same event loop turn.
+    this.undoManager.stopCapturing();
   };
 
   private apply(cmd: Command): void {

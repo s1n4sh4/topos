@@ -22,15 +22,22 @@ export class ModelStore {
   private persistence: IndexeddbPersistence | null = null;
   private seeded = false;
 
-  constructor() {
+  constructor(options: { persist?: boolean; seed?: boolean; docName?: string } = {}) {
+    const { persist = true, seed = true, docName = 'tessera-doc' } = options;
     this.objects.observeDeep(this.onChange);
     this.z.observe(this.onChange);
     this.rebuildSnapshot();
 
     // Persist to IndexedDB. Seeding waits for the initial sync so we never
     // duplicate seed objects over a reloaded doc.
-    this.persistence = new IndexeddbPersistence('tessera-doc', this.doc);
-    this.persistence.once('synced', () => this.maybeSeed());
+    if (persist) {
+      this.persistence = new IndexeddbPersistence(docName, this.doc);
+      this.persistence.once('synced', () => {
+        if (seed) this.maybeSeed();
+      });
+    } else if (seed) {
+      this.maybeSeed();
+    }
   }
 
   private onChange = (): void => {

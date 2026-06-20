@@ -10,7 +10,7 @@ canvas**. Any object (text, shape, arrow) can be freely positioned and moved.
 
 - A **DOM + inline-SVG** infinite canvas (no `<canvas>` / WebGL).
 - **Camera**: pan + zoom with a world↔screen transform; zoom keeps the point
-  under the cursor fixed.
+  under the cursor fixed. Wheel pan/zoom is imperative with a trailing commit.
 - **Selection state machine**: click to select, Shift-click to toggle, drag on
   empty space for marquee (box) select.
 - **Multi-object drag**: drag moves all selected objects together.
@@ -28,6 +28,7 @@ npm install
 npm run dev        # dev server (default http://localhost:5173)
 npm run build      # tsc --noEmit && vite build
 npm run typecheck  # tsc --noEmit
+npm run test       # focused engine tests
 ```
 
 Open the dev URL. The canvas is seeded with a text box, a rectangle, and an
@@ -60,7 +61,7 @@ src/
   ui/           # App shell, toolbar, snapshot binding
 ```
 
-Invariants (see `CLAUDE.md` for the full list):
+Invariants (see `AGENTS.md` for the full list):
 
 - Every mutation goes through `dispatch(cmd)` — UI handlers never touch the model.
 - The model (Yjs) is the source of truth; the DOM is an export-only snapshot.

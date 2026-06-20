@@ -5,7 +5,6 @@ import { useSnapshot } from './useSnapshot';
 import { renderObjects } from '../render/render';
 import { Toolbar } from './Toolbar';
 import { useInteraction } from '../interaction/useInteraction';
-import { worldTransformCss } from '../camera/transform';
 
 // Wires the model + command layer + interaction engine to the DOM. The viewport
 // owns the pointer/wheel/keyboard handlers; the .world div carries the camera
@@ -42,7 +41,7 @@ export function App() {
         className={`viewport${spaceHeld ? ' space' : ''}`}
         {...handlers}
       >
-        <div ref={worldRef} className="world" style={{ transform: worldTransformCss(camera) }}>
+        <div ref={worldRef} className="world">
           {renderObjects(snapshot, selection)}
         </div>
         <div ref={marqueeRef} className="marquee" style={{ display: 'none' }} />
