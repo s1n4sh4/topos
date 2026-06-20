@@ -62,3 +62,48 @@ test('moveObjects moves arrows by both endpoints', () => {
   equal(moved.y2, 30);
   store.destroy();
 });
+
+test('addObjects is undone as one command', () => {
+  const { store, dispatcher } = createTestStore();
+
+  dispatcher.dispatch({ kind: 'addObjects', objs: [rect('a'), rect('b')] });
+  deepEqual(store.getSnapshot().z, ['a', 'b']);
+
+  dispatcher.undo();
+  deepEqual(store.getSnapshot().z, []);
+  equal(store.getSnapshot().objects.size, 0);
+
+  dispatcher.redo();
+  deepEqual(store.getSnapshot().z, ['a', 'b']);
+  equal(store.getSnapshot().objects.size, 2);
+  store.destroy();
+});
+
+test('setLineEndpoint is undone separately from object creation', () => {
+  const { store, dispatcher } = createTestStore();
+  dispatcher.dispatch({
+    kind: 'addObject',
+    obj: { id: 'line', type: 'line', x1: 10, y1: 20, x2: 30, y2: 40, stroke: '#111' },
+  });
+  dispatcher.dispatch({ kind: 'setLineEndpoint', id: 'line', endpoint: 'end', x: 80, y: 90 });
+
+  const edited = store.getSnapshot().objects.get('line');
+  ok(edited && edited.type === 'line');
+  equal(edited.x1, 10);
+  equal(edited.y1, 20);
+  equal(edited.x2, 80);
+  equal(edited.y2, 90);
+
+  dispatcher.undo();
+  const endpointRestored = store.getSnapshot().objects.get('line');
+  ok(endpointRestored && endpointRestored.type === 'line');
+  equal(endpointRestored.x1, 10);
+  equal(endpointRestored.y1, 20);
+  equal(endpointRestored.x2, 30);
+  equal(endpointRestored.y2, 40);
+
+  dispatcher.undo();
+  equal(store.getSnapshot().objects.has('line'), false);
+  deepEqual(store.getSnapshot().z, []);
+  store.destroy();
+});
