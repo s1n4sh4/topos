@@ -301,3 +301,22 @@ body {
   border-radius: 3px;
 }
 
+/* --- Live-preview math inside the editor (Obsidian-style) ---
+   While editing, math is plain `$…$` text. When the cursor is NOT on a run, the
+   source is hidden and a rendered KaTeX widget is shown in its place; moving the
+   cursor onto the run reveals the source again. */
+.math-src-hidden {
+  display: none;
+}
+.math-live {
+  cursor: pointer;
+  display: inline-block;
+  vertical-align: middle;
+  padding: 0 1px;
+}
+.math-live-display {
+  display: block;
+  text-align: center;
+  margin: 0.35em 0;
+}
+

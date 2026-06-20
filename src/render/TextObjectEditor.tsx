@@ -4,7 +4,7 @@ import StarterKit from '@tiptap/starter-kit';
 import type { CommandDispatcher } from '../commands/dispatch';
 import type { Obj, TextContent } from '../model/types';
 import { textContentFromDoc } from '../model/textContent';
-import { Math, mathifyDoc } from './math/math';
+import { Math, MathLivePreview, demathifyDoc, mathifyDoc } from './math/math';
 
 interface TextObjectEditorProps {
   obj: Extract<Obj, { type: 'text' }>;
@@ -29,7 +29,7 @@ interface TextObjectEditorProps {
 export function TextObjectEditor({ obj, isNew, dispatcher, commitRef, onExit }: TextObjectEditorProps) {
   const committedRef = useRef(false);
   const editor = useEditor({
-    extensions: useMemo(() => [StarterKit, Math], []),
+    extensions: useMemo(() => [StarterKit, Math, MathLivePreview], []),
     content: obj.content,
     editable: true,
     // No per-keystroke commit — the whole point of the hot-path rule.
@@ -74,9 +74,12 @@ export function TextObjectEditor({ obj, isNew, dispatcher, commitRef, onExit }: 
     };
   }, [commitRef]);
 
-  // Focus on mount so typing works immediately.
+  // On mount: turn any stored math atoms back into `$…$` source so they live-
+  // preview (and can be edited as source), then focus so typing works immediately.
   useEffect(() => {
-    editor?.commands.focus();
+    if (!editor) return;
+    demathifyDoc(editor);
+    editor.commands.focus();
   }, [editor]);
 
   // Commit when the editor loses focus (e.g. user clicks another focusable

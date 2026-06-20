@@ -41,6 +41,7 @@ export function App() {
     reorderSelection,
     groupSelection,
     ungroupSelection,
+    organize,
   } = useInteraction({ dispatcher, snapshot });
 
   // World point at the center of the current viewport — used to place new
@@ -128,6 +129,7 @@ export function App() {
         onReorder={reorderSelection}
         onGroup={groupSelection}
         onUngroup={ungroupSelection}
+        onOrganize={organize}
       />
       <div
         ref={viewportRef}

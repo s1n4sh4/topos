@@ -50,6 +50,14 @@ export class CommandDispatcher {
         }
         return;
       }
+      case 'moveObjectsBy': {
+        for (const mv of cmd.moves) {
+          const obj = objects.get(mv.id);
+          if (!obj) continue;
+          objects.set(mv.id, translateObj(obj, mv.dx, mv.dy));
+        }
+        return;
+      }
       case 'resizeObject': {
         const obj = objects.get(cmd.id);
         if (!obj) return;

@@ -1,20 +1,22 @@
-import { Node, mergeAttributes, nodeInputRule } from '@tiptap/core';
+import { Extension, Node, mergeAttributes } from '@tiptap/core';
 import type { Editor } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
+import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
 import katex from 'katex';
 
-// Obsidian-style inline math for the text editor. A single inline atom node holds
-// the LaTeX source plus a `display` flag ($$…$$ → block-style display math; $…$ →
-// inline). It is rendered with KaTeX. Keeping it INLINE (even for display math)
-// avoids block-in-paragraph schema headaches — the `display` flag only changes how
-// it is laid out (centered block vs inline), via CSS + KaTeX displayMode.
+// Obsidian-style inline math for the text editor.
 //
-// Authoring model (matches Obsidian):
-//   - Type `$x$`  → renders inline as you type the closing `$`.
-//   - Type `$$x$$` → renders as display math.
-//   - Double-click a rendered formula → reveals its `$…$` source for editing.
-//   - Click away / blur → any `$…$` source still in the text is rendered
-//     (see mathifyDoc, called by the editor on commit).
+// Authoring model (matches Obsidian "live preview"):
+//   - While editing, math lives in the document as plain `$…$` / `$$…$$` TEXT.
+//   - The MathLivePreview plugin renders each run with KaTeX and HIDES the `$`
+//     delimiters whenever the cursor is NOT on that run; moving the cursor onto
+//     it (click / arrow) reveals the raw source again for editing.
+//   - On commit (blur / Esc), mathifyDoc converts any remaining `$…$` text into
+//     `math` atom nodes, which is the STORED form (serialized to Yjs). The static
+//     (non-editing) renderer hydrates those nodes back into KaTeX (see textHtml).
+//   - On entering an editor, demathifyDoc does the reverse: stored `math` atoms
+//     become `$…$` text so they participate in live preview.
 
 // Render LaTeX into an element via KaTeX. throwOnError:false so malformed input
 // shows fallback text (in red) instead of throwing on the canvas.
@@ -26,10 +28,20 @@ export function renderKatex(el: HTMLElement, latex: string, displayMode: boolean
   }
 }
 
-// $$…$$ first (greedier) so it wins over the inline rule on the same input. The
-// inline rule's lookbehind keeps it from firing on the inner `$` of a `$$` pair.
-const BLOCK_RULE = /\$\$([^$\n]+)\$\$$/;
-const INLINE_RULE = /(?<!\$)\$([^$\n]+)\$$/;
+// Iterate the `$$…$$` / `$…$` runs in a string. `$$…$$` is matched first (it wins
+// over the inline form on the same input). Shared by the live-preview decorations
+// and mathifyDoc so both agree on what counts as math.
+function forEachMath(
+  text: string,
+  cb: (start: number, end: number, latex: string, display: boolean) => void,
+): void {
+  const re = /\$\$([^$\n]+)\$\$|\$([^$\n]+)\$/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    const display = m[1] != null;
+    cb(m.index, m.index + m[0].length, (display ? m[1] : m[2]) ?? '', display);
+  }
+}
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -40,6 +52,11 @@ declare module '@tiptap/core' {
   }
 }
 
+// The STORED math node: an inline atom carrying the LaTeX + a display flag. It is
+// only ever present in serialized content (and briefly in the editor right before
+// commit / after paste) — the editor surfaces math as live-previewed `$…$` text,
+// not as this node. Serialization emits a `<span class="math" data-latex>`
+// placeholder that the static renderer hydrates into KaTeX (see textHtml).
 export const Math = Node.create({
   name: 'math',
   group: 'inline',
@@ -67,41 +84,8 @@ export const Math = Node.create({
     return [{ tag: 'span.math' }];
   },
 
-  // Static (non-editing) HTML: a placeholder span carrying the source, hydrated
-  // into KaTeX by the render layer (see TextView). Keeps the serializer pure.
   renderHTML({ HTMLAttributes }) {
     return ['span', mergeAttributes(HTMLAttributes, { class: 'math' })];
-  },
-
-  addNodeView() {
-    return ({ node, editor, getPos }) => {
-      const dom = document.createElement('span');
-      dom.className = 'math';
-      dom.setAttribute('data-display', node.attrs.display ? 'true' : 'false');
-      dom.title = 'Double-click to edit';
-      renderKatex(dom, node.attrs.latex, Boolean(node.attrs.display));
-
-      // Double-click reveals the raw source for editing. We replace the atom with
-      // its `$…$` text and drop the cursor at the end; committing (blur/Esc) runs
-      // mathifyDoc, which re-renders it.
-      dom.addEventListener('dblclick', (e) => {
-        e.preventDefault();
-        if (typeof getPos !== 'function') return;
-        const pos = getPos();
-        const delim = node.attrs.display ? '$$' : '$';
-        const src = `${delim}${node.attrs.latex}${delim}`;
-        editor
-          .chain()
-          .focus()
-          .command(({ tr, state }) => {
-            tr.replaceWith(pos, pos + node.nodeSize, state.schema.text(src));
-            return true;
-          })
-          .run();
-      });
-
-      return { dom };
-    };
   },
 
   addCommands() {
@@ -112,28 +96,83 @@ export const Math = Node.create({
           commands.insertContent({ type: 'math', attrs: { latex, display } }),
     };
   },
+});
 
-  addInputRules() {
+// Live-preview plugin: renders `$…$` / `$$…$$` runs sitting in plain text as KaTeX
+// and hides the `$` delimiters, EXCEPT when the cursor/selection is on the run (so
+// the user can edit the source). Recomputed on every doc/selection change — cheap
+// for the small single-text-box docs here. This is what makes the `$` "disappear
+// when the typing cursor is not on the formula".
+export const MathLivePreview = Extension.create({
+  name: 'mathLivePreview',
+  addProseMirrorPlugins() {
     return [
-      nodeInputRule({
-        find: BLOCK_RULE,
-        type: this.type,
-        getAttributes: (match) => ({ latex: match[1], display: true }),
-      }),
-      nodeInputRule({
-        find: INLINE_RULE,
-        type: this.type,
-        getAttributes: (match) => ({ latex: match[1], display: false }),
+      new Plugin({
+        key: new PluginKey('mathLivePreview'),
+        props: {
+          decorations: (state) => buildMathDecorations(state),
+        },
       }),
     ];
   },
 });
 
+function buildMathDecorations(state: EditorState): DecorationSet {
+  const { doc, selection } = state;
+  const decos: Decoration[] = [];
+  doc.descendants((node, pos, parent) => {
+    if (!node.isText || !node.text) return;
+    // Don't treat `$` inside code blocks / inline code as math.
+    if (parent?.type.name === 'codeBlock') return;
+    if (node.marks.some((mk) => mk.type.name === 'code')) return;
+    forEachMath(node.text, (start, end, latex, display) => {
+      const from = pos + start;
+      const to = pos + end;
+      // Cursor "on" the formula (selection overlaps/touches it) → leave the raw
+      // `$…$` source visible so it can be edited.
+      if (selection.from <= to && selection.to >= from) return;
+      decos.push(
+        Decoration.inline(from, to, { class: 'math-src-hidden' }),
+        Decoration.widget(from, () => mathWidget(latex, display)),
+      );
+    });
+  });
+  return DecorationSet.create(doc, decos);
+}
+
+function mathWidget(latex: string, display: boolean): HTMLElement {
+  const span = document.createElement('span');
+  span.className = display ? 'math-live math-live-display' : 'math-live';
+  span.contentEditable = 'false';
+  span.title = 'Click to edit';
+  renderKatex(span, latex, display);
+  return span;
+}
+
+// Replace stored `math` atom nodes with their `$…$` / `$$…$$` text so they become
+// editable source under live preview. Called once when an editor mounts. The
+// transaction is NOT added to history, so it can't be undone into a half-state.
+export function demathifyDoc(editor: Editor): void {
+  const { state } = editor;
+  const repl: { from: number; to: number; text: string }[] = [];
+  state.doc.descendants((node, pos) => {
+    if (node.type.name !== 'math') return;
+    const delim = node.attrs.display ? '$$' : '$';
+    repl.push({ from: pos, to: pos + node.nodeSize, text: `${delim}${String(node.attrs.latex ?? '')}${delim}` });
+  });
+  if (repl.length === 0) return;
+
+  repl.sort((a, b) => b.from - a.from);
+  let tr = state.tr;
+  for (const r of repl) tr = tr.replaceWith(r.from, r.to, state.schema.text(r.text));
+  tr.setMeta('addToHistory', false);
+  editor.view.dispatch(tr);
+}
+
 // Scan the editor doc for `$…$` / `$$…$$` runs still sitting in plain text and
-// replace them with math nodes (one transaction). Called on commit so leaving the
-// editor renders any un-converted source — the click-away half of the authoring
-// model above. Replacements are applied right-to-left so earlier positions stay
-// valid as the doc shrinks.
+// replace them with math atom nodes (one transaction). Called on commit so the
+// STORED form is always atoms. Replacements are applied right-to-left so earlier
+// positions stay valid as the doc shrinks.
 export function mathifyDoc(editor: Editor): void {
   const { state } = editor;
   const mathType = state.schema.nodes.math;
@@ -142,15 +181,10 @@ export function mathifyDoc(editor: Editor): void {
   const repl: { from: number; to: number; node: PMNode }[] = [];
   state.doc.descendants((node, pos) => {
     if (!node.isText || !node.text) return;
-    const re = /\$\$([^$\n]+)\$\$|\$([^$\n]+)\$/g;
-    let m: RegExpExecArray | null;
-    while ((m = re.exec(node.text)) !== null) {
-      const from = pos + m.index;
-      const to = from + m[0].length;
-      const display = m[1] != null;
-      const latex = (display ? m[1] : m[2]) ?? '';
-      repl.push({ from, to, node: mathType.create({ latex, display }) });
-    }
+    if (node.marks.some((mk) => mk.type.name === 'code')) return;
+    forEachMath(node.text, (start, end, latex, display) => {
+      repl.push({ from: pos + start, to: pos + end, node: mathType.create({ latex, display }) });
+    });
   });
   if (repl.length === 0) return;
 

@@ -19,6 +19,7 @@ interface ToolbarProps {
   onReorder: (placement: Placement) => void;
   onGroup: () => void;
   onUngroup: () => void;
+  onOrganize: () => void;
 }
 
 // Add object + z-order + group + Undo/Redo + Delete + zoom controls. Undo/redo
@@ -39,6 +40,7 @@ export function Toolbar({
   onReorder,
   onGroup,
   onUngroup,
+  onOrganize,
 }: ToolbarProps) {
   useSyncExternalStore(dispatcher.onStackChange, dispatcher.getStackKey, dispatcher.getStackKey);
   const canUndo = dispatcher.canUndo();
@@ -77,6 +79,12 @@ export function Toolbar({
       </button>
       <button onClick={onUngroup} disabled={!hasSel} title="Ungroup (⌘/Ctrl+Shift+G)">
         Ungroup
+      </button>
+      <button
+        onClick={onOrganize}
+        title="Auto-organize into a grid (selection if 2+ selected, else everything)"
+      >
+        Tidy
       </button>
       <div className="sep" />
       <button onClick={() => dispatcher.undo()} disabled={!canUndo} title="Undo (⌘/Ctrl+Z)">

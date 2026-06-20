@@ -81,6 +81,7 @@ export function SelectionHandles({
     >
       <div
         data-rotate
+        title="Drag to rotate · double-click to straighten"
         onPointerDown={(e) => onRotateStart(e, obj.id)}
         style={{
           position: 'absolute',

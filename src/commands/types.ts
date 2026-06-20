@@ -6,6 +6,9 @@ export type Command =
   | { kind: 'addObject'; obj: Obj }
   | { kind: 'removeObjects'; ids: Id[] }
   | { kind: 'moveObjects'; ids: Id[]; dx: number; dy: number }
+  // Move many objects by PER-OBJECT deltas in one transaction (one undo step).
+  // Used by auto-organize, where each object shifts by a different amount.
+  | { kind: 'moveObjectsBy'; moves: { id: Id; dx: number; dy: number }[] }
   // Geometry resize. Dedicated + type-safe (only x/y/w/h, all optional) so the
   // command is explicit and applies cleanly across object types: text/formula
   // take x/y/w (height is content-driven); rect/ellipse take x/y/w/h. One

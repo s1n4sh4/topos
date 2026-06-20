@@ -17,6 +17,7 @@ import {
 import { objAABB } from '../render/render';
 import { normalizePaste } from '../render/paste';
 import { expandGroups, hitTest, selectByMarquee, toggleGroupSelection } from './selection';
+import { computeOrganize } from './organize';
 import { IDLE, type HandleDir, type PointerMode } from './state-machine';
 
 // A click/drag smaller than this is inert (treated as a click, not a gesture).
@@ -239,6 +240,21 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     [screenToWorldAt],
   );
 
+  // Reset an object's rotation to 0 (straighten). Bound to a double-click on the
+  // rotate knob. React omits `transform` at rotation 0, so we also clear any
+  // lingering imperative rotate() on the element + overlay to avoid a stale angle.
+  const resetRotation = useCallback(
+    (id: Id): void => {
+      const obj = snapshotRef.current.objects.get(id);
+      if (!obj || !isRotatable(obj) || !obj.rotation) return; // already straight
+      dispatcher.dispatch({ kind: 'rotateObject', id, rotation: 0 });
+      const el = worldRef.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`);
+      if (el) el.style.transform = '';
+      if (handlesRef.current) handlesRef.current.style.transform = '';
+    },
+    [dispatcher],
+  );
+
   // --- Editing (text / formula) -------------------------------------------
   //
   // Interaction model (selection / editing / typing-new):
@@ -281,6 +297,17 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       // a double-click calls setPointerCapture on the viewport, which (per spec)
       // retargets the resulting dblclick to the viewport element — so e.target
       // is unreliable here. Coordinate hit-test is robust to that.
+
+      // Double-click on the rotate knob straightens the object (rotation → 0).
+      // elementFromPoint finds the REAL element under the cursor (e.target was
+      // retargeted to the viewport by the pointer capture, per the note above).
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      if (under instanceof HTMLElement && under.closest('[data-rotate]')) {
+        const sel = selectionRef.current;
+        if (sel.size === 1) resetRotation([...sel][0]);
+        return;
+      }
+
       const { wx, wy } = screenToWorld(e.clientX, e.clientY, cameraRef.current);
       const id = hitTest(snapshotRef.current, wx, wy);
       if (id) {
@@ -297,7 +324,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       });
       beginEdit(newId, true);
     },
-    [beginEdit, dispatcher],
+    [beginEdit, dispatcher, resetRotation],
   );
 
   // --- Pointer handlers (attached to the viewport) -------------------------
@@ -571,9 +598,14 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       if (mode.kind === 'rotate') {
         const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
         const rot = rotateAngle(mode, wx, wy, e.shiftKey);
-        flushSync(() => {
-          dispatcher.dispatch({ kind: 'rotateObject', id: mode.id, rotation: rot });
-        });
+        // A click on the knob with no real turn is not a command — leave the
+        // model alone (and don't push a no-op undo step that would swallow the
+        // straighten-on-double-click).
+        if (Math.abs(rot - mode.startRot) > ROT_EPS) {
+          flushSync(() => {
+            dispatcher.dispatch({ kind: 'rotateObject', id: mode.id, rotation: rot });
+          });
+        }
         // Sync the live transform to the committed rotation. React omits
         // `transform` when rotation is 0, so it won't clear an imperative
         // rotate() set during the gesture — do it ourselves so a stale angle
@@ -883,6 +915,16 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     dispatcher.dispatch({ kind: 'ungroup', ids });
   }, [dispatcher]);
 
+  // Auto-organize into a tidy grid. Scope = the current selection (expanded to
+  // whole groups) when 2+ are selected, otherwise every object. One undo step.
+  const organize = useCallback(() => {
+    const sel = selectionRef.current;
+    const scope = sel.size >= 2 ? expandGroups(snapshotRef.current, sel) : undefined;
+    const moves = computeOrganize(snapshotRef.current, scope);
+    if (moves.length === 0) return;
+    dispatcher.dispatch({ kind: 'moveObjectsBy', moves });
+  }, [dispatcher]);
+
   return {
     camera,
     selection,
@@ -907,12 +949,14 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     beginEdit,
     startResize,
     startRotate,
+    resetRotation,
     handleExit,
     resetZoom,
     deleteSelection,
     reorderSelection,
     groupSelection,
     ungroupSelection,
+    organize,
   };
 }
 
