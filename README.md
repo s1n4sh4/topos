@@ -58,8 +58,8 @@ arrow so you can try the interactions immediately.
   never auto-deleted.
 - **Edit a formula**: toolbar **+ Formula**, then edit the raw LaTeX
   (e.g. `\frac{a}{b}`). **Cmd/Ctrl+Enter** commits; **Esc** reverts.
-- **Paste**: copy text anywhere, then paste (**⌘/Ctrl+V**) on the canvas — a new
-  text object appears at the viewport center.
+- **Paste**: copy text or Tessera objects, move the mouse over the canvas, then
+  paste (**⌘/Ctrl+V**) — the new content appears at the cursor position.
 - **Delete**: select, then **Del/Backspace** or the toolbar **Delete** button.
 - **Add shape**: toolbar **+ Rect**.
 - **Undo / Redo**: **⌘/Ctrl+Z** and **⌘/Ctrl+Shift+Z** (or toolbar buttons). Each

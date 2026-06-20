@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import katex from 'katex';
 
 interface KaTeXViewProps {
@@ -19,12 +19,16 @@ interface KaTeXViewProps {
 export function KaTeXView({ latex, displayMode = true }: KaTeXViewProps) {
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!ref.current) return;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const renderKey = `${displayMode ? 'display' : 'inline'}:${latex}`;
+    if (el.dataset.katexKey === renderKey && el.firstChild) return;
+    el.dataset.katexKey = renderKey;
     // Clear first so re-render doesn't append to stale output.
-    ref.current.textContent = '';
+    el.textContent = '';
     try {
-      katex.render(latex, ref.current, {
+      katex.render(latex, el, {
         displayMode,
         throwOnError: false,
         output: 'html',
@@ -32,9 +36,9 @@ export function KaTeXView({ latex, displayMode = true }: KaTeXViewProps) {
     } catch {
       // throwOnError is false, so this is unreachable in practice; keep the
       // guard so a future option change can't crash the canvas.
-      if (ref.current) ref.current.textContent = latex;
+      el.textContent = latex;
     }
-  }, [latex, displayMode]);
+  });
 
   return <div ref={ref} className="katex-out" />;
 }

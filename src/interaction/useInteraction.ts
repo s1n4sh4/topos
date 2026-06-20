@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { nanoid } from 'nanoid';
 import type { CommandDispatcher } from '../commands/dispatch';
-import type { Id, Obj, Snapshot } from '../model/types';
+import type { Id, Obj, Snapshot, TextContent } from '../model/types';
 import { isRotatable } from '../model/types';
 import { isTextContent, textContentFromDoc, textDocFromString } from '../model/textContent';
 import type { Camera } from '../camera/types';
@@ -38,7 +38,11 @@ const MIN_TEXT_W = 60; // world px — minimum width for text/formula boxes
 const MIN_BOX = 20; // world px — minimum width/height for rect/ellipse
 const SNAP_PX = 6; // screen px — drag snaps an edge/center to a nearby object's
 const OBJECT_CLIPBOARD_MIME = 'application/x-tessera-objects+json';
-const OBJECT_PASTE_OFFSET = 32; // world px — keep pasted objects visible beside source
+const PASTE_TEXT_W = 320;
+const PASTE_FORMULA_W = 260;
+const PASTE_FORMULA_H = 56;
+const PASTE_TEXT_LINE_H = 20;
+const PASTE_TEXT_PADDING = 16;
 
 interface UseInteractionArgs {
   dispatcher: CommandDispatcher;
@@ -98,6 +102,9 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
   // Live positions of active touch pointers (screen px), for two-finger pinch.
   const touchPointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  // Last known pointer position over the canvas. Clipboard paste events do not
+  // carry cursor coordinates, so Cmd/Ctrl+V uses this as the world-space anchor.
+  const lastPointerScreenRef = useRef<{ sx: number; sy: number } | null>(null);
 
   // The active editor registers its "commit + exit" function here so a
   // pointerdown outside the editor can flush the edit before exiting.
@@ -131,6 +138,16 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
   const screenToWorldAt = useCallback((sx: number, sy: number) => {
     return screenToWorld(sx, sy, cameraRef.current);
+  }, []);
+
+  const rememberPointerScreen = useCallback((sx: number, sy: number): void => {
+    lastPointerScreenRef.current = { sx, sy };
+  }, []);
+
+  const pasteWorldAnchor = useCallback((): { wx: number; wy: number } => {
+    const p = lastPointerScreenRef.current;
+    if (p && isScreenPointInside(viewportRef.current, p)) return screenToWorld(p.sx, p.sy, cameraRef.current);
+    return screenToWorld(window.innerWidth / 2, window.innerHeight / 2, cameraRef.current);
   }, []);
 
   // Position/show the alignment guides at world coords gx (vertical) / gy
@@ -334,6 +351,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
   const onDoubleClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
+      rememberPointerScreen(e.clientX, e.clientY);
       // NOTE: we hit-test by coordinates, not e.target. The first pointerdown of
       // a double-click calls setPointerCapture on the viewport, which (per spec)
       // retargets the resulting dblclick to the viewport element — so e.target
@@ -375,13 +393,14 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       });
       beginEdit(newId, true);
     },
-    [beginEdit, dispatcher, resetRotation],
+    [beginEdit, dispatcher, rememberPointerScreen, resetRotation],
   );
 
   // --- Pointer handlers (attached to the viewport) -------------------------
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      rememberPointerScreen(e.clientX, e.clientY);
       // While editing, a click inside the editing object stays in the editor; a
       // click anywhere else flushes the edit and consumes this click.
       if (modeRef.current.kind === 'editing') {
@@ -479,7 +498,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         base,
       };
     },
-    [commitSelection, endEdit, objectAt, resetActiveGestureDom, screenToWorldAt, startPan],
+    [commitSelection, endEdit, objectAt, rememberPointerScreen, resetActiveGestureDom, screenToWorldAt, startPan],
   );
 
   const onPointerMove = useCallback(
@@ -487,6 +506,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       const mode = modeRef.current;
       const sx = e.clientX;
       const sy = e.clientY;
+      rememberPointerScreen(sx, sy);
 
       if (e.pointerType === 'touch' && touchPointersRef.current.has(e.pointerId)) {
         touchPointersRef.current.set(e.pointerId, { x: sx, y: sy });
@@ -565,7 +585,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         return;
       }
     },
-    [screenToWorldAt, showGuides],
+    [rememberPointerScreen, screenToWorldAt, showGuides],
   );
 
   // Shared cleanup for pointerup / pointercancel: release capture + panning
@@ -798,6 +818,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
     const onWheel = (e: WheelEvent): void => {
       e.preventDefault(); // always — the canvas is never a scrollable page
+      rememberPointerScreen(e.clientX, e.clientY);
       if (modeRef.current.kind !== 'idle') return; // A2: no mid-gesture zoom/pan
 
       const cam = cameraRef.current;
@@ -830,7 +851,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         setWorldWillChange(worldRef.current, false);
       }
     };
-  }, [commitCamera]);
+  }, [commitCamera, rememberPointerScreen]);
 
   // --- Keyboard: space (pan), undo/redo, delete ---------------------------
 
@@ -979,7 +1000,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     };
   }, [dispatcher, commitSelection]);
 
-  // --- Paste: drop clipboard content as a new object at the viewport center ----
+  // --- Paste: drop clipboard content as a new object at the cursor ------------
   //
   // Tessera object payloads paste as cloned model objects. Otherwise,
   // normalizePaste turns a pure-LaTeX clipboard into a formula and rich text /
@@ -996,7 +1017,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       const copiedObjects = parseObjectClipboard(objectPayload);
       if (copiedObjects && copiedObjects.length > 0) {
         e.preventDefault();
-        const pasted = cloneObjectsForPaste(copiedObjects, OBJECT_PASTE_OFFSET);
+        const pasted = cloneObjectsForPasteAt(copiedObjects, pasteWorldAnchor());
         dispatcher.dispatch({ kind: 'addObjects', objs: pasted });
         commitSelection(new Set(pasted.map((obj) => obj.id)));
         return;
@@ -1005,29 +1026,40 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       const html = e.clipboardData?.getData('text/html') ?? '';
       if (!text && !html) return;
       e.preventDefault();
-      const { wx, wy } = screenToWorld(
-        window.innerWidth / 2,
-        window.innerHeight / 2,
-        cameraRef.current,
-      );
+      const { wx, wy } = pasteWorldAnchor();
       // Normalize clipboard content into our schema: a pure-LaTeX paste becomes a
       // formula; rich text / markdown becomes a styled text object (with inline math).
       const result = normalizePaste(text, html);
       if (result.kind === 'formula') {
         dispatcher.dispatch({
           kind: 'addObject',
-          obj: { id: nanoid(), type: 'formula', x: wx - 130, y: wy - 30, w: 260, latex: result.latex },
+          obj: {
+            id: nanoid(),
+            type: 'formula',
+            x: wx - PASTE_FORMULA_W / 2,
+            y: wy - PASTE_FORMULA_H / 2,
+            w: PASTE_FORMULA_W,
+            latex: result.latex,
+          },
         });
       } else {
+        const h = estimateTextPasteHeight(result.content);
         dispatcher.dispatch({
           kind: 'addObject',
-          obj: { id: nanoid(), type: 'text', x: wx - 160, y: wy - 40, w: 320, content: result.content },
+          obj: {
+            id: nanoid(),
+            type: 'text',
+            x: wx - PASTE_TEXT_W / 2,
+            y: wy - h / 2,
+            w: PASTE_TEXT_W,
+            content: result.content,
+          },
         });
       }
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [dispatcher, commitSelection]);
+  }, [dispatcher, commitSelection, pasteWorldAnchor]);
 
   // --- Toolbar actions -----------------------------------------------------
 
@@ -1133,6 +1165,12 @@ function applyCameraToDom(
 
 function setWorldWillChange(world: HTMLElement | null, active: boolean): void {
   if (world) world.style.willChange = active ? 'transform' : '';
+}
+
+function isScreenPointInside(viewport: HTMLElement | null, p: { sx: number; sy: number }): boolean {
+  if (!viewport) return false;
+  const r = viewport.getBoundingClientRect();
+  return p.sx >= r.left && p.sx <= r.right && p.sy >= r.top && p.sy <= r.bottom;
 }
 
 function sameSelection(a: ReadonlySet<Id>, b: ReadonlySet<Id>): boolean {
@@ -1432,6 +1470,11 @@ function objectPlainText(obj: Obj): string {
   }
 }
 
+function estimateTextPasteHeight(content: TextContent): number {
+  const lines = Math.max(1, textContentFromDoc(content).split('\n').length);
+  return lines * PASTE_TEXT_LINE_H + PASTE_TEXT_PADDING;
+}
+
 function parseObjectClipboard(data: string): Obj[] | null {
   if (!data.trim()) return null;
   let parsed: unknown;
@@ -1449,49 +1492,70 @@ function parseObjectClipboard(data: string): Obj[] | null {
   return objects;
 }
 
-function cloneObjectsForPaste(objects: Obj[], offset: number): Obj[] {
+function cloneObjectsForPasteAt(objects: Obj[], anchor: { wx: number; wy: number }): Obj[] {
+  const box = objectsBBox(objects);
+  const dx = anchor.wx - (box.x + box.w / 2);
+  const dy = anchor.wy - (box.y + box.h / 2);
   const idMap = new Map<Id, Id>();
   const groupMap = new Map<Id, Id>();
   for (const obj of objects) idMap.set(obj.id, nanoid());
-  return objects.map((obj) => cloneObjForPaste(obj, idMap.get(obj.id) ?? nanoid(), groupMap, offset));
+  return objects.map((obj) => cloneObjForPaste(obj, idMap.get(obj.id) ?? nanoid(), groupMap, dx, dy));
 }
 
-function cloneObjForPaste(obj: Obj, id: Id, groupMap: Map<Id, Id>, offset: number): Obj {
+function objectsBBox(objects: Obj[]): { x: number; y: number; w: number; h: number } {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const obj of objects) {
+    const bb = objAABB(obj);
+    minX = Math.min(minX, bb.x);
+    minY = Math.min(minY, bb.y);
+    maxX = Math.max(maxX, bb.x + bb.w);
+    maxY = Math.max(maxY, bb.y + bb.h);
+  }
+  if (!Number.isFinite(minX) || !Number.isFinite(minY) || !Number.isFinite(maxX) || !Number.isFinite(maxY)) {
+    return { x: 0, y: 0, w: 0, h: 0 };
+  }
+  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+}
+
+function cloneObjForPaste(obj: Obj, id: Id, groupMap: Map<Id, Id>, dx: number, dy: number): Obj {
   const groupId = cloneGroupId(obj.groupId, groupMap);
   switch (obj.type) {
     case 'text':
       return {
         ...obj,
         id,
-        x: obj.x + offset,
-        y: obj.y + offset,
+        x: obj.x + dx,
+        y: obj.y + dy,
         content: structuredClone(obj.content),
         groupId,
       };
     case 'rect':
-      return { ...obj, id, x: obj.x + offset, y: obj.y + offset, groupId };
+      return { ...obj, id, x: obj.x + dx, y: obj.y + dy, groupId };
     case 'ellipse':
-      return { ...obj, id, x: obj.x + offset, y: obj.y + offset, groupId };
+      return { ...obj, id, x: obj.x + dx, y: obj.y + dy, groupId };
     case 'formula':
-      return { ...obj, id, x: obj.x + offset, y: obj.y + offset, groupId };
+      return { ...obj, id, x: obj.x + dx, y: obj.y + dy, groupId };
     case 'line':
       return {
         ...obj,
         id,
-        x1: obj.x1 + offset,
-        y1: obj.y1 + offset,
-        x2: obj.x2 + offset,
-        y2: obj.y2 + offset,
+        x1: obj.x1 + dx,
+        y1: obj.y1 + dy,
+        x2: obj.x2 + dx,
+        y2: obj.y2 + dy,
         groupId,
       };
     case 'arrow':
       return {
         ...obj,
         id,
-        x1: obj.x1 + offset,
-        y1: obj.y1 + offset,
-        x2: obj.x2 + offset,
-        y2: obj.y2 + offset,
+        x1: obj.x1 + dx,
+        y1: obj.y1 + dy,
+        x2: obj.x2 + dx,
+        y2: obj.y2 + dy,
         groupId,
       };
   }

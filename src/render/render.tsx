@@ -146,7 +146,7 @@ function TextView({ obj, selected }: { obj: Extract<Obj, { type: 'text' }>; sele
   // ResizeObserver below then picks up the post-render size for hit-testing.
   useLayoutEffect(() => {
     if (ref.current) hydrateMath(ref.current);
-  }, [html, selected]);
+  });
   useEffect(() => {
     const el = ref.current;
     if (!el) return;

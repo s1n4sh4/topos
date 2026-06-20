@@ -39,8 +39,8 @@
 - Source: `codex/phase2-3-archive`
 - Summary: inline 公式在未选中/选中状态下都不显示，进入编辑模式才显示，退出编辑后再次消失。
 - Expected: inline math 在未选中、选中、编辑后退出三种状态都稳定显示。
-- Fix: `codex/phase2-3-inline-math-static` normalizes raw `$...$` / `$$...$$` text into math atoms before static HTML generation, keeps math atoms visible in `textContentFromDoc`, and re-hydrates KaTeX after selected-state re-renders.
-- Verification: `npm run typecheck`, `npm run build`, and Playwright verified initial, selected, and edit-exit static states all have `mathCount=2`, `katexCount=2`, and `hydratedCount=2`, with no raw dollar math source displayed.
+- Fix: `codex/phase2-3-inline-math-static` normalizes raw `$...$` / `$$...$$` text into math atoms before static HTML generation, keeps math atoms visible in `textContentFromDoc`, and re-hydrates KaTeX after React commits. Follow-up hardening also makes static text math and standalone formula views self-heal after drag/move re-renders.
+- Verification: `npm run typecheck`, `npm run build`, and Playwright verified initial, selected, edit-exit, and drag-release static states keep KaTeX hydrated.
 
 ### TESS-003 — 独立公式 block double-click 命中不可靠
 
@@ -60,7 +60,17 @@
 - Summary: 选中图形时，text 也出现浏览器文本选区；复制粘贴只复制文字，不复制图形对象。
 - Expected: 对象选中态不应触发浏览器文本 selection；复制/粘贴选中对象应走对象级 clipboard，而不是浏览器默认文字复制。
 - Fix: `codex/phase2-3-object-clipboard` disables browser text selection on the non-editing world, restores `user-select: text` only inside active editors, writes selected objects to `application/x-tessera-objects+json` on copy/cut, and pastes cloned objects through a single `addObjects` command.
-- Verification: `npm run typecheck`, `npm run build`, and Playwright verified object copy writes the Tessera MIME payload, paste clones the selected rect at a 32px offset and selects the clone, undo removes the pasted clone in one step, cut removes the selected rect and undo restores it, and drag-selecting across a non-editing text object leaves `window.getSelection().toString()` empty.
+- Verification: `npm run typecheck`, `npm run build`, and Playwright verified object copy writes the Tessera MIME payload, paste clones selected objects through one `addObjects` command, undo removes the pasted clone in one step, cut removes the selected rect and undo restores it, and drag-selecting across a non-editing text object leaves `window.getSelection().toString()` empty.
+
+### TESS-006 — Cmd/Ctrl+V 粘贴落点不跟随光标
+
+- Status: done
+- Phase: Phase 2
+- Source: `codex/phase2-3-master-integration`
+- Summary: 普通文本/公式粘贴固定在视口中心；对象 clipboard 粘贴固定为源对象 32px 偏移，不符合“在光标位置生成粘贴目标”的预期。
+- Expected: Cmd/Ctrl+V 时，文本、公式、对象组都应以最近的画布光标位置为锚点；没有可用光标位置时才 fallback 到视口中心。
+- Fix: Paste now records the latest pointer/wheel/double-click screen position, converts it through the current camera, centers new text/formula objects on that world point, and translates copied object groups so their AABB center lands on the same anchor.
+- Verification: `npm run typecheck`, `npm run test`, `npm run build`, and Playwright verified pasted text landed within about 1px of the target cursor, object MIME paste landed exactly on the target cursor, and inline math stayed hydrated after dragging the pasted text box.
 
 ## Open
 
