@@ -6,6 +6,8 @@ import type { Id } from '../model/types';
 // without triggering a re-render. Only commit points (pointerup, a click that
 // changes selection) call back into React.
 
+export type TransformableElement = HTMLElement | SVGElement;
+
 export type PointerMode =
   | { kind: 'idle' }
   // Panning the camera. We track the screen-space anchor + the camera at drag
@@ -31,7 +33,7 @@ export type PointerMode =
       startWx: number;
       startWy: number;
       ids: Id[];
-      els: HTMLElement[]; // collected once at pointerdown, mutated in place
+      els: TransformableElement[]; // collected once at pointerdown, mutated in place
     };
 
 export const IDLE: PointerMode = { kind: 'idle' };

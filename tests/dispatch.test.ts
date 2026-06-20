@@ -45,3 +45,20 @@ test('moveObjects is applied and undone as one command', () => {
   equal(restored.y, 0);
   store.destroy();
 });
+
+test('moveObjects moves arrows by both endpoints', () => {
+  const { store, dispatcher } = createTestStore();
+  dispatcher.dispatch({
+    kind: 'addObject',
+    obj: { id: 'arrow', type: 'arrow', x1: 10, y1: 20, x2: 30, y2: 40, stroke: '#f00' },
+  });
+  dispatcher.dispatch({ kind: 'moveObjects', ids: ['arrow'], dx: 5, dy: -10 });
+
+  const moved = store.getSnapshot().objects.get('arrow');
+  ok(moved && moved.type === 'arrow');
+  equal(moved.x1, 15);
+  equal(moved.y1, 10);
+  equal(moved.x2, 35);
+  equal(moved.y2, 30);
+  store.destroy();
+});

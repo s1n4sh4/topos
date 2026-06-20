@@ -6,7 +6,7 @@ import type { Camera } from '../camera/types';
 import { IDENTITY_CAMERA } from '../camera/types';
 import { clampZoom, screenToWorld, worldTransformCss, zoomAtCursor } from '../camera/transform';
 import { selectByMarquee, selectOne, toggleSelection } from './selection';
-import { IDLE, type PointerMode } from './state-machine';
+import { IDLE, type PointerMode, type TransformableElement } from './state-machine';
 
 const DRAG_THRESHOLD = 3; // world px — a click smaller than this is not a drag
 const MARQUEE_CLICK_THRESHOLD = 3; // screen px — empty click, not box-select
@@ -83,7 +83,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
   // Resolve the object element under a pointer (or null if empty space).
   const objectAt = useCallback((target: EventTarget | null): Id | null => {
-    if (!(target instanceof HTMLElement)) return null;
+    if (!(target instanceof Element)) return null;
     const el = target.closest('[data-id]');
     return el?.getAttribute('data-id') ?? null;
   }, []);
@@ -389,13 +389,13 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   }, [commitSelection, dispatcher]);
 
   // Collect the live DOM elements for a set of ids (queried once at drag start).
-  function collectEls(ids: Id[]): HTMLElement[] {
+  function collectEls(ids: Id[]): TransformableElement[] {
     const world = worldRef.current;
     if (!world) return [];
-    const els: HTMLElement[] = [];
+    const els: TransformableElement[] = [];
     for (const id of ids) {
-      const el = world.querySelector<HTMLElement>(`[data-id="${cssEscape(id)}"]`);
-      if (el) els.push(el);
+      const el = world.querySelector(`[data-id="${cssEscape(id)}"]`);
+      if (el && isTransformableElement(el)) els.push(el);
     }
     return els;
   }
@@ -426,15 +426,19 @@ function setWorldWillChange(world: HTMLElement | null, active: boolean): void {
   if (world) world.style.willChange = active ? 'transform' : '';
 }
 
-function setDragWillChange(els: HTMLElement[], active: boolean): void {
+function setDragWillChange(els: TransformableElement[], active: boolean): void {
   for (const el of els) el.style.willChange = active ? 'transform' : '';
 }
 
-function clearDragEls(els: HTMLElement[]): void {
+function clearDragEls(els: TransformableElement[]): void {
   for (const el of els) {
     el.style.transform = '';
     el.style.willChange = '';
   }
+}
+
+function isTransformableElement(el: Element): el is TransformableElement {
+  return el instanceof HTMLElement || el instanceof SVGElement;
 }
 
 function sameSelection(a: ReadonlySet<Id>, b: ReadonlySet<Id>): boolean {
