@@ -340,6 +340,16 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         return;
       }
 
+      const domId = under instanceof Element ? under.closest('[data-id]')?.getAttribute('data-id') ?? null : null;
+      if (domId && snapshotRef.current.objects.has(domId)) {
+        // Prefer the real DOM object under the pointer. Formula/text measured
+        // sizes can lag the first paint, so coordinate hit-test is only a
+        // fallback for objects whose DOM target is not available.
+        const obj = snapshotRef.current.objects.get(domId);
+        if (obj && (obj.type === 'text' || obj.type === 'formula')) beginEdit(domId, false);
+        return;
+      }
+
       const { wx, wy } = screenToWorld(e.clientX, e.clientY, cameraRef.current);
       const id = hitTest(snapshotRef.current, wx, wy);
       if (id) {

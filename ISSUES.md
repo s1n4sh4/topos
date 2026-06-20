@@ -42,16 +42,17 @@
 - Fix: `codex/phase2-3-inline-math-static` normalizes raw `$...$` / `$$...$$` text into math atoms before static HTML generation, keeps math atoms visible in `textContentFromDoc`, and re-hydrates KaTeX after selected-state re-renders.
 - Verification: `npm run typecheck`, `npm run build`, and Playwright verified initial, selected, and edit-exit static states all have `mathCount=2`, `katexCount=2`, and `hydratedCount=2`, with no raw dollar math source displayed.
 
-## Open
-
 ### TESS-003 — 独立公式 block double-click 命中不可靠
 
-- Status: open
+- Status: done
 - Phase: Phase 2
 - Source: `codex/phase2-3-archive`
 - Summary: 单击公式 block 后再双击不会进入编辑，反而在空白处创建新 text block；之后再双击才进入公式编辑。
 - Expected: 公式 block 的 click/double-click 命中应可靠，single-click 后 double-click 不应误判为空白。
-- Notes: 优先检查 pointer capture 后的 `dblclick` target retargeting，以及公式对象的坐标 hit-test 是否使用实际测量尺寸。
+- Fix: `codex/phase2-3-formula-dblclick-hit` makes double-click resolution prefer the real DOM object under `elementFromPoint(...).closest('[data-id]')`, with coordinate hit-test kept as a fallback. This avoids stale measured-size misses for content-sized formula/text objects.
+- Verification: `npm run typecheck`, `npm run build`, and Playwright verified a lower-edge formula click point selects the formula on single-click, then enters formula edit on double-click without creating a new text object.
+
+## Open
 
 ### TESS-004 — 图形选中时浏览器文本 selection/clipboard 介入
 
