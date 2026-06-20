@@ -52,13 +52,16 @@
 - Fix: `codex/phase2-3-formula-dblclick-hit` makes double-click resolution prefer the real DOM object under `elementFromPoint(...).closest('[data-id]')`, with coordinate hit-test kept as a fallback. This avoids stale measured-size misses for content-sized formula/text objects.
 - Verification: `npm run typecheck`, `npm run build`, and Playwright verified a lower-edge formula click point selects the formula on single-click, then enters formula edit on double-click without creating a new text object.
 
-## Open
-
 ### TESS-004 — 图形选中时浏览器文本 selection/clipboard 介入
 
-- Status: open
+- Status: done
 - Phase: Phase 2
 - Source: `codex/phase2-3-archive`
 - Summary: 选中图形时，text 也出现浏览器文本选区；复制粘贴只复制文字，不复制图形对象。
 - Expected: 对象选中态不应触发浏览器文本 selection；复制/粘贴选中对象应走对象级 clipboard，而不是浏览器默认文字复制。
-- Notes: 需要区分编辑态 text selection 和画布对象 selection；非编辑态 text object 可能需要 `user-select: none`。
+- Fix: `codex/phase2-3-object-clipboard` disables browser text selection on the non-editing world, restores `user-select: text` only inside active editors, writes selected objects to `application/x-tessera-objects+json` on copy/cut, and pastes cloned objects through a single `addObjects` command.
+- Verification: `npm run typecheck`, `npm run build`, and Playwright verified object copy writes the Tessera MIME payload, paste clones the selected rect at a 32px offset and selects the clone, undo removes the pasted clone in one step, cut removes the selected rect and undo restores it, and drag-selecting across a non-editing text object leaves `window.getSelection().toString()` empty.
+
+## Open
+
+No open issues currently tracked here.

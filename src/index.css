@@ -60,6 +60,7 @@ body {
   top: 0;
   left: 0;
   transform-origin: 0 0;
+  user-select: none;
   /* Keep the world on its own compositor layer so pan/zoom transform writes are
      GPU-composited (no repaint of the object tree). */
   will-change: transform;
@@ -86,6 +87,7 @@ body {
 .obj.editing,
 .obj.editing * {
   cursor: text;
+  user-select: text;
 }
 .obj.editing .fmt-toolbar,
 .obj.editing .fmt-btn {
@@ -177,6 +179,7 @@ body {
   color: #111;
   white-space: pre-wrap;
   outline: none;
+  user-select: text;
 }
 .tiptap-edit:empty::before {
   content: 'Type…';

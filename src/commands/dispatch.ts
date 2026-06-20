@@ -32,6 +32,13 @@ export class CommandDispatcher {
         z.push([cmd.obj.id]);
         return;
       }
+      case 'addObjects': {
+        const toAdd = cmd.objs.filter((obj) => !objects.has(obj.id));
+        if (toAdd.length === 0) return;
+        for (const obj of toAdd) objects.set(obj.id, obj);
+        z.push(toAdd.map((obj) => obj.id));
+        return;
+      }
       case 'removeObjects': {
         const toDelete = new Set(cmd.ids);
         // One pass over z: drop the deleted ids, preserving the order of the

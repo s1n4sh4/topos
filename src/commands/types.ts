@@ -4,6 +4,7 @@ import type { Id, Obj, TextContent } from '../model/types';
 // Y.Doc.transaction (see dispatch.ts), which makes one command = one undo step.
 export type Command =
   | { kind: 'addObject'; obj: Obj }
+  | { kind: 'addObjects'; objs: Obj[] }
   | { kind: 'removeObjects'; ids: Id[] }
   | { kind: 'moveObjects'; ids: Id[]; dx: number; dy: number }
   | { kind: 'setLineEndpoint'; id: Id; endpoint: 'start' | 'end'; x: number; y: number }

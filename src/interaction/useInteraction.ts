@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { nanoid } from 'nanoid';
 import type { CommandDispatcher } from '../commands/dispatch';
-import type { Id, Snapshot } from '../model/types';
+import type { Id, Obj, Snapshot } from '../model/types';
 import { isRotatable } from '../model/types';
-import { textDocFromString } from '../model/textContent';
+import { isTextContent, textContentFromDoc, textDocFromString } from '../model/textContent';
 import type { Camera } from '../camera/types';
 import { IDENTITY_CAMERA } from '../camera/types';
 import {
@@ -37,6 +37,8 @@ const RESIZE_EPSILON = 0.5; // world px — below this a resize is a no-op (a cl
 const MIN_TEXT_W = 60; // world px — minimum width for text/formula boxes
 const MIN_BOX = 20; // world px — minimum width/height for rect/ellipse
 const SNAP_PX = 6; // screen px — drag snaps an edge/center to a nearby object's
+const OBJECT_CLIPBOARD_MIME = 'application/x-tessera-objects+json';
+const OBJECT_PASTE_OFFSET = 32; // world px — keep pasted objects visible beside source
 
 interface UseInteractionArgs {
   dispatcher: CommandDispatcher;
@@ -926,11 +928,51 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     return () => window.removeEventListener('blur', onBlur);
   }, [discardGesture]);
 
+  // --- Object clipboard: copy/cut selected objects through the model --------
+  //
+  // Non-editing object selection must not fall through to the browser's text
+  // selection clipboard. Text/formula editors still own their native clipboard.
+  useEffect(() => {
+    const isEditable = (t: EventTarget | null): boolean =>
+      t instanceof HTMLElement &&
+      (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+
+    const writeSelectedObjects = (e: ClipboardEvent): Obj[] | null => {
+      if (modeRef.current.kind === 'editing' || isEditable(e.target)) return null;
+      if (selectionRef.current.size === 0 || !e.clipboardData) return null;
+      const objects = selectedObjectsForClipboard(snapshotRef.current, selectionRef.current);
+      if (objects.length === 0) return null;
+      e.preventDefault();
+      e.clipboardData.setData(OBJECT_CLIPBOARD_MIME, serializeObjectClipboard(objects));
+      e.clipboardData.setData('text/plain', objectClipboardPlainText(objects));
+      return objects;
+    };
+
+    const onCopy = (e: ClipboardEvent): void => {
+      writeSelectedObjects(e);
+    };
+
+    const onCut = (e: ClipboardEvent): void => {
+      const objects = writeSelectedObjects(e);
+      if (!objects) return;
+      dispatcher.dispatch({ kind: 'removeObjects', ids: objects.map((obj) => obj.id) });
+      setSelection(new Set());
+    };
+
+    window.addEventListener('copy', onCopy);
+    window.addEventListener('cut', onCut);
+    return () => {
+      window.removeEventListener('copy', onCopy);
+      window.removeEventListener('cut', onCut);
+    };
+  }, [dispatcher]);
+
   // --- Paste: drop clipboard content as a new object at the viewport center ----
   //
+  // Tessera object payloads paste as cloned model objects. Otherwise,
   // normalizePaste turns a pure-LaTeX clipboard into a formula and rich text /
-  // markdown (with inline $…$) into a styled text object. Editors handle their own
-  // paste, so this only fires when the canvas itself has focus.
+  // markdown into a styled text object. Editors handle their own paste, so this
+  // only fires when the canvas itself has focus.
   useEffect(() => {
     const isEditable = (t: EventTarget | null): boolean =>
       t instanceof HTMLElement &&
@@ -938,6 +980,15 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
     const onPaste = (e: ClipboardEvent): void => {
       if (modeRef.current.kind === 'editing' || isEditable(e.target)) return;
+      const objectPayload = e.clipboardData?.getData(OBJECT_CLIPBOARD_MIME) ?? '';
+      const copiedObjects = parseObjectClipboard(objectPayload);
+      if (copiedObjects && copiedObjects.length > 0) {
+        e.preventDefault();
+        const pasted = cloneObjectsForPaste(copiedObjects, OBJECT_PASTE_OFFSET);
+        dispatcher.dispatch({ kind: 'addObjects', objs: pasted });
+        setSelection(new Set(pasted.map((obj) => obj.id)));
+        return;
+      }
       const text = e.clipboardData?.getData('text/plain') ?? '';
       const html = e.clipboardData?.getData('text/html') ?? '';
       if (!text && !html) return;
@@ -1314,4 +1365,175 @@ function collectEls(world: HTMLElement | null, ids: Id[]): TransformableElement[
 
 function isTransformableElement(el: Element): el is TransformableElement {
   return el instanceof HTMLElement || el instanceof SVGElement;
+}
+
+interface ObjectClipboardPayload {
+  version: 1;
+  objects: Obj[];
+}
+
+function selectedObjectsForClipboard(snapshot: Snapshot, selection: ReadonlySet<Id>): Obj[] {
+  const out: Obj[] = [];
+  for (const id of snapshot.z) {
+    if (!selection.has(id)) continue;
+    const obj = snapshot.objects.get(id);
+    if (obj) out.push(obj);
+  }
+  return out;
+}
+
+function serializeObjectClipboard(objects: Obj[]): string {
+  const payload: ObjectClipboardPayload = { version: 1, objects };
+  return JSON.stringify(payload);
+}
+
+function objectClipboardPlainText(objects: Obj[]): string {
+  const text = objects.map((obj) => objectPlainText(obj)).filter((s) => s.length > 0);
+  if (text.length > 0) return text.join('\n');
+  return `${objects.length} Tessera object${objects.length === 1 ? '' : 's'}`;
+}
+
+function objectPlainText(obj: Obj): string {
+  switch (obj.type) {
+    case 'text':
+      return textContentFromDoc(obj.content);
+    case 'formula':
+      return obj.latex;
+    case 'rect':
+      return '[Tessera rect]';
+    case 'ellipse':
+      return '[Tessera ellipse]';
+    case 'line':
+      return '[Tessera line]';
+    case 'arrow':
+      return '[Tessera arrow]';
+  }
+}
+
+function parseObjectClipboard(data: string): Obj[] | null {
+  if (!data.trim()) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(data) as unknown;
+  } catch {
+    return null;
+  }
+  if (!isRecord(parsed) || parsed.version !== 1 || !Array.isArray(parsed.objects)) return null;
+  const objects: Obj[] = [];
+  for (const value of parsed.objects) {
+    if (!isClipboardObj(value)) return null;
+    objects.push(value);
+  }
+  return objects;
+}
+
+function cloneObjectsForPaste(objects: Obj[], offset: number): Obj[] {
+  const idMap = new Map<Id, Id>();
+  const groupMap = new Map<Id, Id>();
+  for (const obj of objects) idMap.set(obj.id, nanoid());
+  return objects.map((obj) => cloneObjForPaste(obj, idMap.get(obj.id) ?? nanoid(), groupMap, offset));
+}
+
+function cloneObjForPaste(obj: Obj, id: Id, groupMap: Map<Id, Id>, offset: number): Obj {
+  const groupId = cloneGroupId(obj.groupId, groupMap);
+  switch (obj.type) {
+    case 'text':
+      return {
+        ...obj,
+        id,
+        x: obj.x + offset,
+        y: obj.y + offset,
+        content: structuredClone(obj.content),
+        groupId,
+      };
+    case 'rect':
+      return { ...obj, id, x: obj.x + offset, y: obj.y + offset, groupId };
+    case 'ellipse':
+      return { ...obj, id, x: obj.x + offset, y: obj.y + offset, groupId };
+    case 'formula':
+      return { ...obj, id, x: obj.x + offset, y: obj.y + offset, groupId };
+    case 'line':
+      return {
+        ...obj,
+        id,
+        x1: obj.x1 + offset,
+        y1: obj.y1 + offset,
+        x2: obj.x2 + offset,
+        y2: obj.y2 + offset,
+        groupId,
+      };
+    case 'arrow':
+      return {
+        ...obj,
+        id,
+        x1: obj.x1 + offset,
+        y1: obj.y1 + offset,
+        x2: obj.x2 + offset,
+        y2: obj.y2 + offset,
+        groupId,
+      };
+  }
+}
+
+function cloneGroupId(groupId: Id | undefined, groupMap: Map<Id, Id>): Id | undefined {
+  if (!groupId) return undefined;
+  const existing = groupMap.get(groupId);
+  if (existing) return existing;
+  const next = nanoid();
+  groupMap.set(groupId, next);
+  return next;
+}
+
+function isClipboardObj(value: unknown): value is Obj {
+  if (
+    !isRecord(value) ||
+    typeof value.id !== 'string' ||
+    typeof value.type !== 'string' ||
+    !isOptionalString(value.groupId)
+  ) {
+    return false;
+  }
+  switch (value.type) {
+    case 'text':
+      return (
+        hasFiniteNumbers(value, 'x', 'y', 'w') &&
+        isOptionalFiniteNumber(value.rotation) &&
+        isTextContent(value.content)
+      );
+    case 'rect':
+    case 'ellipse':
+      return (
+        hasFiniteNumbers(value, 'x', 'y', 'w', 'h') &&
+        isOptionalFiniteNumber(value.rotation) &&
+        typeof value.stroke === 'string' &&
+        typeof value.fill === 'string'
+      );
+    case 'line':
+    case 'arrow':
+      return hasFiniteNumbers(value, 'x1', 'y1', 'x2', 'y2') && typeof value.stroke === 'string';
+    case 'formula':
+      return (
+        hasFiniteNumbers(value, 'x', 'y', 'w') &&
+        isOptionalFiniteNumber(value.rotation) &&
+        typeof value.latex === 'string'
+      );
+    default:
+      return false;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasFiniteNumbers(value: Record<string, unknown>, ...keys: string[]): boolean {
+  return keys.every((key) => typeof value[key] === 'number' && Number.isFinite(value[key]));
+}
+
+function isOptionalFiniteNumber(value: unknown): boolean {
+  return value === undefined || (typeof value === 'number' && Number.isFinite(value));
+}
+
+function isOptionalString(value: unknown): boolean {
+  return value === undefined || typeof value === 'string';
 }
