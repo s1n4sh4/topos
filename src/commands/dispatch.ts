@@ -52,6 +52,17 @@ export class CommandDispatcher {
         }
         return;
       }
+      case 'setLineEndpoint': {
+        const obj = objects.get(cmd.id);
+        if (!obj || (obj.type !== 'line' && obj.type !== 'arrow')) return;
+        objects.set(
+          cmd.id,
+          cmd.endpoint === 'start'
+            ? { ...obj, x1: cmd.x, y1: cmd.y }
+            : { ...obj, x2: cmd.x, y2: cmd.y },
+        );
+        return;
+      }
       case 'updateObject': {
         const obj = objects.get(cmd.id);
         if (!obj) return;

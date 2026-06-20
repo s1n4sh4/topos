@@ -6,7 +6,13 @@ import type { Camera } from '../camera/types';
 import { IDENTITY_CAMERA } from '../camera/types';
 import { clampZoom, screenToWorld, worldTransformCss, zoomAtCursor } from '../camera/transform';
 import { selectByMarquee, selectOne, toggleSelection } from './selection';
-import { IDLE, type PointerMode, type TransformableElement } from './state-machine';
+import {
+  IDLE,
+  type LineEndpoint,
+  type LineGeometry,
+  type PointerMode,
+  type TransformableElement,
+} from './state-machine';
 
 const DRAG_THRESHOLD = 3; // world px — a click smaller than this is not a drag
 const MARQUEE_CLICK_THRESHOLD = 3; // screen px — empty click, not box-select
@@ -89,6 +95,29 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   }, []);
 
   // --- Pointer handlers (attached to the viewport) -------------------------
+
+  const startLineEndpoint = useCallback(
+    (e: React.PointerEvent<HTMLElement>, id: Id, endpoint: LineEndpoint): void => {
+      e.stopPropagation();
+      const obj = snapshotRef.current.objects.get(id);
+      if (!obj || (obj.type !== 'line' && obj.type !== 'arrow')) return;
+      const el = worldRef.current?.querySelector(`[data-id="${cssEscape(id)}"]`);
+      if (!(el instanceof SVGSVGElement)) return;
+      const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
+      viewportRef.current?.setPointerCapture(e.pointerId);
+      modeRef.current = {
+        kind: 'lineEndpoint',
+        id,
+        endpoint,
+        startWx: wx,
+        startWy: wy,
+        start: { x1: obj.x1, y1: obj.y1, x2: obj.x2, y2: obj.y2 },
+        el,
+        handleEl: e.currentTarget instanceof HTMLElement ? e.currentTarget : null,
+      };
+    },
+    [screenToWorldAt],
+  );
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -190,6 +219,14 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         for (const el of mode.els) el.style.transform = t;
         return;
       }
+
+      if (mode.kind === 'lineEndpoint') {
+        const { wx, wy } = screenToWorldAt(sx, sy);
+        const g = lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy);
+        applyLineGeometry(mode.el, g);
+        moveLineEndpointHandle(mode.handleEl, mode.endpoint, g);
+        return;
+      }
     },
     [screenToWorldAt],
   );
@@ -255,6 +292,30 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         clearDragEls(mode.els);
         return;
       }
+
+      if (mode.kind === 'lineEndpoint') {
+        const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
+        const g = lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy);
+        const moved =
+          mode.endpoint === 'start'
+            ? Math.abs(g.x1 - mode.start.x1) >= DRAG_THRESHOLD || Math.abs(g.y1 - mode.start.y1) >= DRAG_THRESHOLD
+            : Math.abs(g.x2 - mode.start.x2) >= DRAG_THRESHOLD || Math.abs(g.y2 - mode.start.y2) >= DRAG_THRESHOLD;
+        if (!moved) {
+          applyLineGeometry(mode.el, mode.start);
+          moveLineEndpointHandle(mode.handleEl, mode.endpoint, mode.start);
+          return;
+        }
+        flushSync(() => {
+          dispatcher.dispatch({
+            kind: 'setLineEndpoint',
+            id: mode.id,
+            endpoint: mode.endpoint,
+            x: mode.endpoint === 'start' ? g.x1 : g.x2,
+            y: mode.endpoint === 'start' ? g.y1 : g.y2,
+          });
+        });
+        return;
+      }
     },
     [commitCamera, commitSelection, dispatcher, screenToWorldAt],
   );
@@ -270,6 +331,9 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         commitCamera(cameraRef.current);
       } else if (mode.kind === 'drag') {
         clearDragEls(mode.els);
+      } else if (mode.kind === 'lineEndpoint') {
+        applyLineGeometry(mode.el, mode.start);
+        moveLineEndpointHandle(mode.handleEl, mode.endpoint, mode.start);
       }
       try {
         viewportRef.current?.releasePointerCapture(e.pointerId);
@@ -415,6 +479,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     },
     resetZoom,
     deleteSelection,
+    startLineEndpoint,
   };
 }
 
@@ -435,6 +500,52 @@ function clearDragEls(els: TransformableElement[]): void {
     el.style.transform = '';
     el.style.willChange = '';
   }
+}
+
+function lineEndpointGeometry(
+  mode: { endpoint: LineEndpoint; start: LineGeometry },
+  dx: number,
+  dy: number,
+): LineGeometry {
+  return mode.endpoint === 'start'
+    ? { ...mode.start, x1: mode.start.x1 + dx, y1: mode.start.y1 + dy }
+    : { ...mode.start, x2: mode.start.x2 + dx, y2: mode.start.y2 + dy };
+}
+
+function applyLineGeometry(el: SVGSVGElement, g: LineGeometry): void {
+  const minX = Math.min(g.x1, g.x2);
+  const minY = Math.min(g.y1, g.y2);
+  const w = Math.max(1, Math.abs(g.x2 - g.x1));
+  const h = Math.max(1, Math.abs(g.y2 - g.y1));
+  const lx1 = g.x1 - minX;
+  const ly1 = g.y1 - minY;
+  const lx2 = g.x2 - minX;
+  const ly2 = g.y2 - minY;
+  el.style.left = `${minX}px`;
+  el.style.top = `${minY}px`;
+  el.style.width = `${w}px`;
+  el.style.height = `${h}px`;
+  el.setAttribute('width', String(w));
+  el.setAttribute('height', String(h));
+  el.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  for (const line of el.querySelectorAll('line')) {
+    line.setAttribute('x1', String(lx1));
+    line.setAttribute('y1', String(ly1));
+    line.setAttribute('x2', String(lx2));
+    line.setAttribute('y2', String(ly2));
+  }
+}
+
+function moveLineEndpointHandle(
+  el: HTMLElement | null,
+  endpoint: LineEndpoint,
+  g: LineGeometry,
+): void {
+  if (!el) return;
+  const x = endpoint === 'start' ? g.x1 : g.x2;
+  const y = endpoint === 'start' ? g.y1 : g.y2;
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
 }
 
 function isTransformableElement(el: Element): el is TransformableElement {

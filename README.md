@@ -44,10 +44,12 @@ arrow so you can try the interactions immediately.
 - **Marquee select**: drag on empty space — a box selects everything it
   intersects. **Shift-drag** to add to the current selection.
 - **Move**: drag a selected object; all selected objects move together.
+- **Resize line/arrow**: select a line or arrow, then drag either endpoint
+  handle to change its length.
 - **Delete**: select, then **Del/Backspace** or the toolbar **Delete** button.
-- **Add**: toolbar **+ Rect** drops a new rectangle.
+- **Add**: toolbar **+ Rect**, **+ Line**, or **+ Arrow** drops a new object.
 - **Undo / Redo**: **⌘/Ctrl+Z** and **⌘/Ctrl+Shift+Z** (or toolbar buttons). Each
-  create / move / delete is one undo step.
+  create / move / line-endpoint edit / delete is one undo step.
 
 ## Architecture
 
