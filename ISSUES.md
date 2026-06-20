@@ -32,16 +32,17 @@
 - Fix: `codex/phase2-3-line-arrow-fix` accepts SVG elements in object hit/drag paths, adds endpoint handles, and commits endpoint edits through `setLineEndpoint`.
 - Verification: `npm run typecheck`, `npm run build`, and Playwright verified whole-arrow dragging, live endpoint preview, committed endpoint resize, and one-step Undo for endpoint resize.
 
-## Open
-
 ### TESS-002 — inline math 静态渲染丢失
 
-- Status: open
+- Status: done
 - Phase: Phase 2
 - Source: `codex/phase2-3-archive`
 - Summary: inline 公式在未选中/选中状态下都不显示，进入编辑模式才显示，退出编辑后再次消失。
 - Expected: inline math 在未选中、选中、编辑后退出三种状态都稳定显示。
-- Notes: 优先检查 TipTap JSON -> static HTML -> KaTeX hydration 的生命周期和选择态重渲染。
+- Fix: `codex/phase2-3-inline-math-static` normalizes raw `$...$` / `$$...$$` text into math atoms before static HTML generation, keeps math atoms visible in `textContentFromDoc`, and re-hydrates KaTeX after selected-state re-renders.
+- Verification: `npm run typecheck`, `npm run build`, and Playwright verified initial, selected, and edit-exit static states all have `mathCount=2`, `katexCount=2`, and `hydratedCount=2`, with no raw dollar math source displayed.
+
+## Open
 
 ### TESS-003 — 独立公式 block double-click 命中不可靠
 

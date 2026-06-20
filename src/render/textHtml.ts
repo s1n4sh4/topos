@@ -2,6 +2,7 @@ import { generateHTML } from '@tiptap/core';
 import type { JSONContent } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import type { TextContent } from '../model/types';
+import { normalizeInlineMath } from '../model/textContent';
 import { Math, renderKatex } from './math/math';
 
 // Serialize a text object's stored TipTap JSON to HTML for the STATIC (non-
@@ -12,7 +13,7 @@ import { Math, renderKatex } from './math/math';
 // nodes serialize to a `<span class="math" data-latex>` placeholder, hydrated into
 // KaTeX by hydrateMath after the HTML is in the DOM.
 export function textContentToHtml(doc: TextContent): string {
-  return generateHTML(doc as unknown as JSONContent, [StarterKit, Math]);
+  return generateHTML(normalizeInlineMath(doc) as unknown as JSONContent, [StarterKit, Math]);
 }
 
 // Render the `.math` placeholders inside a freshly-injected text element into

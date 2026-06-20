@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type CSSProperties, type ReactElement } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactElement } from 'react';
 import type { BBox, Id, Obj, Snapshot } from '../model/types';
 import { isRotatable } from '../model/types';
 import { textContentFromDoc } from '../model/textContent';
@@ -144,9 +144,9 @@ function TextView({ obj, selected }: { obj: Extract<Obj, { type: 'text' }>; sele
   const html = useMemo(() => textContentToHtml(obj.content), [obj.content]);
   // Hydrate inline math placeholders into KaTeX whenever the HTML changes. The
   // ResizeObserver below then picks up the post-render size for hit-testing.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (ref.current) hydrateMath(ref.current);
-  }, [html]);
+  }, [html, selected]);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
