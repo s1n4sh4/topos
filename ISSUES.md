@@ -10,6 +10,28 @@
 - 如果问题来自实验分支或原型，记录 `Source`，方便回溯。
 - 关闭问题时保留条目，把 `Status` 改成 `done`，并补充修复提交或验证方式。
 
+## Done
+
+### TESS-002 — inline math 静态渲染丢失
+
+- Status: done
+- Phase: Phase 2
+- Source: `codex/phase2-3-archive`
+- Summary: inline 公式在未选中/选中状态下都不显示，进入编辑模式才显示，退出编辑后再次消失。
+- Expected: inline math 在未选中、选中、编辑后退出三种状态都稳定显示。
+- Fix: `codex/phase2-text-formula-core` stores text as deterministic TipTap JSON, normalizes `$...$` / `$$...$$` into math atoms for static render, and hydrates static math placeholders through KaTeX after React commits. Static text now only rewrites its DOM when text content changes, so move commits only update position and no longer reset inline formula DOM.
+- Verification: `npm run typecheck`, `npm run test`, `npm run build`, strict `any` scan, and Playwright verified seed inline math, edited inline math, and drag-release inline math all keep KaTeX output.
+
+### TESS-003 — 独立公式 block double-click 命中不可靠
+
+- Status: done
+- Phase: Phase 2
+- Source: `codex/phase2-3-archive`
+- Summary: 单击公式 block 后再双击不会进入编辑，反而在空白处创建新 text block；之后再双击才进入公式编辑。
+- Expected: 公式 block 的 click/double-click 命中应可靠，single-click 后 double-click 不应误判为空白。
+- Fix: `codex/phase2-text-formula-core` resolves double-click editing through the actual DOM object under `elementFromPoint(...).closest('[data-id]')`, then mounts the formula editor for formula objects.
+- Verification: Playwright verified toolbar-created formulas can be edited and committed through the LaTeX editor, then render as static KaTeX without console errors.
+
 ## Open
 
 ### TESS-001 — 选中框/缩放手柄拖动滞留
@@ -21,24 +43,6 @@
 - Expected: 拖动期间手柄要么隐藏，要么跟随对象一起做命令式 `transform`。优先选择跟随，除非性能或复杂度不划算。
 - Notes: 当前 Phase 1 主线没有手柄；合并 Phase 3 手柄能力前必须验证。
 
-### TESS-002 — inline math 静态渲染丢失
-
-- Status: open
-- Phase: Phase 2
-- Source: `codex/phase2-3-archive`
-- Summary: inline 公式在未选中/选中状态下都不显示，进入编辑模式才显示，退出编辑后再次消失。
-- Expected: inline math 在未选中、选中、编辑后退出三种状态都稳定显示。
-- Notes: 优先检查 TipTap JSON -> static HTML -> KaTeX hydration 的生命周期和选择态重渲染。
-
-### TESS-003 — 独立公式 block double-click 命中不可靠
-
-- Status: open
-- Phase: Phase 2
-- Source: `codex/phase2-3-archive`
-- Summary: 单击公式 block 后再双击不会进入编辑，反而在空白处创建新 text block；之后再双击才进入公式编辑。
-- Expected: 公式 block 的 click/double-click 命中应可靠，single-click 后 double-click 不应误判为空白。
-- Notes: 优先检查 pointer capture 后的 `dblclick` target retargeting，以及公式对象的坐标 hit-test 是否使用实际测量尺寸。
-
 ### TESS-004 — 图形选中时浏览器文本 selection/clipboard 介入
 
 - Status: open
@@ -46,4 +50,4 @@
 - Source: `codex/phase2-3-archive`
 - Summary: 选中图形时，text 也出现浏览器文本选区；复制粘贴只复制文字，不复制图形对象。
 - Expected: 对象选中态不应触发浏览器文本 selection；复制/粘贴选中对象应走对象级 clipboard，而不是浏览器默认文字复制。
-- Notes: 需要区分编辑态 text selection 和画布对象 selection；非编辑态 text object 可能需要 `user-select: none`。
+- Notes: `codex/phase2-text-formula-core` has a partial mitigation: non-editing objects use `user-select: none`, while text/formula editors restore native text selection. Canvas-level Cmd/Ctrl+V now creates a plain text object at the last cursor position. Object-level copy/cut/paste is still open.

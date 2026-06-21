@@ -2,12 +2,13 @@ import { test } from 'node:test';
 import { deepEqual, equal } from 'node:assert/strict';
 import type { Snapshot } from '../src/model/types';
 import { hitTest, selectByMarquee } from '../src/interaction/selection';
+import { textDocFromString } from '../src/model/textContent';
 
 const snapshot: Snapshot = {
   objects: new Map([
     ['bottom', { id: 'bottom', type: 'rect', x: 0, y: 0, w: 100, h: 100, stroke: '#000', fill: '#fff' }],
     ['top', { id: 'top', type: 'rect', x: 40, y: 40, w: 100, h: 100, stroke: '#000', fill: '#fff' }],
-    ['far', { id: 'far', type: 'text', x: 300, y: 300, w: 120, content: 'outside' }],
+    ['far', { id: 'far', type: 'text', x: 300, y: 300, w: 120, content: textDocFromString('outside') }],
   ]),
   z: ['bottom', 'top', 'far'],
 };

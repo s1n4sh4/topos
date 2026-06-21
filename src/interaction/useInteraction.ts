@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { nanoid } from 'nanoid';
 import type { CommandDispatcher } from '../commands/dispatch';
 import type { Id, Snapshot } from '../model/types';
 import type { Camera } from '../camera/types';
 import { IDENTITY_CAMERA } from '../camera/types';
 import { clampZoom, screenToWorld, worldTransformCss, zoomAtCursor } from '../camera/transform';
+import { textDocFromString } from '../model/textContent';
 import { selectByMarquee, selectOne, toggleSelection } from './selection';
 import { IDLE, type PointerMode, type TransformableElement } from './state-machine';
 
 const DRAG_THRESHOLD = 3; // world px — a click smaller than this is not a drag
 const MARQUEE_CLICK_THRESHOLD = 3; // screen px — empty click, not box-select
 const WHEEL_COMMIT_DELAY = 100; // ms — collapse a wheel burst into one React commit
+const PASTE_TEXT_WIDTH = 300;
 
 interface UseInteractionArgs {
   dispatcher: CommandDispatcher;
@@ -28,6 +31,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   const [camera, setCamera] = useState<Camera>(IDENTITY_CAMERA);
   const [selection, setSelection] = useState<Set<Id>>(() => new Set());
   const [spaceHeld, setSpaceHeld] = useState(false);
+  const [editingId, setEditingId] = useState<Id | null>(null);
+  const [editingIsNew, setEditingIsNew] = useState(false);
 
   // Mirrors of state for use inside imperative handlers (which must not read
   // stale closure values).
@@ -36,12 +41,14 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   const snapshotRef = useRef(snapshot);
   const spaceRef = useRef(false);
   const modeRef = useRef<PointerMode>(IDLE);
+  const lastPointerScreenRef = useRef<{ sx: number; sy: number } | null>(null);
 
   // DOM refs.
   const viewportRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const marqueeRef = useRef<HTMLDivElement>(null);
   const wheelCommitRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const commitEditRef = useRef<(() => void) | null>(null);
 
   selectionRef.current = selection;
   snapshotRef.current = snapshot;
@@ -68,6 +75,16 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     return screenToWorld(sx, sy, cameraRef.current);
   }, []);
 
+  const rememberPointerScreen = useCallback((sx: number, sy: number): void => {
+    lastPointerScreenRef.current = { sx, sy };
+  }, []);
+
+  const pasteWorldAnchor = useCallback((): { wx: number; wy: number } => {
+    const p = lastPointerScreenRef.current;
+    if (p && isScreenPointInside(viewportRef.current, p)) return screenToWorld(p.sx, p.sy, cameraRef.current);
+    return screenToWorld(window.innerWidth / 2, window.innerHeight / 2, cameraRef.current);
+  }, []);
+
   // Begin a camera pan from a pointerdown.
   const startPan = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     viewportRef.current?.setPointerCapture(e.pointerId);
@@ -88,10 +105,56 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     return el?.getAttribute('data-id') ?? null;
   }, []);
 
+  const handleExit = useCallback(() => {
+    modeRef.current = IDLE;
+    setEditingId(null);
+    setEditingIsNew(false);
+  }, []);
+
+  const beginEdit = useCallback((id: Id, isNew = false) => {
+    modeRef.current = { kind: 'editing', id };
+    setEditingId(id);
+    setEditingIsNew(isNew);
+  }, []);
+
+  const endEdit = useCallback(() => {
+    if (commitEditRef.current) commitEditRef.current();
+    else handleExit();
+  }, [handleExit]);
+
+  const onDoubleClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      rememberPointerScreen(e.clientX, e.clientY);
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const domId = under instanceof Element ? under.closest('[data-id]')?.getAttribute('data-id') ?? null : null;
+      if (domId && snapshotRef.current.objects.has(domId)) {
+        const obj = snapshotRef.current.objects.get(domId);
+        if (obj && (obj.type === 'text' || obj.type === 'formula')) beginEdit(domId, false);
+        return;
+      }
+
+      const { wx, wy } = screenToWorld(e.clientX, e.clientY, cameraRef.current);
+      const newId = nanoid();
+      dispatcher.dispatch({
+        kind: 'addObject',
+        obj: { id: newId, type: 'text', x: wx, y: wy, w: 240, content: textDocFromString('') },
+      });
+      beginEdit(newId, true);
+    },
+    [beginEdit, dispatcher, rememberPointerScreen],
+  );
+
   // --- Pointer handlers (attached to the viewport) -------------------------
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      rememberPointerScreen(e.clientX, e.clientY);
+      if (modeRef.current.kind === 'editing') {
+        if (objectAt(e.target) === modeRef.current.id) return;
+        endEdit();
+        return;
+      }
+
       // Middle mouse always pans, even over an object.
       if (e.button === 1) {
         startPan(e);
@@ -144,7 +207,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         base,
       };
     },
-    [commitSelection, objectAt, screenToWorldAt],
+    [commitSelection, endEdit, objectAt, rememberPointerScreen, screenToWorldAt],
   );
 
   const onPointerMove = useCallback(
@@ -152,6 +215,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       const mode = modeRef.current;
       const sx = e.clientX;
       const sy = e.clientY;
+      rememberPointerScreen(sx, sy);
 
       if (mode.kind === 'pan') {
         const cam = {
@@ -191,12 +255,14 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         return;
       }
     },
-    [screenToWorldAt],
+    [rememberPointerScreen, screenToWorldAt],
   );
 
   const onPointerUp = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      rememberPointerScreen(e.clientX, e.clientY);
       const mode = modeRef.current;
+      if (mode.kind === 'editing') return;
       modeRef.current = IDLE;
       viewportRef.current?.classList.remove('panning');
       try {
@@ -256,12 +322,13 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         return;
       }
     },
-    [commitCamera, commitSelection, dispatcher, screenToWorldAt],
+    [commitCamera, commitSelection, dispatcher, rememberPointerScreen, screenToWorldAt],
   );
 
   const onPointerCancel = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       const mode = modeRef.current;
+      if (mode.kind === 'editing') return;
       modeRef.current = IDLE;
       viewportRef.current?.classList.remove('panning');
       if (marqueeRef.current) marqueeRef.current.style.display = 'none';
@@ -329,19 +396,16 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   // --- Keyboard: space (pan), undo/redo, delete ---------------------------
 
   useEffect(() => {
-    const isEditable = (t: EventTarget | null): boolean =>
-      t instanceof HTMLElement &&
-      (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
-
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.code === 'Space') {
-        if (isEditable(e.target)) return;
+        if (isEditableTarget(e.target)) return;
         e.preventDefault();
         spaceRef.current = true;
         setSpaceHeld(true);
         return;
       }
       const mod = e.metaKey || e.ctrlKey;
+      if (isEditableTarget(e.target)) return;
       if (mod && (e.key === 'z' || e.key === 'Z')) {
         e.preventDefault();
         if (e.shiftKey) dispatcher.redo();
@@ -353,12 +417,22 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         dispatcher.redo();
         return;
       }
-      if ((e.key === 'Delete' || e.key === 'Backspace') && !isEditable(e.target)) {
+      if (e.key === 'Delete' || e.key === 'Backspace') {
         if (selectionRef.current.size === 0) return;
         e.preventDefault();
         const ids = [...selectionRef.current];
         dispatcher.dispatch({ kind: 'removeObjects', ids });
         commitSelection(new Set());
+        return;
+      }
+      if ((e.key === 'Enter' && !e.shiftKey && !mod) || e.key === 'F2') {
+        if (selectionRef.current.size !== 1) return;
+        const id = [...selectionRef.current][0];
+        const obj = snapshotRef.current.objects.get(id);
+        if (obj && (obj.type === 'text' || obj.type === 'formula')) {
+          e.preventDefault();
+          beginEdit(id, false);
+        }
       }
     };
 
@@ -375,7 +449,37 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [commitSelection, dispatcher]);
+  }, [beginEdit, commitSelection, dispatcher]);
+
+  // --- Paste: drop plain clipboard text as a new text object at the cursor ---
+  //
+  // Editors keep their native clipboard behavior. The canvas-level paste is only
+  // for non-editing mode, and the model mutation still goes through dispatch().
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent): void => {
+      if (modeRef.current.kind === 'editing' || isEditableTarget(e.target)) return;
+      const text = e.clipboardData?.getData('text/plain') ?? '';
+      if (text.trim() === '') return;
+      e.preventDefault();
+      const { wx, wy } = pasteWorldAnchor();
+      const id = nanoid();
+      dispatcher.dispatch({
+        kind: 'addObject',
+        obj: {
+          id,
+          type: 'text',
+          x: wx,
+          y: wy,
+          w: PASTE_TEXT_WIDTH,
+          content: textDocFromString(text),
+        },
+      });
+      commitSelection(selectOne(id));
+    };
+
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [commitSelection, dispatcher, pasteWorldAnchor]);
 
   // --- Toolbar actions -----------------------------------------------------
 
@@ -404,6 +508,9 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     camera,
     selection,
     spaceHeld,
+    editingId,
+    editingIsNew,
+    commitEditRef,
     viewportRef,
     worldRef,
     marqueeRef,
@@ -412,7 +519,10 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       onPointerMove,
       onPointerUp,
       onPointerCancel,
+      onDoubleClick,
     },
+    beginEdit,
+    handleExit,
     resetZoom,
     deleteSelection,
   };
@@ -451,4 +561,17 @@ function sameSelection(a: ReadonlySet<Id>, b: ReadonlySet<Id>): boolean {
 // this helper keeps things robust without pulling in a CSS-escape dependency.
 function cssEscape(id: string): string {
   return id.replace(/"/g, '\\"');
+}
+
+function isEditableTarget(t: EventTarget | null): boolean {
+  return (
+    t instanceof HTMLElement &&
+    (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
+  );
+}
+
+function isScreenPointInside(el: HTMLElement | null, p: { sx: number; sy: number }): boolean {
+  if (!el) return false;
+  const rect = el.getBoundingClientRect();
+  return p.sx >= rect.left && p.sx <= rect.right && p.sy >= rect.top && p.sy <= rect.bottom;
 }

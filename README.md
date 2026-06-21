@@ -3,8 +3,8 @@
 A focused, local-first, plugin-friendly note app built on a **DOM-based infinite
 canvas**. Any object (text, shape, arrow) can be freely positioned and moved.
 
-> Working name. Long-term roadmap lives in `PROJECT_PLAN.md`. This repo currently
-> implements the **interaction-engine core** only (camera, selection, drag, undo).
+> Working name. Long-term roadmap lives in `PROJECT_PLAN.md`. This branch contains
+> the **interaction-engine core** plus the Phase 2 text/formula core.
 
 ## What's here
 
@@ -14,6 +14,10 @@ canvas**. Any object (text, shape, arrow) can be freely positioned and moved.
 - **Selection state machine**: click to select, Shift-click to toggle, drag on
   empty space for marquee (box) select.
 - **Multi-object drag**: drag moves all selected objects together.
+- **Text/formula core**: TipTap-backed text objects, KaTeX standalone formulas,
+  and inline `$...$` / `$$...$$` math in text.
+- **Canvas paste**: Cmd/Ctrl+V on the canvas creates a text object at the last
+  cursor position; editors keep their native paste behavior.
 - **Command layer + Yjs**: every mutation goes through `dispatch(cmd)`; undo/redo
   via `Y.UndoManager`. State persists to IndexedDB (`y-indexeddb`).
 
@@ -31,8 +35,8 @@ npm run typecheck  # tsc --noEmit
 npm run test       # focused engine tests
 ```
 
-Open the dev URL. The canvas is seeded with a text box, a rectangle, and an
-arrow so you can try the interactions immediately.
+Open the dev URL. The canvas is seeded with a text box, a rectangle, a formula,
+and an arrow so you can try the interactions immediately.
 
 ## What to click (manual verification)
 
@@ -44,10 +48,19 @@ arrow so you can try the interactions immediately.
 - **Marquee select**: drag on empty space — a box selects everything it
   intersects. **Shift-drag** to add to the current selection.
 - **Move**: drag a selected object; all selected objects move together.
+- **Add & type text**: toolbar **+ Text**, or double-click empty space. Click
+  away / **Esc** to commit. An empty new text box is discarded on commit.
+- **Paste text**: move the cursor over the canvas and press **Cmd/Ctrl+V**.
+  The pasted text object appears at that cursor position, with `$...$` inline
+  math rendered after commit.
+- **Edit text/formula**: double-click a text or formula object, or select one and
+  press **Enter/F2**.
+- **Edit formula**: toolbar **+ Formula** creates a KaTeX formula and opens its
+  LaTeX editor. **Cmd/Ctrl+Enter** commits; **Esc** reverts.
 - **Delete**: select, then **Del/Backspace** or the toolbar **Delete** button.
-- **Add**: toolbar **+ Rect** drops a new rectangle.
+- **Add shape**: toolbar **+ Rect** drops a new rectangle.
 - **Undo / Redo**: **⌘/Ctrl+Z** and **⌘/Ctrl+Shift+Z** (or toolbar buttons). Each
-  create / move / delete is one undo step.
+  create / move / text edit / formula edit / delete is one undo step.
 
 ## Architecture
 
