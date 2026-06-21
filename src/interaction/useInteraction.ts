@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { nanoid } from 'nanoid';
 import type { CommandDispatcher } from '../commands/dispatch';
-import type { Id, Snapshot } from '../model/types';
+import type { BBox, Id, Obj, Snapshot } from '../model/types';
 import type { Camera } from '../camera/types';
 import { IDENTITY_CAMERA } from '../camera/types';
 import { clampZoom, screenToWorld, worldTransformCss, zoomAtCursor } from '../camera/transform';
@@ -11,6 +12,7 @@ import { IDLE, type PointerMode, type TransformableElement } from './state-machi
 const DRAG_THRESHOLD = 3; // world px — a click smaller than this is not a drag
 const MARQUEE_CLICK_THRESHOLD = 3; // screen px — empty click, not box-select
 const WHEEL_COMMIT_DELAY = 100; // ms — collapse a wheel burst into one React commit
+const OBJECT_CLIPBOARD_MIME = 'application/x-tessera-objects+json';
 
 interface UseInteractionArgs {
   dispatcher: CommandDispatcher;
@@ -36,6 +38,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   const snapshotRef = useRef(snapshot);
   const spaceRef = useRef(false);
   const modeRef = useRef<PointerMode>(IDLE);
+  const lastPointerScreenRef = useRef<{ sx: number; sy: number } | null>(null);
 
   // DOM refs.
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -68,6 +71,16 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     return screenToWorld(sx, sy, cameraRef.current);
   }, []);
 
+  const rememberPointerScreen = useCallback((sx: number, sy: number): void => {
+    lastPointerScreenRef.current = { sx, sy };
+  }, []);
+
+  const pasteWorldAnchor = useCallback((): { wx: number; wy: number } => {
+    const p = lastPointerScreenRef.current;
+    if (p && isScreenPointInside(viewportRef.current, p)) return screenToWorld(p.sx, p.sy, cameraRef.current);
+    return screenToWorld(window.innerWidth / 2, window.innerHeight / 2, cameraRef.current);
+  }, []);
+
   // Begin a camera pan from a pointerdown.
   const startPan = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     viewportRef.current?.setPointerCapture(e.pointerId);
@@ -92,6 +105,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      rememberPointerScreen(e.clientX, e.clientY);
       // Middle mouse always pans, even over an object.
       if (e.button === 1) {
         startPan(e);
@@ -144,7 +158,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         base,
       };
     },
-    [commitSelection, objectAt, screenToWorldAt],
+    [commitSelection, objectAt, rememberPointerScreen, screenToWorldAt],
   );
 
   const onPointerMove = useCallback(
@@ -152,6 +166,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       const mode = modeRef.current;
       const sx = e.clientX;
       const sy = e.clientY;
+      rememberPointerScreen(sx, sy);
 
       if (mode.kind === 'pan') {
         const cam = {
@@ -191,11 +206,12 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         return;
       }
     },
-    [screenToWorldAt],
+    [rememberPointerScreen, screenToWorldAt],
   );
 
   const onPointerUp = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      rememberPointerScreen(e.clientX, e.clientY);
       const mode = modeRef.current;
       modeRef.current = IDLE;
       viewportRef.current?.classList.remove('panning');
@@ -256,7 +272,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         return;
       }
     },
-    [commitCamera, commitSelection, dispatcher, screenToWorldAt],
+    [commitCamera, commitSelection, dispatcher, rememberPointerScreen, screenToWorldAt],
   );
 
   const onPointerCancel = useCallback(
@@ -377,6 +393,54 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     };
   }, [commitSelection, dispatcher]);
 
+  // --- Object clipboard: copy/cut/paste selected objects through the model ---
+  //
+  // Non-editing object selection must not fall through to the browser's text
+  // selection clipboard. Editors will own their native clipboard in Phase 2; the
+  // canvas path only handles model objects and always mutates via dispatch().
+  useEffect(() => {
+    const writeSelectedObjects = (e: ClipboardEvent): Obj[] | null => {
+      if (isEditableTarget(e.target)) return null;
+      if (selectionRef.current.size === 0 || !e.clipboardData) return null;
+      const objects = selectedObjectsForClipboard(snapshotRef.current, selectionRef.current);
+      if (objects.length === 0) return null;
+      e.preventDefault();
+      e.clipboardData.setData(OBJECT_CLIPBOARD_MIME, serializeObjectClipboard(objects));
+      e.clipboardData.setData('text/plain', objectClipboardPlainText(objects));
+      return objects;
+    };
+
+    const onCopy = (e: ClipboardEvent): void => {
+      writeSelectedObjects(e);
+    };
+
+    const onCut = (e: ClipboardEvent): void => {
+      const objects = writeSelectedObjects(e);
+      if (!objects) return;
+      dispatcher.dispatch({ kind: 'removeObjects', ids: objects.map((obj) => obj.id) });
+      commitSelection(new Set());
+    };
+
+    const onPaste = (e: ClipboardEvent): void => {
+      if (isEditableTarget(e.target)) return;
+      const copiedObjects = parseObjectClipboard(e.clipboardData?.getData(OBJECT_CLIPBOARD_MIME) ?? '');
+      if (!copiedObjects || copiedObjects.length === 0) return;
+      e.preventDefault();
+      const pasted = cloneObjectsForPasteAt(copiedObjects, pasteWorldAnchor());
+      dispatcher.dispatch({ kind: 'addObjects', objs: pasted });
+      commitSelection(new Set(pasted.map((obj) => obj.id)));
+    };
+
+    window.addEventListener('copy', onCopy);
+    window.addEventListener('cut', onCut);
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('copy', onCopy);
+      window.removeEventListener('cut', onCut);
+      window.removeEventListener('paste', onPaste);
+    };
+  }, [commitSelection, dispatcher, pasteWorldAnchor]);
+
   // --- Toolbar actions -----------------------------------------------------
 
   const resetZoom = useCallback(() => commitCamera(IDENTITY_CAMERA), [commitCamera]);
@@ -451,4 +515,159 @@ function sameSelection(a: ReadonlySet<Id>, b: ReadonlySet<Id>): boolean {
 // this helper keeps things robust without pulling in a CSS-escape dependency.
 function cssEscape(id: string): string {
   return id.replace(/"/g, '\\"');
+}
+
+interface ObjectClipboardPayload {
+  version: 1;
+  objects: Obj[];
+}
+
+function selectedObjectsForClipboard(snapshot: Snapshot, selection: ReadonlySet<Id>): Obj[] {
+  const out: Obj[] = [];
+  for (const id of snapshot.z) {
+    if (!selection.has(id)) continue;
+    const obj = snapshot.objects.get(id);
+    if (obj) out.push(obj);
+  }
+  return out;
+}
+
+function serializeObjectClipboard(objects: Obj[]): string {
+  const payload: ObjectClipboardPayload = { version: 1, objects };
+  return JSON.stringify(payload);
+}
+
+function objectClipboardPlainText(objects: Obj[]): string {
+  const text = objects.map((obj) => objectPlainText(obj)).filter((s) => s.length > 0);
+  if (text.length > 0) return text.join('\n');
+  return `${objects.length} Tessera object${objects.length === 1 ? '' : 's'}`;
+}
+
+function objectPlainText(obj: Obj): string {
+  switch (obj.type) {
+    case 'text':
+      return obj.content;
+    case 'rect':
+      return '[Tessera rect]';
+    case 'ellipse':
+      return '[Tessera ellipse]';
+    case 'line':
+      return '[Tessera line]';
+    case 'arrow':
+      return '[Tessera arrow]';
+  }
+}
+
+function parseObjectClipboard(data: string): Obj[] | null {
+  if (!data.trim()) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(data) as unknown;
+  } catch {
+    return null;
+  }
+  if (!isRecord(parsed) || parsed.version !== 1 || !Array.isArray(parsed.objects)) return null;
+  const objects: Obj[] = [];
+  for (const value of parsed.objects) {
+    if (!isClipboardObj(value)) return null;
+    objects.push(value);
+  }
+  return objects;
+}
+
+function cloneObjectsForPasteAt(objects: Obj[], anchor: { wx: number; wy: number }): Obj[] {
+  const box = objectsBBox(objects);
+  if (!box) return [];
+  const dx = anchor.wx - box.x;
+  const dy = anchor.wy - box.y;
+  return objects.map((obj) => cloneObjForPaste(obj, nanoid(), dx, dy));
+}
+
+function cloneObjForPaste(obj: Obj, id: Id, dx: number, dy: number): Obj {
+  switch (obj.type) {
+    case 'text':
+      return { ...obj, id, x: obj.x + dx, y: obj.y + dy };
+    case 'rect':
+      return { ...obj, id, x: obj.x + dx, y: obj.y + dy };
+    case 'ellipse':
+      return { ...obj, id, x: obj.x + dx, y: obj.y + dy };
+    case 'line':
+      return { ...obj, id, x1: obj.x1 + dx, y1: obj.y1 + dy, x2: obj.x2 + dx, y2: obj.y2 + dy };
+    case 'arrow':
+      return { ...obj, id, x1: obj.x1 + dx, y1: obj.y1 + dy, x2: obj.x2 + dx, y2: obj.y2 + dy };
+  }
+}
+
+function objectsBBox(objects: Obj[]): BBox | null {
+  let box: BBox | null = null;
+  for (const obj of objects) box = unionBBox(box, objClipboardBBox(obj));
+  return box;
+}
+
+function objClipboardBBox(obj: Obj): BBox {
+  switch (obj.type) {
+    case 'text': {
+      const lines = Math.max(1, obj.content.split('\n').length);
+      return { x: obj.x, y: obj.y, w: obj.w, h: lines * 20 + 16 };
+    }
+    case 'rect':
+    case 'ellipse':
+      return { x: obj.x, y: obj.y, w: obj.w, h: obj.h };
+    case 'line':
+    case 'arrow': {
+      const x = Math.min(obj.x1, obj.x2);
+      const y = Math.min(obj.y1, obj.y2);
+      return { x, y, w: Math.max(1, Math.abs(obj.x2 - obj.x1)), h: Math.max(1, Math.abs(obj.y2 - obj.y1)) };
+    }
+  }
+}
+
+function unionBBox(a: BBox | null, b: BBox): BBox {
+  if (!a) return b;
+  const x1 = Math.min(a.x, b.x);
+  const y1 = Math.min(a.y, b.y);
+  const x2 = Math.max(a.x + a.w, b.x + b.w);
+  const y2 = Math.max(a.y + a.h, b.y + b.h);
+  return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+}
+
+function isClipboardObj(value: unknown): value is Obj {
+  if (!isRecord(value) || typeof value.id !== 'string' || typeof value.type !== 'string') return false;
+  switch (value.type) {
+    case 'text':
+      return hasFiniteNumbers(value, 'x', 'y', 'w') && typeof value.content === 'string';
+    case 'rect':
+    case 'ellipse':
+      return (
+        hasFiniteNumbers(value, 'x', 'y', 'w', 'h') &&
+        typeof value.stroke === 'string' &&
+        typeof value.fill === 'string'
+      );
+    case 'line':
+    case 'arrow':
+      return hasFiniteNumbers(value, 'x1', 'y1', 'x2', 'y2') && typeof value.stroke === 'string';
+    default:
+      return false;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasFiniteNumbers(value: Record<string, unknown>, ...keys: string[]): boolean {
+  return keys.every((key) => typeof value[key] === 'number' && Number.isFinite(value[key]));
+}
+
+function isEditableTarget(t: EventTarget | null): boolean {
+  return (
+    t instanceof HTMLElement &&
+    (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
+  );
+}
+
+function isScreenPointInside(el: HTMLElement | null, p: { sx: number; sy: number }): boolean {
+  if (!el) return false;
+  const rect = el.getBoundingClientRect();
+  return p.sx >= rect.left && p.sx <= rect.right && p.sy >= rect.top && p.sy <= rect.bottom;
 }

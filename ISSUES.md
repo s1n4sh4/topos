@@ -10,6 +10,18 @@
 - 如果问题来自实验分支或原型，记录 `Source`，方便回溯。
 - 关闭问题时保留条目，把 `Status` 改成 `done`，并补充修复提交或验证方式。
 
+## Done
+
+### TESS-004 — 图形选中时浏览器文本 selection/clipboard 介入
+
+- Status: done
+- Phase: Phase 2
+- Source: `codex/phase2-3-archive`
+- Summary: 选中图形时，text 也出现浏览器文本选区；复制粘贴只复制文字，不复制图形对象。
+- Expected: 对象选中态不应触发浏览器文本 selection；复制/粘贴选中对象应走对象级 clipboard，而不是浏览器默认文字复制。
+- Fix: `codex/phase2-object-clipboard-core` disables browser text selection for non-editing canvas objects and adds model-level copy/cut/paste for selected objects using an internal clipboard MIME payload. Pasted objects get new ids, preserve relative geometry, land at the last canvas cursor position, and are selected after paste.
+- Verification: `npm run typecheck`, `npm run test`, `npm run build`, strict `any` scan, unit test verified pasted batches undo as one command, and Playwright verified multi-object copy/paste, cut removal, and paste-at-cursor placement.
+
 ## Open
 
 ### TESS-001 — 选中框/缩放手柄拖动滞留
@@ -38,12 +50,3 @@
 - Summary: 单击公式 block 后再双击不会进入编辑，反而在空白处创建新 text block；之后再双击才进入公式编辑。
 - Expected: 公式 block 的 click/double-click 命中应可靠，single-click 后 double-click 不应误判为空白。
 - Notes: 优先检查 pointer capture 后的 `dblclick` target retargeting，以及公式对象的坐标 hit-test 是否使用实际测量尺寸。
-
-### TESS-004 — 图形选中时浏览器文本 selection/clipboard 介入
-
-- Status: open
-- Phase: Phase 2
-- Source: `codex/phase2-3-archive`
-- Summary: 选中图形时，text 也出现浏览器文本选区；复制粘贴只复制文字，不复制图形对象。
-- Expected: 对象选中态不应触发浏览器文本 selection；复制/粘贴选中对象应走对象级 clipboard，而不是浏览器默认文字复制。
-- Notes: 需要区分编辑态 text selection 和画布对象 selection；非编辑态 text object 可能需要 `user-select: none`。

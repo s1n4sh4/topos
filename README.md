@@ -14,6 +14,8 @@ canvas**. Any object (text, shape, arrow) can be freely positioned and moved.
 - **Selection state machine**: click to select, Shift-click to toggle, drag on
   empty space for marquee (box) select.
 - **Multi-object drag**: drag moves all selected objects together.
+- **Object clipboard**: copy/cut/paste selected objects through the model rather
+  than the browser text selection.
 - **Command layer + Yjs**: every mutation goes through `dispatch(cmd)`; undo/redo
   via `Y.UndoManager`. State persists to IndexedDB (`y-indexeddb`).
 
@@ -44,10 +46,13 @@ arrow so you can try the interactions immediately.
 - **Marquee select**: drag on empty space — a box selects everything it
   intersects. **Shift-drag** to add to the current selection.
 - **Move**: drag a selected object; all selected objects move together.
+- **Copy / cut / paste objects**: select one or more objects, press **Cmd/Ctrl+C**
+  or **Cmd/Ctrl+X**, move the cursor over the canvas, then press **Cmd/Ctrl+V**.
+  Pasted objects land at the cursor and become selected.
 - **Delete**: select, then **Del/Backspace** or the toolbar **Delete** button.
 - **Add**: toolbar **+ Rect** drops a new rectangle.
 - **Undo / Redo**: **⌘/Ctrl+Z** and **⌘/Ctrl+Shift+Z** (or toolbar buttons). Each
-  create / move / delete is one undo step.
+  create / move / object paste / delete is one undo step.
 
 ## Architecture
 
