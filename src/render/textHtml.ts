@@ -22,8 +22,12 @@ export function textContentToHtml(doc: TextContent): string {
 export function hydrateMath(root: HTMLElement): void {
   const spans = root.querySelectorAll<HTMLElement>('span.math');
   for (const span of spans) {
-    if (span.dataset.hydrated === 'true') continue;
-    span.dataset.hydrated = 'true';
-    renderKatex(span, span.getAttribute('data-latex') ?? '', span.dataset.display === 'true');
+    const latex = span.getAttribute('data-latex') ?? '';
+    const display = span.dataset.display === 'true';
+    const renderKey = `${display ? 'display' : 'inline'}:${latex}`;
+    if (span.dataset.katexKey === renderKey && span.firstChild) continue;
+    span.dataset.katexKey = renderKey;
+    span.textContent = '';
+    renderKatex(span, latex, display);
   }
 }

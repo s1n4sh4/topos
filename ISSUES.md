@@ -68,9 +68,9 @@
 - Phase: Phase 2
 - Source: `codex/phase2-3-master-integration`
 - Summary: 普通文本/公式粘贴固定在视口中心；对象 clipboard 粘贴固定为源对象 32px 偏移，不符合“在光标位置生成粘贴目标”的预期。
-- Expected: Cmd/Ctrl+V 时，文本、公式、对象组都应以最近的画布光标位置为锚点；没有可用光标位置时才 fallback 到视口中心。
-- Fix: Paste now records the latest pointer/wheel/double-click screen position, converts it through the current camera, centers new text/formula objects on that world point, and translates copied object groups so their AABB center lands on the same anchor.
-- Verification: `npm run typecheck`, `npm run test`, `npm run build`, and Playwright verified pasted text landed within about 1px of the target cursor, object MIME paste landed exactly on the target cursor, and inline math stayed hydrated after dragging the pasted text box.
+- Expected: Cmd/Ctrl+V 时，文本、公式、对象组都应以最近的画布光标位置为锚点；没有可用光标位置时才 fallback 到视口中心。新建目标的左上角应落在光标位置，避免用户还要二次拖动。
+- Fix: `codex/phase2-3-paste-formula-stability` keeps a native pointer tracker for the latest canvas cursor, converts it through the current camera on paste, places new text/formula objects at that world coordinate, selects the pasted object immediately, and translates copied object groups so their AABB top-left lands on the same anchor. The same branch also keys static math hydration by LaTeX/display mode so drag-release re-renders cannot leave empty hydrated spans.
+- Verification: `npm run typecheck`, `npm run test`, `npm run build`, and Playwright verified a pasted text object landed at screen `(820, 460)`, was selected immediately, rendered pasted inline math, and a dragged seed text box still had both KaTeX math nodes with non-empty HTML after pointerup.
 
 ## Open
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { nanoid } from 'nanoid';
 import type { CommandDispatcher } from '../commands/dispatch';
-import type { Id, Obj, Snapshot, TextContent } from '../model/types';
+import type { Id, Obj, Snapshot } from '../model/types';
 import { isRotatable } from '../model/types';
 import { isTextContent, textContentFromDoc, textDocFromString } from '../model/textContent';
 import type { Camera } from '../camera/types';
@@ -40,9 +40,6 @@ const SNAP_PX = 6; // screen px — drag snaps an edge/center to a nearby object
 const OBJECT_CLIPBOARD_MIME = 'application/x-tessera-objects+json';
 const PASTE_TEXT_W = 320;
 const PASTE_FORMULA_W = 260;
-const PASTE_FORMULA_H = 56;
-const PASTE_TEXT_LINE_H = 20;
-const PASTE_TEXT_PADDING = 16;
 
 interface UseInteractionArgs {
   dispatcher: CommandDispatcher;
@@ -102,8 +99,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
   // Live positions of active touch pointers (screen px), for two-finger pinch.
   const touchPointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
-  // Last known pointer position over the canvas. Clipboard paste events do not
-  // carry cursor coordinates, so Cmd/Ctrl+V uses this as the world-space anchor.
+  // Last known pointer/cursor position over the canvas. Clipboard paste events
+  // do not carry coordinates, so Cmd/Ctrl+V uses this as the world-space anchor.
   const lastPointerScreenRef = useRef<{ sx: number; sy: number } | null>(null);
 
   // The active editor registers its "commit + exit" function here so a
@@ -147,7 +144,22 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   const pasteWorldAnchor = useCallback((): { wx: number; wy: number } => {
     const p = lastPointerScreenRef.current;
     if (p && isScreenPointInside(viewportRef.current, p)) return screenToWorld(p.sx, p.sy, cameraRef.current);
+    const r = viewportRef.current?.getBoundingClientRect();
+    if (r) return screenToWorld(r.left + r.width / 2, r.top + r.height / 2, cameraRef.current);
     return screenToWorld(window.innerWidth / 2, window.innerHeight / 2, cameraRef.current);
+  }, []);
+
+  // Keep paste placement tied to the actual cursor even when no canvas gesture
+  // is active. React's pointermove handler also records this, but a native
+  // listener avoids losing the latest cursor position when the browser dispatches
+  // paste from `window` / `body` instead of the viewport.
+  useEffect(() => {
+    const onPointerMove = (e: PointerEvent): void => {
+      const p = { sx: e.clientX, sy: e.clientY };
+      if (isScreenPointInside(viewportRef.current, p)) lastPointerScreenRef.current = p;
+    };
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onPointerMove);
   }, []);
 
   // Position/show the alignment guides at world coords gx (vertical) / gy
@@ -1031,30 +1043,33 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       // formula; rich text / markdown becomes a styled text object (with inline math).
       const result = normalizePaste(text, html);
       if (result.kind === 'formula') {
+        const id = nanoid();
         dispatcher.dispatch({
           kind: 'addObject',
           obj: {
-            id: nanoid(),
+            id,
             type: 'formula',
-            x: wx - PASTE_FORMULA_W / 2,
-            y: wy - PASTE_FORMULA_H / 2,
+            x: wx,
+            y: wy,
             w: PASTE_FORMULA_W,
             latex: result.latex,
           },
         });
+        commitSelection(new Set([id]));
       } else {
-        const h = estimateTextPasteHeight(result.content);
+        const id = nanoid();
         dispatcher.dispatch({
           kind: 'addObject',
           obj: {
-            id: nanoid(),
+            id,
             type: 'text',
-            x: wx - PASTE_TEXT_W / 2,
-            y: wy - h / 2,
+            x: wx,
+            y: wy,
             w: PASTE_TEXT_W,
             content: result.content,
           },
         });
+        commitSelection(new Set([id]));
       }
     };
     window.addEventListener('paste', onPaste);
@@ -1470,11 +1485,6 @@ function objectPlainText(obj: Obj): string {
   }
 }
 
-function estimateTextPasteHeight(content: TextContent): number {
-  const lines = Math.max(1, textContentFromDoc(content).split('\n').length);
-  return lines * PASTE_TEXT_LINE_H + PASTE_TEXT_PADDING;
-}
-
 function parseObjectClipboard(data: string): Obj[] | null {
   if (!data.trim()) return null;
   let parsed: unknown;
@@ -1494,8 +1504,8 @@ function parseObjectClipboard(data: string): Obj[] | null {
 
 function cloneObjectsForPasteAt(objects: Obj[], anchor: { wx: number; wy: number }): Obj[] {
   const box = objectsBBox(objects);
-  const dx = anchor.wx - (box.x + box.w / 2);
-  const dy = anchor.wy - (box.y + box.h / 2);
+  const dx = anchor.wx - box.x;
+  const dy = anchor.wy - box.y;
   const idMap = new Map<Id, Id>();
   const groupMap = new Map<Id, Id>();
   for (const obj of objects) idMap.set(obj.id, nanoid());
