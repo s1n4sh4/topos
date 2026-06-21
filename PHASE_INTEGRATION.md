@@ -1,60 +1,62 @@
 # Tessera Phase Integration Plan
 
-This document tracks how Phase 2/3 prototype work should be split before it is
-merged back toward `master`. `PROJECT_PLAN.md` stays as the roadmap; `ISSUES.md`
-tracks concrete bugs. This file is only about branch slicing and merge gates.
+This document tracks how Phase 2/3 prototype work is being split before it is
+merged back toward `master`. `PROJECT_PLAN.md` remains the roadmap; `ISSUES.md`
+tracks concrete bugs; this file records branch slicing, gates, and merge order.
 
 ## Current State
 
 - Baseline branch: `master`
-- Integration branch under test: `codex/phase2-3-master-integration`
-- Archive branch for prototype work: `codex/phase2-3-archive`
-- Current integration status: builds and tests pass, but the diff is still too
-  broad to merge as one unit.
+- Archive branch for broad prototype work: `codex/phase2-3-archive`
+- Integration planning branch: `codex/phase2-3-master-integration`
+- Current policy: do not merge the broad archive branch. Merge only small,
+  independently verified branches.
 
-The integration branch contains Phase 2 content work plus Phase 3 interaction
-polish. The goal is to extract small branches that are easy to review and easy
-to revert independently.
+`master` is still the Phase 1 baseline plus the issue list. The Phase 2/3
+prototype has been split into smaller branches listed below.
 
 ## Merge Rules
 
-- Branch from `master` or from the latest accepted Phase 2 branch, not from the
-  full Phase 2/3 integration branch unless explicitly stated.
-- One user-visible capability per branch.
-- Every model mutation must still go through `dispatch(cmd)`.
+- Branch from `master` unless a dependency is explicitly listed.
+- Keep one user-visible capability per branch.
+- Every model mutation must go through `dispatch(cmd)`.
 - Any new command must have undo/redo coverage.
 - Pointer hot paths may update DOM imperatively, but must not dispatch or
   trigger framework renders per `pointermove`.
 - Each branch must update `README.md` only for behavior that actually ships.
-- Each closed regression must be recorded in `ISSUES.md` with the verification
-  used to close it.
+- Each closed regression must be recorded in that branch's `ISSUES.md` with the
+  verification used to close it.
 
-## Candidate Branches
+## Extracted Branches
 
-### 1. `codex/phase2-line-arrow-core`
+| Branch | Head | Status | Closes | Notes |
+| --- | --- | --- | --- | --- |
+| `codex/phase2-line-arrow-core` | `03079d1` | verified | `TESS-005` | Master-based. Adds line/arrow hit targets, body drag, endpoint handles, and `setLineEndpoint`. |
+| `codex/phase2-text-formula-core` | `4d3e77a` | verified | `TESS-002`, `TESS-003` | Master-based. Adds TipTap text, KaTeX formula, inline math hydration, edit commands, and plain text paste at cursor. |
+| `codex/phase2-object-clipboard-core` | `8823fe3` | verified | `TESS-004` | Master-based v0 object clipboard. If merged after text/formula, rebase and adapt cloning/plain-text extraction for structured `TextContent` and formula objects. |
+
+## Branch Details
+
+### `codex/phase2-line-arrow-core`
 
 Scope:
 
-- Make `line` and `arrow` objects selectable by their SVG DOM nodes.
+- Make `line` and `arrow` objects reliably targetable by adding a transparent
+  thick SVG hit stroke.
 - Allow whole-object drag for line/arrow.
-- Add endpoint handles for length adjustment.
-- Commit endpoint edits through `setLineEndpoint`.
+- Add endpoint handles for line/arrow length adjustment.
+- Commit endpoint edits through `setLineEndpoint` as one undoable command.
 
-Keep out:
+Verification already run:
 
-- Rotation handles.
-- Snap guides.
-- Grouping and z-order changes.
-
-Required gates:
-
+- `npm run typecheck`
 - `npm run test`
 - `npm run build`
 - strict `any` scan over `src/model src/commands src/camera src/interaction`
-- Browser smoke: create line and arrow, drag body, drag endpoint, undo endpoint,
-  undo move, undo create.
+- Playwright smoke: seed arrow body drag and endpoint resize; browser console
+  error count was zero.
 
-### 2. `codex/phase2-text-formula-core`
+### `codex/phase2-text-formula-core`
 
 Scope:
 
@@ -63,90 +65,96 @@ Scope:
 - Static inline math rendering for `$...$` / `$$...$$`.
 - Legacy text-content migration in `ModelStore`.
 - Text/formula edit commit through command layer.
+- Canvas-level plain text paste at last cursor position.
 
-Keep out:
+Verification already run:
 
-- Object clipboard.
-- Paste-at-cursor.
-- Rotation, snap, grouping, touch polish.
-
-Required gates:
-
+- `npm run typecheck`
 - `npm run test`
 - `npm run build`
 - strict `any` scan over `src/model src/commands src/camera src/interaction`
-- Browser smoke: edit text, edit formula, inline math visible when unselected,
-  selected, after edit exit, and after drag release.
+- Playwright smoke: seed inline math, edited inline math, drag-release inline
+  math, toolbar formula editing, paste-at-cursor; browser console error count was
+  zero except for unrelated favicon noise before reload.
 
-### 3. `codex/phase2-paste-normalization`
-
-Scope:
-
-- Clipboard text/html normalization into Tessera text/formula objects.
-- Cmd/Ctrl+V creates the paste target at the current canvas cursor position.
-- Fallback to viewport center only when there is no known cursor over the canvas.
-
-Depends on:
-
-- `codex/phase2-text-formula-core`
-
-Keep out:
+Keep out of this branch:
 
 - Object-level copy/cut/paste.
-- Group-aware object paste.
+- Rich paste normalization from HTML/Markdown.
+- Rotation, snap, grouping, touch/pinch, and organize/tidy.
 
-Required gates:
-
-- `npm run test`
-- `npm run build`
-- Browser smoke: paste plain text, paste inline math text, paste standalone
-  formula-shaped LaTeX, verify targets appear at the cursor.
-
-### 4. `codex/phase2-object-clipboard`
+### `codex/phase2-object-clipboard-core`
 
 Scope:
 
-- Prevent non-editing text selection from stealing object copy/cut.
-- Copy/cut selected objects to `application/x-tessera-objects+json`.
-- Paste cloned object groups centered at the current canvas cursor.
-- Preserve group ids as new cloned group ids.
-- Object paste is one `addObjects` command and one undo step.
+- Disable browser text selection for non-editing canvas objects.
+- Copy/cut selected objects to an internal
+  `application/x-tessera-objects+json` payload.
+- Paste cloned objects at the last canvas cursor position.
+- Preserve relative geometry and assign fresh ids.
+- Paste multiple objects via one `addObjects` command and one undo step.
 
-Depends on:
+Verification already run:
 
-- `codex/phase2-paste-normalization` if both paste paths share cursor-anchor
-  logic.
-
-Keep out:
-
-- Rotation, snap, grouping UI changes beyond preserving cloned group ids.
-
-Required gates:
-
+- `npm run typecheck`
 - `npm run test`
 - `npm run build`
-- Browser smoke: copy selected rect, paste at cursor, undo paste, cut selected
-  rect, undo cut, confirm `window.getSelection().toString()` stays empty while
-  dragging over non-editing text.
+- strict `any` scan over `src/model src/commands src/camera src/interaction`
+- Unit test: `addObjects` creates and undoes a pasted batch as one command.
+- Playwright smoke: selected text+rect left browser text selection empty; copy
+  wrote the internal MIME payload; paste at `(640,420)` created and selected two
+  cloned objects; cut removed those objects; browser console error count was zero.
 
-### 5. Phase 3 Branches To Keep Separate
+Integration caveat:
 
-These should not be bundled into Phase 2 content branches:
+- This branch is intentionally master-based and uses the current v0 `text.content`
+  string shape. If the text/formula branch lands first, rebase this branch and
+  update object clipboard helpers for structured `TextContent` and `formula`
+  objects before merging.
 
-- `codex/phase3-resize-rotate-handles`
-- `codex/phase3-snap-guides`
-- `codex/phase3-z-order-grouping`
-- `codex/phase3-touch-pinch`
-- `codex/phase3-tidy-organize`
+## Deferred Branches
 
-Each Phase 3 branch should first prove that it does not regress the accepted
-Phase 1/2 behavior.
+These are not currently safe master-based branches:
+
+- `codex/phase2-paste-normalization`: rich HTML/Markdown/LaTeX paste should be
+  extracted after `codex/phase2-text-formula-core` lands, because it needs the
+  TipTap and KaTeX schemas.
+- `codex/phase3-resize-rotate-handles`: must be split from the broad archive and
+  verified separately.
+- `codex/phase3-snap-guides`: must be split from the broad archive and verified
+  separately.
+- `codex/phase3-z-order-grouping`: must be split from the broad archive and
+  verified separately.
+- `codex/phase3-touch-pinch`: must be split from the broad archive and verified
+  separately.
+- `codex/phase3-tidy-organize`: must be split from the broad archive and
+  verified separately.
+
+`TESS-001` remains open for now. The old
+`codex/phase2-3-drag-handle-overlay` branch demonstrates a fix in the broad
+prototype, but it is not yet a standalone master-based Phase 3 slice.
+
+## Recommended Merge Order
+
+1. `codex/phase2-line-arrow-core`
+   - Smallest change and directly strengthens the seeded Phase 1 arrow object.
+2. `codex/phase2-text-formula-core`
+   - Establishes the Phase 2 content schema and commands.
+3. Rebase `codex/phase2-object-clipboard-core` onto the accepted Phase 2 content
+   baseline, then merge after adapting clipboard helpers to `TextContent` and
+   `formula`.
+
+If the immediate goal is only to improve current `master` without accepting
+TipTap/KaTeX yet, `codex/phase2-object-clipboard-core` can also merge before
+text/formula. That path will still require resolving clipboard helper conflicts
+when text/formula is later integrated.
 
 ## Shared Verification Gate
 
 Run these for every candidate branch before considering it mergeable:
 
 ```bash
+npm run typecheck
 npm run test
 npm run build
 rg -n "\bas any\b|: any\b|<any>|Array<any>|Record<any" src/model src/commands src/camera src/interaction
@@ -154,26 +162,23 @@ rg -n "\bas any\b|: any\b|<any>|Array<any>|Record<any" src/model src/commands sr
 
 Expected:
 
+- Typecheck passes.
 - Tests pass.
 - Build passes.
 - The strict `any` scan has no matches.
-- Vite chunk-size warnings are allowed for now because KaTeX/TipTap are Phase 2
-  dependencies; code splitting can be addressed separately.
+- Browser smoke covers the branch's user-visible behavior.
+- Vite chunk-size warnings are allowed for now when KaTeX/TipTap are included;
+  code splitting can be addressed separately.
 
-## Current Regression Status
+## Regression Status
 
-Closed regressions are tracked in `ISSUES.md`:
+Closed on extracted branches:
 
-- `TESS-001`: selection handles no longer stay behind during object drag.
-- `TESS-002`: inline math stays hydrated in static text, including after drag.
-- `TESS-003`: standalone formula double-click hit detection is reliable.
-- `TESS-004`: object clipboard no longer falls through to browser text
-  selection.
-- `TESS-005`: line/arrow drag and endpoint resizing work.
-- `TESS-006`: paste creates content at the canvas cursor.
+- `TESS-002`: `codex/phase2-text-formula-core`
+- `TESS-003`: `codex/phase2-text-formula-core`
+- `TESS-004`: `codex/phase2-object-clipboard-core`
+- `TESS-005`: `codex/phase2-line-arrow-core`
 
-## Next Recommended Slice
+Still open / not yet standalone:
 
-Extract `codex/phase2-line-arrow-core` first. It is the smallest Phase 2 slice,
-touches the interaction engine without pulling in TipTap/KaTeX, and directly
-protects the seeded Phase 1 arrow object.
+- `TESS-001`: selection/resize handles during Phase 3 drag interactions.
