@@ -14,6 +14,8 @@ canvas**. Any object (text, shape, arrow) can be freely positioned and moved.
 - **Selection state machine**: click to select, Shift-click to toggle, drag on
   empty space for marquee (box) select.
 - **Multi-object drag**: drag moves all selected objects together.
+- **Resize handles**: a single selected rectangle or ellipse shows corner
+  handles; dragging a handle resizes it as one undoable command.
 - **Command layer + Yjs**: every mutation goes through `dispatch(cmd)`; undo/redo
   via `Y.UndoManager`. State persists to IndexedDB (`y-indexeddb`).
 
@@ -44,10 +46,13 @@ arrow so you can try the interactions immediately.
 - **Marquee select**: drag on empty space — a box selects everything it
   intersects. **Shift-drag** to add to the current selection.
 - **Move**: drag a selected object; all selected objects move together.
+- **Resize**: select one rectangle or ellipse, then drag a corner handle. The
+  handles follow while dragging the selected object and disappear while switching
+  selection by drag.
 - **Delete**: select, then **Del/Backspace** or the toolbar **Delete** button.
 - **Add**: toolbar **+ Rect** drops a new rectangle.
 - **Undo / Redo**: **⌘/Ctrl+Z** and **⌘/Ctrl+Shift+Z** (or toolbar buttons). Each
-  create / move / delete is one undo step.
+  create / move / resize / delete is one undo step.
 
 ## Architecture
 

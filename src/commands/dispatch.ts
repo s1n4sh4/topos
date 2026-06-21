@@ -52,6 +52,12 @@ export class CommandDispatcher {
         }
         return;
       }
+      case 'resizeObject': {
+        const obj = objects.get(cmd.id);
+        if (!obj || (obj.type !== 'rect' && obj.type !== 'ellipse')) return;
+        objects.set(cmd.id, { ...obj, x: cmd.x, y: cmd.y, w: cmd.w, h: cmd.h });
+        return;
+      }
       case 'updateObject': {
         const obj = objects.get(cmd.id);
         if (!obj) return;

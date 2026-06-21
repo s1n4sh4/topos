@@ -29,6 +29,10 @@ body {
   cursor: grabbing;
 }
 
+.viewport.suppress-selection-handles .resize-handles {
+  display: none !important;
+}
+
 /* Space held = pan mode (grab cursor everywhere, even over objects). */
 .viewport.space {
   cursor: grab;
@@ -53,6 +57,50 @@ body {
 
 .obj {
   cursor: move;
+}
+
+.resize-handles {
+  position: absolute;
+  border: 1px solid #6366f1;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.resize-handle {
+  position: absolute;
+  padding: 0;
+  border: 2px solid #6366f1;
+  border-radius: 999px;
+  background: #fff;
+  pointer-events: auto;
+}
+
+.resize-handle-nw {
+  left: 0;
+  top: 0;
+  cursor: nwse-resize;
+  transform: translate(-50%, -50%);
+}
+
+.resize-handle-ne {
+  right: 0;
+  top: 0;
+  cursor: nesw-resize;
+  transform: translate(50%, -50%);
+}
+
+.resize-handle-sw {
+  left: 0;
+  bottom: 0;
+  cursor: nesw-resize;
+  transform: translate(-50%, 50%);
+}
+
+.resize-handle-se {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+  transform: translate(50%, 50%);
 }
 
 .marquee {

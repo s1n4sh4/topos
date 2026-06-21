@@ -6,11 +6,19 @@ import type { Camera } from '../camera/types';
 import { IDENTITY_CAMERA } from '../camera/types';
 import { clampZoom, screenToWorld, worldTransformCss, zoomAtCursor } from '../camera/transform';
 import { selectByMarquee, selectOne, toggleSelection } from './selection';
-import { IDLE, type PointerMode, type TransformableElement } from './state-machine';
+import {
+  IDLE,
+  type BoxGeometry,
+  type PointerMode,
+  type ResizeHandle,
+  type TransformableElement,
+} from './state-machine';
 
 const DRAG_THRESHOLD = 3; // world px — a click smaller than this is not a drag
 const MARQUEE_CLICK_THRESHOLD = 3; // screen px — empty click, not box-select
 const WHEEL_COMMIT_DELAY = 100; // ms — collapse a wheel burst into one React commit
+const RESIZE_THRESHOLD = 0.5; // world px — a click on a handle is not a resize
+const MIN_BOX_SIZE = 20; // world px
 
 interface UseInteractionArgs {
   dispatcher: CommandDispatcher;
@@ -41,6 +49,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const marqueeRef = useRef<HTMLDivElement>(null);
+  const handlesRef = useRef<HTMLDivElement>(null);
   const wheelCommitRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   selectionRef.current = selection;
@@ -88,6 +97,29 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     return el?.getAttribute('data-id') ?? null;
   }, []);
 
+  const startResize = useCallback(
+    (e: React.PointerEvent<HTMLElement>, id: Id, handle: ResizeHandle): void => {
+      e.stopPropagation();
+      const obj = snapshotRef.current.objects.get(id);
+      if (!obj || (obj.type !== 'rect' && obj.type !== 'ellipse')) return;
+      const el = worldRef.current?.querySelector(`[data-id="${cssEscape(id)}"]`);
+      if (!(el instanceof HTMLElement)) return;
+      const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
+      viewportRef.current?.setPointerCapture(e.pointerId);
+      modeRef.current = {
+        kind: 'resize',
+        id,
+        handle,
+        startWx: wx,
+        startWy: wy,
+        start: { x: obj.x, y: obj.y, w: obj.w, h: obj.h },
+        el,
+        handlesEl: handlesRef.current,
+      };
+    },
+    [screenToWorldAt],
+  );
+
   // --- Pointer handlers (attached to the viewport) -------------------------
 
   const onPointerDown = useCallback(
@@ -119,9 +151,15 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         // Plain click on an object: drag the selection. If the target isn't
         // already selected, it becomes a solo selection first.
         const sel = selectionRef.current;
-        const ids = sel.has(id) ? [...sel] : [id];
-        if (!sel.has(id)) commitSelection(selectOne(id));
+        const wasSelected = sel.has(id);
+        const ids = wasSelected ? [...sel] : [id];
+        if (!wasSelected) {
+          viewportRef.current?.classList.add('suppress-selection-handles');
+          if (handlesRef.current) handlesRef.current.style.display = 'none';
+          commitSelection(selectOne(id));
+        }
         const els = collectEls(ids);
+        if (sel.size === 1 && wasSelected && handlesRef.current) els.push(handlesRef.current);
         setDragWillChange(els, true);
         viewportRef.current?.setPointerCapture(e.pointerId);
         const { wx, wy } = screenToWorldAt(sx, sy);
@@ -190,6 +228,14 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         for (const el of mode.els) el.style.transform = t;
         return;
       }
+
+      if (mode.kind === 'resize') {
+        const { wx, wy } = screenToWorldAt(sx, sy);
+        const next = computeResize(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy);
+        applyBoxGeometry(mode.el, next);
+        applyHandlesGeometry(mode.handlesEl, next);
+        return;
+      }
     },
     [screenToWorldAt],
   );
@@ -199,6 +245,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       const mode = modeRef.current;
       modeRef.current = IDLE;
       viewportRef.current?.classList.remove('panning');
+      viewportRef.current?.classList.remove('suppress-selection-handles');
       try {
         viewportRef.current?.releasePointerCapture(e.pointerId);
       } catch {
@@ -255,6 +302,20 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         clearDragEls(mode.els);
         return;
       }
+
+      if (mode.kind === 'resize') {
+        const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
+        const next = computeResize(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy);
+        if (sameBox(mode.start, next, RESIZE_THRESHOLD)) {
+          applyBoxGeometry(mode.el, mode.start);
+          applyHandlesGeometry(mode.handlesEl, mode.start);
+          return;
+        }
+        flushSync(() => {
+          dispatcher.dispatch({ kind: 'resizeObject', id: mode.id, ...next });
+        });
+        return;
+      }
     },
     [commitCamera, commitSelection, dispatcher, screenToWorldAt],
   );
@@ -264,12 +325,16 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       const mode = modeRef.current;
       modeRef.current = IDLE;
       viewportRef.current?.classList.remove('panning');
+      viewportRef.current?.classList.remove('suppress-selection-handles');
       if (marqueeRef.current) marqueeRef.current.style.display = 'none';
       if (mode.kind === 'pan') {
         setWorldWillChange(worldRef.current, false);
         commitCamera(cameraRef.current);
       } else if (mode.kind === 'drag') {
         clearDragEls(mode.els);
+      } else if (mode.kind === 'resize') {
+        applyBoxGeometry(mode.el, mode.start);
+        applyHandlesGeometry(mode.handlesEl, mode.start);
       }
       try {
         viewportRef.current?.releasePointerCapture(e.pointerId);
@@ -407,12 +472,14 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     viewportRef,
     worldRef,
     marqueeRef,
+    handlesRef,
     handlers: {
       onPointerDown,
       onPointerMove,
       onPointerUp,
       onPointerCancel,
     },
+    startResize,
     resetZoom,
     deleteSelection,
   };
@@ -435,6 +502,55 @@ function clearDragEls(els: TransformableElement[]): void {
     el.style.transform = '';
     el.style.willChange = '';
   }
+}
+
+function computeResize(start: BoxGeometry, handle: ResizeHandle, dx: number, dy: number): BoxGeometry {
+  const right = start.x + start.w;
+  const bottom = start.y + start.h;
+  let x = start.x;
+  let y = start.y;
+  let w = start.w;
+  let h = start.h;
+
+  if (handle === 'nw' || handle === 'sw') {
+    x = Math.min(start.x + dx, right - MIN_BOX_SIZE);
+    w = right - x;
+  } else {
+    w = Math.max(MIN_BOX_SIZE, start.w + dx);
+  }
+
+  if (handle === 'nw' || handle === 'ne') {
+    y = Math.min(start.y + dy, bottom - MIN_BOX_SIZE);
+    h = bottom - y;
+  } else {
+    h = Math.max(MIN_BOX_SIZE, start.h + dy);
+  }
+
+  return { x, y, w, h };
+}
+
+function applyBoxGeometry(el: HTMLElement, g: BoxGeometry): void {
+  el.style.left = `${g.x}px`;
+  el.style.top = `${g.y}px`;
+  el.style.width = `${g.w}px`;
+  el.style.height = `${g.h}px`;
+}
+
+function applyHandlesGeometry(el: HTMLElement | null, g: BoxGeometry): void {
+  if (!el) return;
+  el.style.left = `${g.x}px`;
+  el.style.top = `${g.y}px`;
+  el.style.width = `${g.w}px`;
+  el.style.height = `${g.h}px`;
+}
+
+function sameBox(a: BoxGeometry, b: BoxGeometry, epsilon: number): boolean {
+  return (
+    Math.abs(a.x - b.x) < epsilon &&
+    Math.abs(a.y - b.y) < epsilon &&
+    Math.abs(a.w - b.w) < epsilon &&
+    Math.abs(a.h - b.h) < epsilon
+  );
 }
 
 function isTransformableElement(el: Element): el is TransformableElement {

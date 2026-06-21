@@ -46,6 +46,28 @@ test('moveObjects is applied and undone as one command', () => {
   store.destroy();
 });
 
+test('resizeObject is applied and undone as one command', () => {
+  const { store, dispatcher } = createTestStore();
+  dispatcher.dispatch({ kind: 'addObject', obj: rect('a') });
+  dispatcher.dispatch({ kind: 'resizeObject', id: 'a', x: 10, y: 15, w: 140, h: 95 });
+
+  const resized = store.getSnapshot().objects.get('a');
+  ok(resized && resized.type === 'rect');
+  equal(resized.x, 10);
+  equal(resized.y, 15);
+  equal(resized.w, 140);
+  equal(resized.h, 95);
+
+  dispatcher.undo();
+  const restored = store.getSnapshot().objects.get('a');
+  ok(restored && restored.type === 'rect');
+  equal(restored.x, 0);
+  equal(restored.y, 0);
+  equal(restored.w, 100);
+  equal(restored.h, 80);
+  store.destroy();
+});
+
 test('moveObjects moves arrows by both endpoints', () => {
   const { store, dispatcher } = createTestStore();
   dispatcher.dispatch({

@@ -3,6 +3,7 @@ import { ModelStore } from '../model/store';
 import { CommandDispatcher } from '../commands/dispatch';
 import { useSnapshot } from './useSnapshot';
 import { renderObjects } from '../render/render';
+import { SelectionHandles } from '../render/SelectionHandles';
 import { Toolbar } from './Toolbar';
 import { useInteraction } from '../interaction/useInteraction';
 
@@ -22,10 +23,16 @@ export function App() {
     viewportRef,
     worldRef,
     marqueeRef,
+    handlesRef,
     handlers,
+    startResize,
     resetZoom,
     deleteSelection,
   } = useInteraction({ dispatcher, snapshot });
+
+  const soleId = selection.size === 1 ? [...selection][0] : undefined;
+  const soleObj = soleId ? snapshot.objects.get(soleId) : undefined;
+  const resizeObj = soleObj && (soleObj.type === 'rect' || soleObj.type === 'ellipse') ? soleObj : undefined;
 
   return (
     <>
@@ -43,6 +50,14 @@ export function App() {
       >
         <div ref={worldRef} className="world">
           {renderObjects(snapshot, selection)}
+          {resizeObj && (
+            <SelectionHandles
+              obj={resizeObj}
+              zoom={camera.k}
+              overlayRef={handlesRef}
+              onResizeStart={startResize}
+            />
+          )}
         </div>
         <div ref={marqueeRef} className="marquee" style={{ display: 'none' }} />
       </div>

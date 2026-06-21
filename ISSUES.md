@@ -10,16 +10,19 @@
 - 如果问题来自实验分支或原型，记录 `Source`，方便回溯。
 - 关闭问题时保留条目，把 `Status` 改成 `done`，并补充修复提交或验证方式。
 
-## Open
+## Done
 
 ### TESS-001 — 选中框/缩放手柄拖动滞留
 
-- Status: open
+- Status: done
 - Phase: Phase 3
 - Source: `codex/phase2-3-archive`
 - Summary: 单击选中对象后直接拖动 block，四角/手柄标记会留在原地。
 - Expected: 拖动期间手柄要么隐藏，要么跟随对象一起做命令式 `transform`。优先选择跟随，除非性能或复杂度不划算。
-- Notes: 当前 Phase 1 主线没有手柄；合并 Phase 3 手柄能力前必须验证。
+- Fix: `codex/phase3-selection-handles-core` adds rect/ellipse corner resize handles as a standalone Phase 3 slice. Handles join the imperative drag transform when dragging the selected object, and old handles are suppressed while switching selection by drag.
+- Verification: `npm run typecheck`, `npm run test`, `npm run build`, strict `any` scan, unit test verified `resizeObject` undo granularity, and Playwright verified handles follow selected-object drag, hide during switched-object drag, and resize commits once.
+
+## Open
 
 ### TESS-002 — inline math 静态渲染丢失
 

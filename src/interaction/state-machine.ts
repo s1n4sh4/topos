@@ -7,6 +7,14 @@ import type { Id } from '../model/types';
 // changes selection) call back into React.
 
 export type TransformableElement = HTMLElement | SVGElement;
+export type ResizeHandle = 'nw' | 'ne' | 'sw' | 'se';
+
+export interface BoxGeometry {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 export type PointerMode =
   | { kind: 'idle' }
@@ -34,6 +42,19 @@ export type PointerMode =
       startWy: number;
       ids: Id[];
       els: TransformableElement[]; // collected once at pointerdown, mutated in place
+    }
+  // Resizing one rect/ellipse from a corner handle. The object DOM and handle
+  // overlay are updated imperatively during pointermove; pointerup commits one
+  // resizeObject command.
+  | {
+      kind: 'resize';
+      id: Id;
+      handle: ResizeHandle;
+      startWx: number;
+      startWy: number;
+      start: BoxGeometry;
+      el: HTMLElement;
+      handlesEl: HTMLElement | null;
     };
 
 export const IDLE: PointerMode = { kind: 'idle' };
