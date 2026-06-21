@@ -34,6 +34,8 @@ prototype has been split into smaller branches listed below.
 | `codex/phase2-line-arrow-core` | `03079d1` | verified | `TESS-005` | Master-based. Adds line/arrow hit targets, body drag, endpoint handles, and `setLineEndpoint`. |
 | `codex/phase2-text-formula-core` | `4d3e77a` | verified | `TESS-002`, `TESS-003` | Master-based. Adds TipTap text, KaTeX formula, inline math hydration, edit commands, and plain text paste at cursor. |
 | `codex/phase2-object-clipboard-core` | `8823fe3` | verified | `TESS-004` | Master-based v0 object clipboard. If merged after text/formula, rebase and adapt cloning/plain-text extraction for structured `TextContent` and formula objects. |
+| `codex/phase2-3-paste-formula-stability` | `dc249fe` | verified | `TESS-006` | Integration-based follow-up. Aligns Cmd/Ctrl+V paste targets to the canvas cursor and hardens static math hydration after drag-release re-renders. |
+| `codex/phase3-selection-handles-core` | `1d323f6` | verified | `TESS-001` | Master-based Phase 3 slice. Adds rect/ellipse resize handles and keeps/suppresses handles correctly during object drag. |
 
 ## Branch Details
 
@@ -112,15 +114,75 @@ Integration caveat:
   update object clipboard helpers for structured `TextContent` and `formula`
   objects before merging.
 
+### `codex/phase2-3-paste-formula-stability`
+
+Scope:
+
+- Track the latest canvas cursor with a native pointer listener so Cmd/Ctrl+V
+  paste placement does not fall back to stale center placement.
+- Place new pasted text/formula objects at the cursor world coordinate and
+  select the pasted object immediately.
+- Translate pasted object groups so their AABB top-left lands on the cursor.
+- Make static inline math hydration key off LaTeX/display mode and non-empty
+  rendered content, so drag-release re-renders cannot leave empty math spans.
+
+Verification already run:
+
+- `npm run typecheck`
+- `npm run test`
+- `npm run build`
+- `git diff --check`
+- Playwright smoke: pasted text landed at `(820,460)`, was selected
+  immediately, rendered inline math, and a dragged seed text box still had both
+  KaTeX math nodes with non-empty HTML after pointerup. A fresh page load had
+  no console/page errors.
+
+Integration caveat:
+
+- This branch is integration-based because it touches the seam between
+  text/formula paste and object clipboard. If Phase 2 slices merge separately,
+  rebase this after `codex/phase2-text-formula-core` and the adapted object
+  clipboard branch.
+
+### `codex/phase3-selection-handles-core`
+
+Scope:
+
+- Add paint-only rect/ellipse selection handles on a single selected object.
+- Dragging a selected object moves its handle overlay with the same imperative
+  transform, preserving the no-render-per-pointermove rule.
+- Direct-dragging an unselected object temporarily suppresses stale handles until
+  selection is committed at pointerup.
+- Commit rect/ellipse resize through `resizeObject` as one undoable command.
+
+Verification already run:
+
+- `npm run typecheck`
+- `npm run test`
+- `npm run build`
+- `git diff --check`
+- strict `any` scan over `src/model src/commands src/camera src/interaction`
+- Playwright smoke: rect selection showed four handles; dragging the selected
+  rect moved handles in lockstep; SE resize committed new geometry; switching
+  selection by drag hid stale handles during the drag; browser console error
+  count was zero.
+
+Keep out of this branch:
+
+- Text/formula width handles.
+- Line/arrow endpoint handles.
+- Rotation handles.
+
 ## Deferred Branches
 
 These are not currently safe master-based branches:
 
-- `codex/phase2-paste-normalization`: rich HTML/Markdown/LaTeX paste should be
-  extracted after `codex/phase2-text-formula-core` lands, because it needs the
-  TipTap and KaTeX schemas.
-- `codex/phase3-resize-rotate-handles`: must be split from the broad archive and
-  verified separately.
+- `codex/phase2-paste-normalization`: rich HTML/Markdown/LaTeX paste is partly
+  covered by `codex/phase2-3-paste-formula-stability`, but still needs a clean
+  master-based extraction after `codex/phase2-text-formula-core` lands.
+- `codex/phase3-resize-rotate-handles`: rect/ellipse resize handles are covered
+  by `codex/phase3-selection-handles-core`; text/formula width handles, line
+  endpoint handles, and rotation handles still need separate extraction.
 - `codex/phase3-snap-guides`: must be split from the broad archive and verified
   separately.
 - `codex/phase3-z-order-grouping`: must be split from the broad archive and
@@ -130,9 +192,10 @@ These are not currently safe master-based branches:
 - `codex/phase3-tidy-organize`: must be split from the broad archive and
   verified separately.
 
-`TESS-001` remains open for now. The old
-`codex/phase2-3-drag-handle-overlay` branch demonstrates a fix in the broad
-prototype, but it is not yet a standalone master-based Phase 3 slice.
+`TESS-001` is now represented by the standalone
+`codex/phase3-selection-handles-core` Phase 3 slice. Remaining handle work is
+tracked as deferred capability extraction, not as the original stale-handle
+regression.
 
 ## Recommended Merge Order
 
@@ -143,6 +206,12 @@ prototype, but it is not yet a standalone master-based Phase 3 slice.
 3. Rebase `codex/phase2-object-clipboard-core` onto the accepted Phase 2 content
    baseline, then merge after adapting clipboard helpers to `TextContent` and
    `formula`.
+4. Rebase `codex/phase2-3-paste-formula-stability` after the accepted text/formula
+   and object clipboard baseline, then merge the cursor-paste + math hydration
+   hardening.
+5. Merge `codex/phase3-selection-handles-core` when Phase 3 object-resize UI is
+   ready to land; it is independent of TipTap/KaTeX but should stay after Phase 1
+   acceptance and Phase 2 content decisions.
 
 If the immediate goal is only to improve current `master` without accepting
 TipTap/KaTeX yet, `codex/phase2-object-clipboard-core` can also merge before
@@ -178,7 +247,9 @@ Closed on extracted branches:
 - `TESS-003`: `codex/phase2-text-formula-core`
 - `TESS-004`: `codex/phase2-object-clipboard-core`
 - `TESS-005`: `codex/phase2-line-arrow-core`
+- `TESS-006`: `codex/phase2-3-paste-formula-stability`
+- `TESS-001`: `codex/phase3-selection-handles-core`
 
 Still open / not yet standalone:
 
-- `TESS-001`: selection/resize handles during Phase 3 drag interactions.
+- None currently tracked.
