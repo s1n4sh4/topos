@@ -5,6 +5,7 @@ import process from 'node:process';
 
 const root = process.cwd();
 const withWebGates = process.argv.includes('--with-web-gates');
+const skipEnvironment = process.argv.includes('--skip-environment');
 const packageJsonPath = 'package.json';
 const scaffoldDir = 'src-tauri';
 
@@ -333,7 +334,11 @@ function runWebGates() {
 }
 
 const packageJson = readJson(packageJsonPath);
-checkEnvironment();
+if (skipEnvironment) {
+  pass('environment checks skipped');
+} else {
+  checkEnvironment();
+}
 checkRequiredFiles(requiredFrontendFiles, 'frontend contract file');
 checkTokens(frontendTokenChecks);
 checkPackage(packageJson);
