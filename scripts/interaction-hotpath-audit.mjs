@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
 
-const file = 'src/interaction/useInteraction.ts';
+const file = argValue('--file') ?? 'src/interaction/useInteraction.ts';
 const source = readFileSync(file, 'utf8');
 
 const checks = [
@@ -75,4 +75,10 @@ function extractRegion(startMarker, endMarker) {
 
 function lineFor(index) {
   return source.slice(0, index).split('\n').length;
+}
+
+function argValue(name) {
+  const index = process.argv.indexOf(name);
+  if (index === -1) return null;
+  return process.argv[index + 1] ?? null;
 }
