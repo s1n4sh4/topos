@@ -54,3 +54,57 @@ that must stay green before promoting the Tauri desktop shell work.
 Conclusion: the current Tauri gate branch still supports reliable line/arrow
 body dragging, endpoint resizing, transform-only body-drag hot paths, and
 one-step undo for endpoint edits.
+
+## Text, Formula, And Object Clipboard
+
+- Tool: Playwright CLI.
+- Scenario: clear IndexedDB before each sub-scenario, reload seed scene, then
+  verify static inline math, standalone formula editing, and object clipboard
+  copy/paste/cut behavior.
+
+### Inline Math Static Render
+
+- Before selection: seed text had `1` `.katex` render at `left=120px`,
+  `top=70px`.
+- Selected state: seed text outline became `solid`, `.katex` count stayed `1`,
+  and `window.getSelection()` stayed empty.
+- During drag by `(25, 15)`: `.katex` count stayed `1`, and the text object used
+  `transform=translate(25px, 15px)`.
+- After pointerup: `.katex` count stayed `1`, text moved to `left=145px`,
+  `top=85px`, and transform cleared.
+
+### Standalone Formula Edit
+
+- Before edit: seed formula had `1` `.katex` render and there was still only
+  one text object in the scene.
+- Single-click then double-click on the formula opened exactly one textarea and
+  one `.obj.formula.editing` surface; text object count stayed `1`, so no
+  accidental text block was created.
+- After editing the LaTeX to `x^2 + 1` and committing by clicking empty space,
+  the editor unmounted, formula `.katex` count was `1`, text object count stayed
+  `1`, and static formula text rendered as `x2+1`.
+
+### Object Clipboard
+
+- Selected rect + text: selected object count was `2`, and
+  `window.getSelection()` stayed empty.
+- Copy event:
+  - prevented browser default: `true`
+  - Tessera object MIME payload length: `688`
+  - plain text fallback length: `150`
+  - browser selection text stayed empty.
+- Paste event:
+  - prevented browser default: `true`
+  - object count changed from `4` to `6`
+  - pasted selected count was `2`
+  - pasted selected text retained `1` `.katex` render
+  - browser selection text stayed empty.
+- Cut event:
+  - prevented browser default: `true`
+  - Tessera object MIME payload length: `703`
+  - object count changed from `6` to `4`
+  - browser selection text stayed empty.
+- Undo after cut restored object count to `6`.
+
+Conclusion: inline math, formula double-click editing, and object clipboard
+copy/paste/cut still pass on top of the current Tauri gate branch.

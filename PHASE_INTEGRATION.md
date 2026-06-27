@@ -45,7 +45,7 @@ older broad Phase 2/3 prototype branch.
 
 | Slice | Status | Verification |
 | --- | --- | --- |
-| `codex/phase2-interaction-regression-verification` | verified separately | `PHASE2_VERIFICATION.md`; Playwright verified seed arrow body drag, seed arrow endpoint resize + Undo, toolbar-created line body drag, and toolbar-created line endpoint resize + Undo on top of the current Phase 1 Tauri gate branch. |
+| `codex/phase2-interaction-regression-verification` | verified separately | `PHASE2_VERIFICATION.md`; Playwright verified seed arrow body drag, seed arrow endpoint resize + Undo, toolbar-created line body drag, toolbar-created line endpoint resize + Undo, inline math static render through select/drag, formula double-click edit without accidental text creation, and object clipboard copy/paste/cut on top of the current Phase 1 Tauri gate branch. |
 
 ## Next Candidate Slices
 

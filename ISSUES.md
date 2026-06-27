@@ -35,6 +35,10 @@
 - Expected: inline math 在未选中、选中、编辑后退出三种状态都稳定显示。
 - Fix: `codex/phase2-text-formula-core` stores text as deterministic TipTap JSON, normalizes `$...$` / `$$...$$` into math atoms for static render, and hydrates static math placeholders through KaTeX after React commits. Static text now only rewrites its DOM when text content changes, so move commits only update position and no longer reset inline formula DOM.
 - Verification: `npm run typecheck`, `npm run test`, `npm run build`, strict `any` scan, and Playwright verified seed inline math, edited inline math, and drag-release inline math all keep KaTeX output. Re-verified after merging into `codex/phase2-integration-clean`.
+- Current re-verification: `codex/phase2-interaction-regression-verification`
+  re-smoked the current Tauri gate branch with Playwright: seed inline math kept
+  one `.katex` render before selection, while selected, during transform-only
+  drag, and after pointerup.
 
 ### TESS-003 — 独立公式 block double-click 命中不可靠
 
@@ -45,6 +49,10 @@
 - Expected: 公式 block 的 click/double-click 命中应可靠，single-click 后 double-click 不应误判为空白。
 - Fix: `codex/phase2-text-formula-core` resolves double-click editing through the actual DOM object under `elementFromPoint(...).closest('[data-id]')`, then mounts the formula editor for formula objects.
 - Verification: Playwright verified toolbar-created formulas can be edited and committed through the LaTeX editor, then render as static KaTeX without console errors. Re-verified after merging into `codex/phase2-integration-clean`: seed formula single-click + double-click entered the editor without creating a new text block, and commit returned to static KaTeX.
+- Current re-verification: `codex/phase2-interaction-regression-verification`
+  re-smoked the current Tauri gate branch with Playwright: seed formula
+  single-click then double-click opened exactly one formula editor, kept text
+  object count unchanged, committed `x^2 + 1`, and returned to static KaTeX.
 
 ### TESS-004 — 图形选中时浏览器文本 selection/clipboard 介入
 
@@ -55,6 +63,11 @@
 - Expected: 对象选中态不应触发浏览器文本 selection；复制/粘贴选中对象应走对象级 clipboard，而不是浏览器默认文字复制。
 - Fix: `codex/phase2-integration-clean` adapts the `codex/phase2-object-clipboard-core` design to structured text/formula objects. Non-editing canvas objects use `user-select: none`; object copy/cut/paste writes and reads `application/x-tessera-objects+json`; pasted objects get new ids, preserve relative geometry, land at the last canvas cursor position, and are selected after paste. Plain text paste still creates a text object when no internal object payload is present.
 - Verification: `npm run typecheck`, `npm run test`, `npm run build`, and Playwright verified text+rect multi-select leaves `window.getSelection()` empty, copy writes the Tessera MIME payload plus plain text fallback, paste clones selected objects with preserved text/math and selects the clones, cut removes the selected clones, undo restores them, formula copy/paste preserves static KaTeX, and plain text paste still works.
+- Current re-verification: `codex/phase2-interaction-regression-verification`
+  re-smoked the current Tauri gate branch with Playwright: rect+text
+  multi-select left browser text selection empty, copy wrote the Tessera object
+  MIME payload, paste cloned both objects and preserved text math, cut removed
+  the clones, and Undo restored them.
 
 ## Open
 
