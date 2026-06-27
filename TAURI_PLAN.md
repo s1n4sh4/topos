@@ -33,6 +33,14 @@ the clean Phase 2 schema instead of merging that older branch directly.
   - `DocumentRepository` interface: `read`, `write`, `create`
   - `DocumentSession`: open/save/saveAs, dirty tracking, undo-history clearing
   - `MemoryDocumentRepository` for tests and future non-filesystem previews
+- React runtime wiring
+  - `App` owns a `DocumentSession` and subscribes through
+    `useDocumentSessionState`
+  - toolbar displays the active document name and dirty state
+  - the current web app uses `MemoryDocumentRepository` only; real disk writes
+    wait for the Tauri-backed repository below
+  - `ModelStore.ready` prevents seed/IndexedDB initial load from marking a new
+    document dirty before the user edits it
 
 ## Next Adapter
 
@@ -47,6 +55,7 @@ Add a Tauri-backed repository that implements the same interface:
 ## Desktop MVP Gates
 
 - New document starts as untitled and dirty only after a model mutation.
+- The toolbar's dirty indicator follows `DocumentSession`, not ad hoc UI state.
 - Save As writes a `.tessera` file and marks the session clean.
 - Open validates the file before replacing the scene.
 - Open clears undo/redo history from the previous document.

@@ -57,6 +57,8 @@ export class DocumentSession {
   private readonly listeners = new Set<() => void>();
   private readonly unsubscribeStore: () => void;
   private savedContents: string;
+  private destroyed = false;
+  private dirtyTrackingReady: boolean;
   private state: DocumentSessionState;
 
   constructor(
@@ -66,12 +68,16 @@ export class DocumentSession {
     initialRef: DocumentRef | null = null,
   ) {
     this.savedContents = stringifyTesseraDocument(store.getSnapshot());
+    this.dirtyTrackingReady = store.isReady;
     this.state = {
       ref: initialRef,
       displayName: initialRef?.name ?? UNTITLED_DOCUMENT_NAME,
       dirty: false,
     };
     this.unsubscribeStore = store.subscribe(() => this.refreshDirty());
+    if (!this.dirtyTrackingReady) {
+      void store.ready.then(() => this.markInitialSnapshotClean());
+    }
   }
 
   subscribe = (cb: () => void): (() => void) => {
@@ -108,18 +114,28 @@ export class DocumentSession {
   replaceWithSnapshot(ref: DocumentRef | null, snapshot: Snapshot): void {
     this.store.replaceSnapshot(snapshot);
     this.dispatcher.clearHistory();
+    this.dirtyTrackingReady = true;
     this.markSaved(ref, stringifyTesseraDocument(this.store.getSnapshot()));
   }
 
   destroy(): void {
+    this.destroyed = true;
     this.unsubscribeStore();
     this.listeners.clear();
   }
 
   private refreshDirty(): void {
+    if (!this.dirtyTrackingReady) return;
     const dirty = stringifyTesseraDocument(this.store.getSnapshot()) !== this.savedContents;
     if (dirty === this.state.dirty) return;
     this.setState({ ...this.state, dirty });
+  }
+
+  private markInitialSnapshotClean(): void {
+    if (this.destroyed) return;
+    this.savedContents = stringifyTesseraDocument(this.store.getSnapshot());
+    this.dirtyTrackingReady = true;
+    this.setState({ ...this.state, dirty: false });
   }
 
   private markSaved(ref: DocumentRef | null, contents: string): void {

@@ -18,14 +18,20 @@ export class ModelStore {
   readonly doc = new Y.Doc();
   readonly objects: Y.Map<Obj> = this.doc.getMap<Obj>('objects');
   readonly z: Y.Array<Id> = this.doc.getArray<Id>('z');
+  readonly ready: Promise<void>;
 
   private readonly listeners = new Set<() => void>();
   private snapshot: Snapshot = { objects: new Map(), z: [] };
   private persistence: IndexeddbPersistence | null = null;
+  private resolveReady: () => void = () => {};
+  private readyComplete = false;
   private seeded = false;
 
   constructor(options: { persist?: boolean; seed?: boolean; docName?: string } = {}) {
     const { persist = true, seed = true, docName = 'tessera-doc' } = options;
+    this.ready = new Promise((resolve) => {
+      this.resolveReady = resolve;
+    });
     this.objects.observeDeep(this.onChange);
     this.z.observe(this.onChange);
     this.rebuildSnapshot();
@@ -34,14 +40,22 @@ export class ModelStore {
     // reloaded doc is upgraded in place before we ever seed over it.
     if (persist) {
       this.persistence = new IndexeddbPersistence(docName, this.doc);
-      this.persistence.once('synced', () => {
-        this.migrate();
-        if (seed) this.maybeSeed();
-      });
+      this.persistence.once('synced', () => this.finishInitialLoad(seed));
     } else {
-      this.migrate();
-      if (seed) this.maybeSeed();
+      this.finishInitialLoad(seed);
     }
+  }
+
+  get isReady(): boolean {
+    return this.readyComplete;
+  }
+
+  private finishInitialLoad(seed: boolean): void {
+    if (this.readyComplete) return;
+    this.migrate();
+    if (seed) this.maybeSeed();
+    this.readyComplete = true;
+    this.resolveReady();
   }
 
   // One-time upgrade of legacy text objects whose content was a plain string
@@ -65,7 +79,7 @@ export class ModelStore {
         this.objects.set(id, { ...obj, content: textDocFromString(legacy) });
       }
       meta.set('textV', 1);
-    }, this.doc.clientID);
+    }, this);
   }
 
   private onChange = (): void => {

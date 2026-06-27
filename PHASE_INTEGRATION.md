@@ -8,6 +8,7 @@ older broad Phase 2/3 prototype branch.
 - Baseline: `master`
 - Current clean integration: `codex/phase2-integration-clean`
 - Current desktop storage adapter: `codex/tauri-storage-phase2-adapter`
+- Current document session UI wiring: `codex/document-session-ui-wiring`
 - Verified slices merged here:
   - `codex/phase2-line-arrow-core`
   - `codex/phase2-text-formula-core`
@@ -32,6 +33,8 @@ Merge only one verified capability at a time:
 - `codex/tauri-storage-phase2-adapter`, adapted from the older storage prep
   design onto the current structured text/formula schema, after file
   round-trip/open-save tests pass.
+- `codex/document-session-ui-wiring`, after session dirty-state tests and
+  browser toolbar smoke pass.
 
 ## Gates
 

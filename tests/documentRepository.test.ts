@@ -56,6 +56,45 @@ test('starts as an untitled clean document and tracks command dirtiness', () => 
   session.destroy();
 });
 
+test('treats a seeded store as the clean initial document', () => {
+  const store = new ModelStore({ persist: false, seed: true });
+  const dispatcher = new CommandDispatcher(store);
+  const repository = new MemoryDocumentRepository();
+  const session = new DocumentSession(store, dispatcher, repository);
+  assert.ok(store.getSnapshot().z.length > 0);
+  assert.equal(session.getState().dirty, false);
+
+  dispatcher.dispatch({ kind: 'addObject', obj: rect('after-seed') });
+  assert.equal(session.getState().dirty, true);
+
+  store.destroy();
+  session.destroy();
+});
+
+test('notifies subscribers when document session state changes', async () => {
+  const { store, dispatcher, session } = createRuntime();
+  let notifications = 0;
+  const unsubscribe = session.subscribe(() => {
+    notifications += 1;
+  });
+
+  dispatcher.dispatch({ kind: 'addObject', obj: rect('a') });
+  assert.equal(session.getState().dirty, true);
+  assert.equal(notifications, 1);
+
+  await session.saveAs('example.tessera');
+  assert.equal(session.getState().dirty, false);
+  assert.equal(notifications, 2);
+
+  unsubscribe();
+  dispatcher.dispatch({ kind: 'moveObjects', ids: ['a'], dx: 10, dy: 0 });
+  assert.equal(session.getState().dirty, true);
+  assert.equal(notifications, 2);
+
+  store.destroy();
+  session.destroy();
+});
+
 test('saveAs writes the current Phase 2 snapshot and marks the session clean', async () => {
   const { store, dispatcher, repository, session } = createRuntime();
   dispatcher.dispatch({ kind: 'addObjects', objs: [text('text', 'Saved $a^2$'), formula('formula')] });

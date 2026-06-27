@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { nanoid } from 'nanoid';
 import { ModelStore } from '../model/store';
 import { CommandDispatcher } from '../commands/dispatch';
+import { DocumentSession, MemoryDocumentRepository } from '../model/documentRepository';
 import { useSnapshot } from './useSnapshot';
+import { useDocumentSessionState } from './useDocumentSessionState';
 import { renderObjects } from '../render/render';
 import { LineEndpointHandles } from '../render/LineEndpointHandles';
 import { TextObjectEditor } from '../render/TextObjectEditor';
@@ -20,7 +22,20 @@ import type { Obj } from '../model/types';
 export function App() {
   const [store] = useState(() => new ModelStore());
   const [dispatcher] = useState(() => new CommandDispatcher(store));
+  const [documentSession] = useState(
+    () => new DocumentSession(store, dispatcher, new MemoryDocumentRepository()),
+  );
+  const [documentError, setDocumentError] = useState<string | null>(null);
   const snapshot = useSnapshot(store);
+  const documentState = useDocumentSessionState(documentSession);
+
+  useEffect(
+    () => () => {
+      documentSession.destroy();
+      store.destroy();
+    },
+    [documentSession, store],
+  );
 
   const {
     camera,
@@ -69,6 +84,19 @@ export function App() {
     beginEdit(id, true);
   };
 
+  const saveDocument = async (): Promise<void> => {
+    try {
+      if (documentState.ref) {
+        await documentSession.save();
+      } else {
+        await documentSession.saveAs(documentState.displayName);
+      }
+      setDocumentError(null);
+    } catch (err) {
+      setDocumentError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   const editingObj = editingId ? snapshot.objects.get(editingId) : undefined;
 
   return (
@@ -76,11 +104,14 @@ export function App() {
       <Toolbar
         dispatcher={dispatcher}
         camera={camera}
+        documentState={documentState}
+        documentError={documentError}
         selectionSize={selection.size}
         onResetZoom={resetZoom}
         onDelete={deleteSelection}
         onAddText={addText}
         onAddFormula={addFormula}
+        onSaveDocument={() => void saveDocument()}
       />
       <div
         ref={viewportRef}

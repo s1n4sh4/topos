@@ -2,15 +2,19 @@ import { useSyncExternalStore } from 'react';
 import { nanoid } from 'nanoid';
 import type { CommandDispatcher } from '../commands/dispatch';
 import type { Camera } from '../camera/types';
+import type { DocumentSessionState } from '../model/documentRepository';
 
 interface ToolbarProps {
   dispatcher: CommandDispatcher;
   camera: Camera;
+  documentState: DocumentSessionState;
+  documentError: string | null;
   selectionSize: number;
   onResetZoom: () => void;
   onDelete: () => void;
   onAddText: () => void;
   onAddFormula: () => void;
+  onSaveDocument: () => void;
 }
 
 // Add object + Undo/Redo + Delete + zoom controls. Undo/redo enabled-state is
@@ -19,11 +23,14 @@ interface ToolbarProps {
 export function Toolbar({
   dispatcher,
   camera,
+  documentState,
+  documentError,
   selectionSize,
   onResetZoom,
   onDelete,
   onAddText,
   onAddFormula,
+  onSaveDocument,
 }: ToolbarProps) {
   useSyncExternalStore(dispatcher.onStackChange, dispatcher.getStackKey, dispatcher.getStackKey);
   const canUndo = dispatcher.canUndo();
@@ -77,6 +84,20 @@ export function Toolbar({
 
   return (
     <div className="toolbar">
+      <span
+        className={`doc-title${documentState.dirty ? ' dirty' : ''}`}
+        title={documentError ?? documentState.displayName}
+      >
+        {documentState.displayName}
+      </span>
+      <button
+        onClick={onSaveDocument}
+        disabled={!documentState.dirty}
+        title="Save through the current document repository"
+      >
+        Save
+      </button>
+      <div className="sep" />
       <button onClick={onAddText} title="Add a text box and start typing">
         + Text
       </button>
