@@ -4,6 +4,8 @@ This file tracks the concrete path from the current web prototype to a Tauri
 desktop app. `PROJECT_PLAN.md` keeps the long-term roadmap; this file keeps the
 desktop-specific integration gates.
 
+The first-shell scaffold contract lives in `TAURI_SCAFFOLD_CONTRACT.md`.
+
 ## Current Ground Rules
 
 - Tauri must not own the scene model. The source of truth remains the plain
@@ -91,6 +93,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
     `https://v2.tauri.app/start/prerequisites/`
   - do not add Tauri packages or `src-tauri/` until the dependency boundary is
     explicitly approved
+- Follow `TAURI_SCAFFOLD_CONTRACT.md` for the exact dependency set, frontend
+  adapter shape, native command names, `src-tauri/` file list, and desktop smoke
+  gates.
 - Add `src-tauri/` and the Tauri frontend packages.
 - Implement Rust commands named `tessera_read_text_file` and
   `tessera_write_text_file`.
