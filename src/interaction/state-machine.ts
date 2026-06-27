@@ -55,6 +55,7 @@ export type PointerMode =
       startWy: number;
       start: LineGeometry;
       el: SVGSVGElement;
+      lineEls: SVGLineElement[];
       handleEl: HTMLElement | null;
     };
 
