@@ -68,6 +68,11 @@ the clean Phase 2 schema instead of merging that older branch directly.
   - Playwright fake-native smoke verified that the installed bridge enables
     Open, loads a `.tessera` file, clears undo on open, disables Open while
     dirty, and saves back to the current document path
+- App bootstrap boundary
+  - `src/ui/mountApp.tsx` exports `mountTesseraApp(...)`
+  - web `src/main.tsx` imports CSS/fonts and calls `mountTesseraApp()`
+  - future Tauri entry should install `__TESSERA_NATIVE_FILE_BRIDGE__` first,
+    then call `mountTesseraApp()` so the runtime repository starts in native mode
 
 ## Next Adapter
 
@@ -78,8 +83,8 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   `tessera_write_text_file`.
 - Create the real frontend bootstrap that passes Tauri `invoke`, Save dialog,
   and Open dialog adapters into `installTauriNativeFileBridge(...)`.
-- Mount React only after the bridge is installed, so `App` starts in native
-  repository mode.
+- Mount React by calling `mountTesseraApp()` only after the bridge is installed,
+  so `App` starts in native repository mode.
 
 ## Desktop MVP Gates
 

@@ -12,6 +12,7 @@ older broad Phase 2/3 prototype branch.
 - Current native repository bridge: `codex/native-document-repository-bridge`
 - Current runtime repository wiring: `codex/runtime-document-repository-wiring`
 - Current Tauri bridge contract: `codex/tauri-native-bridge-contract`
+- Current app bootstrap entrypoint: `codex/app-bootstrap-entrypoint`
 - Verified slices merged here:
   - `codex/phase2-line-arrow-core`
   - `codex/phase2-text-formula-core`
@@ -46,6 +47,8 @@ Merge only one verified capability at a time:
 - `codex/tauri-native-bridge-contract`, after tests prove stable Tauri command
   names, dialog adapter payloads, open-path normalization, and runtime bridge
   installation, plus a Playwright fake-native browser smoke for Open and Save.
+- `codex/app-bootstrap-entrypoint`, after root resolution tests and build prove
+  web entry still mounts through the shared `mountTesseraApp()` boundary.
 
 ## Gates
 
