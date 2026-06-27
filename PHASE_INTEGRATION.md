@@ -45,7 +45,7 @@ Merge only one verified capability at a time:
   works.
 - `codex/tauri-native-bridge-contract`, after tests prove stable Tauri command
   names, dialog adapter payloads, open-path normalization, and runtime bridge
-  installation.
+  installation, plus a Playwright fake-native browser smoke for Open and Save.
 
 ## Gates
 

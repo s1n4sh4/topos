@@ -65,6 +65,9 @@ the clean Phase 2 schema instead of merging that older branch directly.
     reach `DocumentRepository`
   - `installTauriNativeFileBridge(...)` installs the bridge on
     `globalThis.__TESSERA_NATIVE_FILE_BRIDGE__` before React mounts
+  - Playwright fake-native smoke verified that the installed bridge enables
+    Open, loads a `.tessera` file, clears undo on open, disables Open while
+    dirty, and saves back to the current document path
 
 ## Next Adapter
 
