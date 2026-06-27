@@ -226,6 +226,7 @@ function checkPackage(packageJson) {
     'foundation:gate',
     'tauri:scaffold:plan',
     'tauri:scaffold:template',
+    'tauri:scaffold:materialize',
     'tauri:readiness',
     'tauri:gate',
   ]) {

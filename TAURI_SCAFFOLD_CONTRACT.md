@@ -7,7 +7,9 @@ dry-run version of this contract, and `npm run tauri:scaffold:plan` validates
 that the plan, this file, `TAURI_PLAN.md`, and `package.json` stay aligned.
 `templates/tauri-scaffold/` contains the planned file templates, and
 `npm run tauri:scaffold:template` validates that those templates match
-`TAURI_SCAFFOLD_PLAN.json` before scaffold approval.
+`TAURI_SCAFFOLD_PLAN.json` before scaffold approval. `npm run
+tauri:scaffold:materialize` dry-runs the template-to-destination file copy so
+the approved scaffold can be created deterministically.
 
 ## Dependency Boundary
 
@@ -93,6 +95,7 @@ Before scaffold approval:
 - `npm run browser:smoke:manifest`
 - `npm run tauri:scaffold:plan`
 - `npm run tauri:scaffold:template`
+- `npm run tauri:scaffold:materialize`
 - `npm run tauri:readiness`
 - `npm run tauri:gate`
 

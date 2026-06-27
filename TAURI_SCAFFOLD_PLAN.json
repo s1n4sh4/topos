@@ -6,6 +6,7 @@
     "npm run browser:smoke:manifest",
     "npm run tauri:scaffold:plan",
     "npm run tauri:scaffold:template",
+    "npm run tauri:scaffold:materialize",
     "npm run tauri:readiness",
     "npm run tauri:gate"
   ],

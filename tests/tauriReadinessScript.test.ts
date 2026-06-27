@@ -53,6 +53,7 @@ function writePackageJson(root: string, options: FixtureOptions): void {
     'foundation:gate': 'node scripts/foundation-gate.mjs',
     'tauri:scaffold:plan': 'node scripts/tauri-scaffold-plan.mjs',
     'tauri:scaffold:template': 'node scripts/tauri-scaffold-template.mjs',
+    'tauri:scaffold:materialize': 'node scripts/tauri-scaffold-materialize.mjs',
     'tauri:readiness': 'node scripts/tauri-readiness.mjs',
     'tauri:gate': 'node scripts/tauri-readiness.mjs --with-web-gates',
   };

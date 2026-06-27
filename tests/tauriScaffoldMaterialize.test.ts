@@ -1,0 +1,144 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { test } from 'node:test';
+import * as assert from 'node:assert/strict';
+
+const materializeScript = resolve(process.cwd(), 'scripts/tauri-scaffold-materialize.mjs');
+
+interface MaterializedFile {
+  path: string;
+  templatePath: string;
+  destinationPath: string;
+  templateExists: boolean;
+  destinationExists: boolean;
+}
+
+function runMaterialize(args: string[], cwd = process.cwd()) {
+  return spawnSync(process.execPath, [materializeScript, ...args], {
+    cwd,
+    encoding: 'utf8',
+  });
+}
+
+function createFixture(name: string): string {
+  const root = join(tmpdir(), `tessera-tauri-materialize-${process.pid}-${name}`);
+  rmSync(root, { recursive: true, force: true });
+  mkdirSync(root, { recursive: true });
+  return root;
+}
+
+function writeText(root: string, path: string, text: string): void {
+  const fullPath = join(root, path);
+  mkdirSync(dirname(fullPath), { recursive: true });
+  writeFileSync(fullPath, text);
+}
+
+function writePlan(root: string): void {
+  writeText(
+    root,
+    'TAURI_SCAFFOLD_PLAN.json',
+    JSON.stringify(
+      {
+        schemaVersion: 1,
+        scaffoldFiles: [
+          {
+            path: 'src-tauri/Cargo.toml',
+            requiredTokens: ['tauri'],
+          },
+          {
+            path: 'src/main.tauri.tsx',
+            requiredTokens: ['bootstrapTesseraTauriApp'],
+          },
+        ],
+        packageChanges: {
+          dependencies: {
+            '@tauri-apps/api': '2',
+          },
+          devDependencies: {
+            '@tauri-apps/cli': '2',
+          },
+          scripts: {
+            'tauri:dev': 'tauri dev',
+          },
+        },
+      },
+      null,
+      2,
+    ),
+  );
+}
+
+function writeTemplates(root: string): void {
+  writeText(root, 'templates/tauri-scaffold/src-tauri/Cargo.toml', '[dependencies]\ntauri = "2"\n');
+  writeText(
+    root,
+    'templates/tauri-scaffold/src/main.tauri.tsx',
+    'bootstrapTesseraTauriApp({ deps: {} });\n',
+  );
+}
+
+test('Tauri scaffold materialize lists real planned destinations without writing', () => {
+  const result = runMaterialize(['--list']);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const rows = JSON.parse(result.stdout) as MaterializedFile[];
+
+  assert.deepEqual(
+    rows.map((row) => row.path),
+    [
+      'src-tauri/Cargo.toml',
+      'src-tauri/tauri.conf.json',
+      'src-tauri/src/lib.rs',
+      'src/main.tauri.tsx',
+    ],
+  );
+  assert.ok(rows.every((row) => row.templateExists));
+});
+
+test('Tauri scaffold materialize refuses to apply without the approval token', () => {
+  const root = createFixture('missing-token');
+  writePlan(root);
+  writeTemplates(root);
+
+  const result = runMaterialize(['--target', 'out', '--apply'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('--apply requires --approval-token APPLY_TAURI_SCAFFOLD'));
+});
+
+test('Tauri scaffold materialize applies templates to an approved target', () => {
+  const root = createFixture('apply');
+  writePlan(root);
+  writeTemplates(root);
+
+  const result = runMaterialize(
+    ['--target', 'out', '--apply', '--approval-token', 'APPLY_TAURI_SCAFFOLD'],
+    root,
+  );
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.equal(readFileSync(join(root, 'out/src-tauri/Cargo.toml'), 'utf8'), '[dependencies]\ntauri = "2"\n');
+  assert.equal(
+    readFileSync(join(root, 'out/src/main.tauri.tsx'), 'utf8'),
+    'bootstrapTesseraTauriApp({ deps: {} });\n',
+  );
+});
+
+test('Tauri scaffold materialize refuses to overwrite existing target files', () => {
+  const root = createFixture('overwrite');
+  writePlan(root);
+  writeTemplates(root);
+  writeText(root, 'out/src-tauri/Cargo.toml', 'existing\n');
+
+  const result = runMaterialize(
+    ['--target', 'out', '--apply', '--approval-token', 'APPLY_TAURI_SCAFFOLD'],
+    root,
+  );
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('destination already exists: out/src-tauri/Cargo.toml'));
+});

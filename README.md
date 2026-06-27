@@ -39,6 +39,7 @@ npm run browser:smoke:results -- --result smoke-results.json  # validates runner
 npm run foundation:gate          # runs the full Phase 1/2 + Tauri readiness gate
 npm run tauri:scaffold:plan     # dry-run check for the planned Tauri scaffold
 npm run tauri:scaffold:template # validates the scaffold templates
+npm run tauri:scaffold:materialize # dry-runs the scaffold file copy plan
 ```
 
 Open the dev URL. The canvas is seeded with a text box, a rectangle, a formula,
@@ -52,6 +53,11 @@ unless every required scenario is present, passed, and covers the manifest
 evidence tokens. `foundation:gate` runs the no-result `--list-required` contract
 check so this validator stays wired to the manifest before a real browser runner
 is added.
+
+`tauri:scaffold:materialize` is dry-run by default. It lists the scaffold files
+that would be copied from `templates/tauri-scaffold/` and the package changes
+from `TAURI_SCAFFOLD_PLAN.json`; actual writes require
+`--apply --approval-token APPLY_TAURI_SCAFFOLD`.
 
 ## What to click (manual verification)
 
