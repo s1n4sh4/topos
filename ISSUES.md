@@ -47,3 +47,12 @@
 - Summary: 选中图形时，text 也出现浏览器文本选区；复制粘贴只复制文字，不复制图形对象。
 - Expected: 对象选中态不应触发浏览器文本 selection；复制/粘贴选中对象应走对象级 clipboard，而不是浏览器默认文字复制。
 - Notes: 需要区分编辑态 text selection 和画布对象 selection；非编辑态 text object 可能需要 `user-select: none`。
+
+### TESS-005 — line / arrow 拖动和端点调整失效
+
+- Status: open
+- Phase: Phase 2
+- Source: user report on Phase 2/3 prototype; candidate fix branch `codex/phase2-line-arrow-core`
+- Summary: 线和箭头无法拖动，也无法通过端点改变长度。
+- Expected: line / arrow 可以像其他对象一样拖动；选中后应显示端点手柄，拖端点改变长度；拖动和端点调整都要作为独立 command 进入 Yjs undo。
+- Notes: 不要在 Tauri 存储分支里直接混入交互实现；合并 Phase 2 line/arrow slice 前必须用 Playwright 复验 body drag、endpoint drag、单步 undo。

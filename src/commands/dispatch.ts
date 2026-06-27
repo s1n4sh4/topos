@@ -76,6 +76,9 @@ export class CommandDispatcher {
   redo = (): void => {
     this.undoManager.redo();
   };
+  clearHistory = (): void => {
+    this.undoManager.clear();
+  };
   canUndo = (): boolean => this.undoManager.undoStack.length > 0;
   canRedo = (): boolean => this.undoManager.redoStack.length > 0;
 

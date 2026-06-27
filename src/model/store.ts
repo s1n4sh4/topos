@@ -2,6 +2,7 @@ import * as Y from 'yjs';
 import { IndexeddbPersistence } from 'y-indexeddb';
 import type { Id, Obj, Snapshot } from './types';
 import { createSeedObjects } from './seed';
+import { snapshotToDocumentFile, documentFileToSnapshot } from './documentFile';
 
 /**
  * ModelStore wraps a Yjs doc holding the scene graph:
@@ -74,6 +75,27 @@ export class ModelStore {
   };
 
   getSnapshot = (): Snapshot => this.snapshot;
+
+  // Replace the whole scene from a file/import snapshot. This is intentionally
+  // not a command-layer mutation: opening a document should not become an undo
+  // step. The CommandDispatcher tracks only store.doc.clientID as an origin.
+  replaceSnapshot(snapshot: Snapshot): void {
+    const normalized = documentFileToSnapshot(snapshotToDocumentFile(snapshot));
+    this.seeded = true;
+    this.doc.transact(() => {
+      const ids: Id[] = [];
+      this.objects.forEach((_obj, id) => ids.push(id));
+      for (const id of ids) this.objects.delete(id);
+      if (this.z.length > 0) this.z.delete(0, this.z.length);
+
+      for (const id of normalized.z) {
+        const obj = normalized.objects.get(id);
+        if (!obj) continue;
+        this.objects.set(id, obj);
+      }
+      this.z.push(normalized.z);
+    }, this);
+  }
 
   destroy(): void {
     this.objects.unobserveDeep(this.onChange);
