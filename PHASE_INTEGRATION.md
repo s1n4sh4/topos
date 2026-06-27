@@ -1,0 +1,39 @@
+# Tessera Clean Phase Integration
+
+This branch is a clean Phase 2 integration line based on `master`. It is not the
+older broad Phase 2/3 prototype branch.
+
+## Branches
+
+- Baseline: `master`
+- Current clean integration: `codex/phase2-integration-clean`
+- Verified slice merged here: `codex/phase2-line-arrow-core`
+- Desktop storage prep remains separate: `codex/tauri-storage-prep`
+- Archived broad prototype remains separate: `codex/phase2-3-archive`
+
+## Merged Slices
+
+| Slice | Status | Closes | Verification |
+| --- | --- | --- | --- |
+| `codex/phase2-line-arrow-core` | merged | `TESS-005` | `npm run typecheck`, `npm run test`, `npm run build`, Playwright body/endpoint drag for arrow and newly created line, one-step endpoint undo |
+
+## Next Candidate Slices
+
+Merge only one verified capability at a time:
+
+- `codex/phase2-text-formula-core` for text/formula core after re-verifying
+  inline math, formula double-click hit testing, and edit/undo behavior.
+- `codex/phase2-object-clipboard-core` after adapting it to the chosen text
+  content model and re-verifying object copy/cut/paste.
+- `codex/tauri-storage-prep` after deciding whether storage should land before
+  or after text/formula schema changes.
+
+## Gates
+
+- `master` should stay a stable Phase 1 baseline until a slice is intentionally
+  promoted.
+- Every model mutation must still go through `dispatch(cmd)`.
+- Pointer hot paths must not dispatch or trigger React renders per `pointermove`.
+- Every new command needs undo/redo coverage.
+- Browser-level verification is required for interaction bugs reported by the
+  user before marking the matching `ISSUES.md` item done.
