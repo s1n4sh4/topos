@@ -17,6 +17,9 @@ export interface LineGeometry {
 
 export type PointerMode =
   | { kind: 'idle' }
+  // Editing a text/formula object. While active, pointer interactions outside
+  // the editor first commit/exit the editor; the editor owns keyboard input.
+  | { kind: 'editing'; id: Id }
   // Panning the camera. We track the screen-space anchor + the camera at drag
   // start; moving applies cam = camStart + (sx - startSx, sy - startSy).
   | { kind: 'pan'; startSx: number; startSy: number; camStart: Camera }

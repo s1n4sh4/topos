@@ -53,6 +53,19 @@ body {
 
 .obj {
   cursor: move;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* While editing a text/formula object, the cursor signals text entry, not move. */
+.obj.editing,
+.obj.editing * {
+  cursor: text;
+  user-select: text;
+}
+.obj.editing .fmt-toolbar,
+.obj.editing .fmt-btn {
+  cursor: pointer;
 }
 
 .line-endpoint-handle {
@@ -121,4 +134,152 @@ body {
   min-width: 48px;
   text-align: center;
   color: #374151;
+}
+
+/* --- TipTap text editor (mounted only for the object being edited) --- */
+.tiptap-edit {
+  min-height: 1.4em;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #111;
+  white-space: pre-wrap;
+  outline: none;
+  user-select: text;
+}
+.tiptap-edit:empty::before {
+  content: 'Type...';
+  color: #9ca3af;
+  pointer-events: none;
+}
+
+/* Block/inline styling shared by editor and static text render. */
+.rich-text {
+  white-space: pre-wrap;
+}
+.tiptap-edit p,
+.rich-text p {
+  margin: 0;
+}
+.tiptap-edit h1,
+.rich-text h1 {
+  font-size: 1.6em;
+  font-weight: 700;
+  margin: 0.25em 0 0.15em;
+  line-height: 1.2;
+}
+.tiptap-edit h2,
+.rich-text h2 {
+  font-size: 1.3em;
+  font-weight: 700;
+  margin: 0.25em 0 0.15em;
+  line-height: 1.25;
+}
+.tiptap-edit ul,
+.tiptap-edit ol,
+.rich-text ul,
+.rich-text ol {
+  margin: 0.1em 0;
+  padding-left: 1.4em;
+}
+.tiptap-edit code,
+.rich-text code {
+  background: #f1f5f9;
+  padding: 0 3px;
+  border-radius: 3px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+
+/* --- Floating format toolbar (above the text editing box) --- */
+.fmt-toolbar {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 3px;
+  background: #1f2937;
+  border-radius: 6px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+  user-select: none;
+  white-space: nowrap;
+}
+.fmt-btn {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border: none;
+  background: transparent;
+  color: #e5e7eb;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 1;
+}
+.fmt-btn.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+.fmt-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.fmt-btn.active {
+  background: #6366f1;
+  color: #fff;
+}
+.fmt-sep {
+  width: 1px;
+  height: 16px;
+  background: rgba(255, 255, 255, 0.22);
+  margin: 0 3px;
+}
+
+/* --- Formula rendering / editor --- */
+.formula-editor-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b7280;
+  margin-bottom: 4px;
+}
+.katex-out {
+  font-size: 18px;
+}
+.formula .katex-out {
+  overflow-x: auto;
+}
+
+/* --- Inline math nodes inside text --- */
+.math {
+  cursor: pointer;
+}
+.math[data-display='false'] {
+  display: inline-block;
+  vertical-align: middle;
+  padding: 0 1px;
+}
+.math[data-display='true'] {
+  display: block;
+  text-align: center;
+  margin: 0.35em 0;
+}
+.tiptap-edit .math.ProseMirror-selectednode {
+  outline: 2px solid #6366f1;
+  border-radius: 3px;
+}
+.math-src-hidden {
+  display: none;
+}
+.math-live {
+  cursor: pointer;
+  display: inline-block;
+  vertical-align: middle;
+  padding: 0 1px;
+}
+.math-live-display {
+  display: block;
+  text-align: center;
+  margin: 0.35em 0;
 }

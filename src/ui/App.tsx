@@ -1,11 +1,17 @@
 import { useState } from 'react';
+import { nanoid } from 'nanoid';
 import { ModelStore } from '../model/store';
 import { CommandDispatcher } from '../commands/dispatch';
 import { useSnapshot } from './useSnapshot';
 import { renderObjects } from '../render/render';
 import { LineEndpointHandles } from '../render/LineEndpointHandles';
+import { TextObjectEditor } from '../render/TextObjectEditor';
+import { FormulaEditor } from '../render/FormulaEditor';
 import { Toolbar } from './Toolbar';
 import { useInteraction } from '../interaction/useInteraction';
+import { screenToWorld } from '../camera/transform';
+import { textDocFromString } from '../model/textContent';
+import type { Obj } from '../model/types';
 
 // Wires the model + command layer + interaction engine to the DOM. The viewport
 // owns the pointer/wheel/keyboard handlers; the .world div carries the camera
@@ -20,10 +26,15 @@ export function App() {
     camera,
     selection,
     spaceHeld,
+    editingId,
+    editingIsNew,
+    commitEditRef,
     viewportRef,
     worldRef,
     marqueeRef,
     handlers,
+    beginEdit,
+    handleExit,
     resetZoom,
     deleteSelection,
     startLineEndpoint,
@@ -33,6 +44,33 @@ export function App() {
   const soleObj = soleId ? snapshot.objects.get(soleId) : undefined;
   const lineEndpointObj = soleObj && (soleObj.type === 'line' || soleObj.type === 'arrow') ? soleObj : undefined;
 
+  const worldCenter = () => {
+    const { wx, wy } = screenToWorld(window.innerWidth / 2, window.innerHeight / 2, camera);
+    return { wx, wy };
+  };
+
+  const addText = () => {
+    const { wx, wy } = worldCenter();
+    const id = nanoid();
+    dispatcher.dispatch({
+      kind: 'addObject',
+      obj: { id, type: 'text', x: wx - 150, y: wy - 20, w: 300, content: textDocFromString('') },
+    });
+    beginEdit(id, true);
+  };
+
+  const addFormula = () => {
+    const { wx, wy } = worldCenter();
+    const id = nanoid();
+    dispatcher.dispatch({
+      kind: 'addObject',
+      obj: { id, type: 'formula', x: wx - 130, y: wy - 30, w: 260, latex: 'x^2' },
+    });
+    beginEdit(id, true);
+  };
+
+  const editingObj = editingId ? snapshot.objects.get(editingId) : undefined;
+
   return (
     <>
       <Toolbar
@@ -41,6 +79,8 @@ export function App() {
         selectionSize={selection.size}
         onResetZoom={resetZoom}
         onDelete={deleteSelection}
+        onAddText={addText}
+        onAddFormula={addFormula}
       />
       <div
         ref={viewportRef}
@@ -48,7 +88,7 @@ export function App() {
         {...handlers}
       >
         <div ref={worldRef} className="world">
-          {renderObjects(snapshot, selection)}
+          {renderObjects(snapshot, selection, editingId)}
           {lineEndpointObj && (
             <LineEndpointHandles
               obj={lineEndpointObj}
@@ -56,9 +96,56 @@ export function App() {
               onEndpointStart={startLineEndpoint}
             />
           )}
+          {editingObj && (
+            <EditingSurface
+              obj={editingObj}
+              isNew={editingIsNew}
+              dispatcher={dispatcher}
+              commitRef={commitEditRef}
+              onExit={handleExit}
+            />
+          )}
         </div>
         <div ref={marqueeRef} className="marquee" style={{ display: 'none' }} />
       </div>
     </>
   );
+}
+
+function EditingSurface({
+  obj,
+  isNew,
+  dispatcher,
+  commitRef,
+  onExit,
+}: {
+  obj: Obj;
+  isNew: boolean;
+  dispatcher: CommandDispatcher;
+  commitRef: React.MutableRefObject<(() => void) | null>;
+  onExit: () => void;
+}) {
+  if (obj.type === 'text') {
+    return (
+      <TextObjectEditor
+        obj={obj}
+        isNew={isNew}
+        dispatcher={dispatcher}
+        commitRef={commitRef}
+        onExit={onExit}
+      />
+    );
+  }
+  if (obj.type === 'formula') {
+    return (
+      <FormulaEditor
+        obj={obj}
+        isNew={isNew}
+        dispatcher={dispatcher}
+        commitRef={commitRef}
+        onExit={onExit}
+      />
+    );
+  }
+  return null;
 }

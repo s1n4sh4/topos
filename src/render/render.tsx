@@ -1,5 +1,9 @@
-import type { CSSProperties, ReactElement } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactElement } from 'react';
 import type { BBox, Id, Obj, Snapshot } from '../model/types';
+import { textContentFromDoc } from '../model/textContent';
+import { textContentToHtml, hydrateMath } from './textHtml';
+import { KaTeXView } from './KaTeXView';
+import { getMeasuredSize, setMeasuredSize } from './measure';
 
 // Pure render: a function of (snapshot, selection) -> DOM/SVG. No camera read
 // (objects live in world coords inside the .world div, which carries the camera
@@ -9,12 +13,17 @@ const SELECTED_OUTLINE = '2px solid #6366f1';
 const TEXT_LINE_HEIGHT = 20; // px per line (fontSize 14 * 1.4 ≈ 19.6)
 const TEXT_PADDING = 16; // 8px top + 8px bottom
 
-export function renderObjects(snapshot: Snapshot, selection: ReadonlySet<Id>): ReactElement {
+export function renderObjects(
+  snapshot: Snapshot,
+  selection: ReadonlySet<Id>,
+  editingId: Id | null = null,
+): ReactElement {
   return (
     <>
       {snapshot.z.map((id) => {
         const obj = snapshot.objects.get(id);
         if (!obj) return null;
+        if (id === editingId) return null;
         return renderObject(obj, selection.has(id));
       })}
     </>
@@ -49,23 +58,9 @@ function renderObject(obj: Obj, selected: boolean): ReactElement {
         />
       );
     case 'text':
-      return (
-        <div
-          key={obj.id}
-          data-id={obj.id}
-          className="obj text"
-          style={boxStyle(obj.x, obj.y, obj.w, undefined, selected, {
-            padding: 8,
-            whiteSpace: 'pre-wrap',
-            fontFamily: 'system-ui, sans-serif',
-            fontSize: 14,
-            lineHeight: 1.4,
-            color: '#111',
-          })}
-        >
-          {obj.content}
-        </div>
-      );
+      return <TextView key={obj.id} obj={obj} selected={selected} />;
+    case 'formula':
+      return <FormulaView key={obj.id} obj={obj} selected={selected} />;
     case 'line':
     case 'arrow': {
       const minX = Math.min(obj.x1, obj.x2);
@@ -136,6 +131,72 @@ function renderObject(obj: Obj, selected: boolean): ReactElement {
   }
 }
 
+function TextView({ obj, selected }: { obj: Extract<Obj, { type: 'text' }>; selected: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const renderedHtmlRef = useRef<string | null>(null);
+  const html = useMemo(() => textContentToHtml(obj.content), [obj.content]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (renderedHtmlRef.current !== html) {
+      el.innerHTML = html;
+      renderedHtmlRef.current = html;
+    }
+    hydrateMath(el);
+  }, [html]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = (): void => setMeasuredSize(obj.id, { w: el.offsetWidth, h: el.offsetHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [obj.id]);
+  return (
+    <div
+      ref={ref}
+      data-id={obj.id}
+      className="obj text rich-text"
+      style={boxStyle(obj.x, obj.y, obj.w, undefined, selected, {
+        padding: 8,
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: 14,
+        lineHeight: 1.4,
+        color: '#111',
+      })}
+    />
+  );
+}
+
+function FormulaView({ obj, selected }: { obj: Extract<Obj, { type: 'formula' }>; selected: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = (): void => setMeasuredSize(obj.id, { w: el.offsetWidth, h: el.offsetHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [obj.id]);
+  return (
+    <div
+      ref={ref}
+      data-id={obj.id}
+      className="obj formula"
+      style={boxStyle(obj.x, obj.y, obj.w, undefined, selected, {
+        padding: 8,
+        background: '#fff',
+        border: '1px solid #e5e7eb',
+        borderRadius: 6,
+      })}
+    >
+      <KaTeXView latex={obj.latex} displayMode />
+    </div>
+  );
+}
+
 function boxStyle(
   x: number,
   y: number,
@@ -166,8 +227,15 @@ export function objBBox(obj: Obj): BBox {
     case 'ellipse':
       return { x: obj.x, y: obj.y, w: obj.w, h: obj.h };
     case 'text': {
-      const lines = Math.max(1, obj.content.split('\n').length);
+      const m = getMeasuredSize(obj.id);
+      if (m) return { x: obj.x, y: obj.y, w: m.w, h: m.h };
+      const text = textContentFromDoc(obj.content);
+      const lines = Math.max(1, text.split('\n').length);
       return { x: obj.x, y: obj.y, w: obj.w, h: lines * TEXT_LINE_HEIGHT + TEXT_PADDING };
+    }
+    case 'formula': {
+      const m = getMeasuredSize(obj.id);
+      return { x: obj.x, y: obj.y, w: m?.w ?? obj.w, h: m?.h ?? 56 };
     }
     case 'line':
     case 'arrow': {

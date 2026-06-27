@@ -63,6 +63,18 @@ export class CommandDispatcher {
         );
         return;
       }
+      case 'setObjectContent': {
+        const obj = objects.get(cmd.id);
+        if (!obj || obj.type !== 'text') return;
+        objects.set(cmd.id, { ...obj, content: cmd.content });
+        return;
+      }
+      case 'setFormulaLatex': {
+        const obj = objects.get(cmd.id);
+        if (!obj || obj.type !== 'formula') return;
+        objects.set(cmd.id, { ...obj, latex: cmd.latex });
+        return;
+      }
       case 'updateObject': {
         const obj = objects.get(cmd.id);
         if (!obj) return;
@@ -122,6 +134,8 @@ function translateObj(obj: Obj, dx: number, dy: number): Obj {
       return { ...obj, x1: obj.x1 + dx, y1: obj.y1 + dy, x2: obj.x2 + dx, y2: obj.y2 + dy };
     case 'arrow':
       return { ...obj, x1: obj.x1 + dx, y1: obj.y1 + dy, x2: obj.x2 + dx, y2: obj.y2 + dy };
+    case 'formula':
+      return { ...obj, x: obj.x + dx, y: obj.y + dy };
   }
 }
 
@@ -139,6 +153,8 @@ function applyPatch(obj: Obj, patch: Partial<Omit<Obj, 'id' | 'type'>>): Obj {
     case 'line':
       return { ...obj, ...patch };
     case 'arrow':
+      return { ...obj, ...patch };
+    case 'formula':
       return { ...obj, ...patch };
   }
 }

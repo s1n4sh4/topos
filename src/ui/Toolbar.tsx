@@ -9,6 +9,8 @@ interface ToolbarProps {
   selectionSize: number;
   onResetZoom: () => void;
   onDelete: () => void;
+  onAddText: () => void;
+  onAddFormula: () => void;
 }
 
 // Add object + Undo/Redo + Delete + zoom controls. Undo/redo enabled-state is
@@ -20,6 +22,8 @@ export function Toolbar({
   selectionSize,
   onResetZoom,
   onDelete,
+  onAddText,
+  onAddFormula,
 }: ToolbarProps) {
   useSyncExternalStore(dispatcher.onStackChange, dispatcher.getStackKey, dispatcher.getStackKey);
   const canUndo = dispatcher.canUndo();
@@ -73,6 +77,12 @@ export function Toolbar({
 
   return (
     <div className="toolbar">
+      <button onClick={onAddText} title="Add a text box and start typing">
+        + Text
+      </button>
+      <button onClick={onAddFormula} title="Add a standalone formula">
+        + Formula
+      </button>
       <button onClick={addRect} title="Add a rectangle (creates one undo step)">
         + Rect
       </button>

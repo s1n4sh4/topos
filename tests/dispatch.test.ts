@@ -3,6 +3,7 @@ import { deepEqual, equal, ok } from 'node:assert/strict';
 import { CommandDispatcher } from '../src/commands/dispatch';
 import { ModelStore } from '../src/model/store';
 import type { Obj } from '../src/model/types';
+import { textContentFromDoc, textDocFromString } from '../src/model/textContent';
 
 function createTestStore(): { store: ModelStore; dispatcher: CommandDispatcher } {
   const store = new ModelStore({ persist: false, seed: false });
@@ -11,6 +12,14 @@ function createTestStore(): { store: ModelStore; dispatcher: CommandDispatcher }
 
 function rect(id: string): Obj {
   return { id, type: 'rect', x: 0, y: 0, w: 100, h: 80, stroke: '#111', fill: '#fff' };
+}
+
+function text(id: string, content: string): Obj {
+  return { id, type: 'text', x: 0, y: 0, w: 160, content: textDocFromString(content) };
+}
+
+function formula(id: string, latex: string): Obj {
+  return { id, type: 'formula', x: 0, y: 0, w: 160, latex };
 }
 
 test('back-to-back commands undo one command at a time', () => {
@@ -89,5 +98,34 @@ test('setLineEndpoint is undone separately from object creation', () => {
   dispatcher.undo();
   equal(store.getSnapshot().objects.has('line'), false);
   deepEqual(store.getSnapshot().z, []);
+  store.destroy();
+});
+
+test('text and formula content commands undo independently', () => {
+  const { store, dispatcher } = createTestStore();
+  dispatcher.dispatch({ kind: 'addObject', obj: text('text', 'old') });
+  dispatcher.dispatch({ kind: 'addObject', obj: formula('formula', 'x') });
+  dispatcher.dispatch({ kind: 'setObjectContent', id: 'text', content: textDocFromString('new') });
+  dispatcher.dispatch({ kind: 'setFormulaLatex', id: 'formula', latex: 'y^2' });
+
+  const editedText = store.getSnapshot().objects.get('text');
+  const editedFormula = store.getSnapshot().objects.get('formula');
+  ok(editedText && editedText.type === 'text');
+  ok(editedFormula && editedFormula.type === 'formula');
+  equal(textContentFromDoc(editedText.content), 'new');
+  equal(editedFormula.latex, 'y^2');
+
+  dispatcher.undo();
+  const formulaRestored = store.getSnapshot().objects.get('formula');
+  const textStillEdited = store.getSnapshot().objects.get('text');
+  ok(formulaRestored && formulaRestored.type === 'formula');
+  ok(textStillEdited && textStillEdited.type === 'text');
+  equal(formulaRestored.latex, 'x');
+  equal(textContentFromDoc(textStillEdited.content), 'new');
+
+  dispatcher.undo();
+  const textRestored = store.getSnapshot().objects.get('text');
+  ok(textRestored && textRestored.type === 'text');
+  equal(textContentFromDoc(textRestored.content), 'old');
   store.destroy();
 });

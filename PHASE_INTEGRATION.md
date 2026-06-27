@@ -7,7 +7,9 @@ older broad Phase 2/3 prototype branch.
 
 - Baseline: `master`
 - Current clean integration: `codex/phase2-integration-clean`
-- Verified slice merged here: `codex/phase2-line-arrow-core`
+- Verified slices merged here:
+  - `codex/phase2-line-arrow-core`
+  - `codex/phase2-text-formula-core`
 - Desktop storage prep remains separate: `codex/tauri-storage-prep`
 - Archived broad prototype remains separate: `codex/phase2-3-archive`
 
@@ -16,13 +18,12 @@ older broad Phase 2/3 prototype branch.
 | Slice | Status | Closes | Verification |
 | --- | --- | --- | --- |
 | `codex/phase2-line-arrow-core` | merged | `TESS-005` | `npm run typecheck`, `npm run test`, `npm run build`, Playwright body/endpoint drag for arrow and newly created line, one-step endpoint undo. Re-smoked after merge on `codex/phase2-integration-clean`. |
+| `codex/phase2-text-formula-core` | merged | `TESS-002`, `TESS-003` | `npm run typecheck`, `npm run test`, `npm run build`, Playwright static inline math before/after drag, edited inline math after exit, formula single-click + double-click edit without new text block, formula commit back to static KaTeX. Re-smoked line/arrow after merge. |
 
 ## Next Candidate Slices
 
 Merge only one verified capability at a time:
 
-- `codex/phase2-text-formula-core` for text/formula core after re-verifying
-  inline math, formula double-click hit testing, and edit/undo behavior.
 - `codex/phase2-object-clipboard-core` after adapting it to the chosen text
   content model and re-verifying object copy/cut/paste.
 - `codex/tauri-storage-prep` after deciding whether storage should land before
