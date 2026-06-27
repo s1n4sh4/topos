@@ -7,3 +7,42 @@ declare module 'node:assert/strict' {
   export function equal(actual: unknown, expected: unknown, message?: string): void;
   export function ok(value: unknown, message?: string): asserts value;
 }
+
+declare module 'node:child_process' {
+  export interface SpawnSyncReturns<T> {
+    status: number | null;
+    stdout: T;
+    stderr: T;
+    error?: Error;
+  }
+
+  export function spawnSync(
+    command: string,
+    args?: readonly string[],
+    options?: {
+      cwd?: string;
+      encoding?: 'utf8';
+    },
+  ): SpawnSyncReturns<string>;
+}
+
+declare module 'node:fs' {
+  export function mkdirSync(path: string, options?: { recursive?: boolean }): string | undefined;
+  export function rmSync(path: string, options?: { recursive?: boolean; force?: boolean }): void;
+  export function writeFileSync(path: string, data: string): void;
+}
+
+declare module 'node:os' {
+  export function tmpdir(): string;
+}
+
+declare module 'node:path' {
+  export function join(...paths: string[]): string;
+  export function resolve(...paths: string[]): string;
+}
+
+declare const process: {
+  cwd(): string;
+  execPath: string;
+  pid: number;
+};
