@@ -16,6 +16,8 @@ older broad Phase 2/3 prototype branch.
 - Current Tauri bootstrap contract: `codex/tauri-bootstrap-contract`
 - Current Phase 1 Tauri-gate verification:
   `codex/phase1-tauri-gate-verification`
+- Current Phase 1 strict-boundary gate:
+  `codex/phase1-strict-boundary-gate`
 - Current Phase 2 interaction regression verification:
   `codex/phase2-interaction-regression-verification`
 - Verified slices merged here:
@@ -40,6 +42,7 @@ older broad Phase 2/3 prototype branch.
 | Slice | Status | Verification |
 | --- | --- | --- |
 | `codex/phase1-tauri-gate-verification` | verified separately | `PHASE1_VERIFICATION.md`; Playwright verified marquee multi-select, multi-object drag, cursor-anchored zoom, transform-only hot paths, and browser-level create/move/delete undo granularity. `npm run test` passed 38/38. |
+| `codex/phase1-strict-boundary-gate` | verified separately | Adds `npm run strict:boundaries` and wires it into `npm run test` to enforce no explicit `any` and no TypeScript suppression directives in `src/model`, `src/commands`, `src/camera`, and `src/interaction`. The audit ignores comments/strings, and fixture tests cover typed source pass, explicit `any` failure, comment/string `any` pass, and `@ts-ignore` failure. Verified with `npm run strict:boundaries`, `npm run typecheck`, `npm run test`, and `npm run build`. |
 
 ## Phase 2 Verification Slices
 
@@ -69,6 +72,9 @@ Merge only one verified capability at a time:
 - `codex/tauri-bootstrap-contract`, after tests prove the native bridge is
   installed before mount and runtime repository selection is native during
   bootstrap.
+- `codex/phase1-strict-boundary-gate`, after reviewing the audit scope and test
+  fixtures. This is a Phase 1 acceptance gate and can be promoted independently
+  of Phase 2 UI features or Tauri scaffold work.
 
 ## Gates
 
