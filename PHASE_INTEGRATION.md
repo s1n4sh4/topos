@@ -10,6 +10,8 @@ older broad Phase 2/3 prototype branch.
 - Verified slices merged here:
   - `codex/phase2-line-arrow-core`
   - `codex/phase2-text-formula-core`
+  - `codex/phase2-object-clipboard-core` design, adapted in-place for structured
+    text/formula objects
 - Desktop storage prep remains separate: `codex/tauri-storage-prep`
 - Archived broad prototype remains separate: `codex/phase2-3-archive`
 
@@ -19,13 +21,12 @@ older broad Phase 2/3 prototype branch.
 | --- | --- | --- | --- |
 | `codex/phase2-line-arrow-core` | merged | `TESS-005` | `npm run typecheck`, `npm run test`, `npm run build`, Playwright body/endpoint drag for arrow and newly created line, one-step endpoint undo. Re-smoked after merge on `codex/phase2-integration-clean`. |
 | `codex/phase2-text-formula-core` | merged | `TESS-002`, `TESS-003` | `npm run typecheck`, `npm run test`, `npm run build`, Playwright static inline math before/after drag, edited inline math after exit, formula single-click + double-click edit without new text block, formula commit back to static KaTeX. Re-smoked line/arrow after merge. |
+| `codex/phase2-object-clipboard-core` | adapted | `TESS-004` | `npm run typecheck`, `npm run test`, `npm run build`, Playwright text+rect object copy/paste/cut/undo with no browser text selection, formula object copy/paste, and plain text paste fallback. |
 
 ## Next Candidate Slices
 
 Merge only one verified capability at a time:
 
-- `codex/phase2-object-clipboard-core` after adapting it to the chosen text
-  content model and re-verifying object copy/cut/paste.
 - `codex/tauri-storage-prep` after deciding whether storage should land before
   or after text/formula schema changes.
 

@@ -35,6 +35,13 @@ export class CommandDispatcher {
         z.push([cmd.obj.id]);
         return;
       }
+      case 'addObjects': {
+        const toAdd = cmd.objs.filter((obj) => !objects.has(obj.id));
+        if (toAdd.length === 0) return;
+        for (const obj of toAdd) objects.set(obj.id, obj);
+        z.push(toAdd.map((obj) => obj.id));
+        return;
+      }
       case 'removeObjects': {
         for (const id of cmd.ids) {
           if (!objects.has(id)) continue;

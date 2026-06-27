@@ -55,6 +55,8 @@ and an arrow so you can try the interactions immediately.
 - **Paste text**: move the cursor over the canvas and press **Cmd/Ctrl+V**.
   The pasted text object appears at that cursor position, with `$...$` inline
   math rendered after commit.
+- **Copy/paste objects**: select one or more objects, then **Cmd/Ctrl+C** and
+  **Cmd/Ctrl+V**. Tessera copies the objects, not browser text selection.
 - **Edit text/formula**: double-click a text or formula object, or select one and
   press **Enter/F2**.
 - **Edit formula**: toolbar **+ Formula** creates a KaTeX formula and opens its
@@ -63,8 +65,8 @@ and an arrow so you can try the interactions immediately.
 - **Add shape**: toolbar **+ Rect**, **+ Line**, or **+ Arrow** drops a new
   shape/connector.
 - **Undo / Redo**: **⌘/Ctrl+Z** and **⌘/Ctrl+Shift+Z** (or toolbar buttons). Each
-  create / move / line-endpoint edit / text edit / formula edit / delete is one
-  undo step.
+  create / move / line-endpoint edit / text edit / formula edit / object paste /
+  delete is one undo step.
 
 ## Architecture
 

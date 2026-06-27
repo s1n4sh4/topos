@@ -2,11 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { nanoid } from 'nanoid';
 import type { CommandDispatcher } from '../commands/dispatch';
-import type { Id, Snapshot } from '../model/types';
+import type { BBox, Id, Obj, Snapshot, TextContent, TextNode } from '../model/types';
 import type { Camera } from '../camera/types';
 import { IDENTITY_CAMERA } from '../camera/types';
 import { clampZoom, screenToWorld, worldTransformCss, zoomAtCursor } from '../camera/transform';
-import { textDocFromString } from '../model/textContent';
+import { isTextContent, textContentFromDoc, textDocFromString } from '../model/textContent';
 import { selectByMarquee, selectOne, toggleSelection } from './selection';
 import {
   IDLE,
@@ -20,6 +20,7 @@ const DRAG_THRESHOLD = 3; // world px — a click smaller than this is not a dra
 const MARQUEE_CLICK_THRESHOLD = 3; // screen px — empty click, not box-select
 const WHEEL_COMMIT_DELAY = 100; // ms — collapse a wheel burst into one React commit
 const PASTE_TEXT_WIDTH = 300;
+const OBJECT_CLIPBOARD_MIME = 'application/x-tessera-objects+json';
 
 interface UseInteractionArgs {
   dispatcher: CommandDispatcher;
@@ -515,13 +516,45 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     };
   }, [beginEdit, commitSelection, dispatcher]);
 
-  // --- Paste: drop plain clipboard text as a new text object at the cursor ---
+  // --- Clipboard: object copy/cut/paste, plus plain-text canvas paste --------
   //
-  // Editors keep their native clipboard behavior. The canvas-level paste is only
-  // for non-editing mode, and the model mutation still goes through dispatch().
+  // Editors keep their native clipboard behavior. The canvas path owns selected
+  // model objects first, then falls back to plain text paste.
   useEffect(() => {
+    const writeSelectedObjects = (e: ClipboardEvent): Obj[] | null => {
+      if (modeRef.current.kind === 'editing' || isEditableTarget(e.target)) return null;
+      if (selectionRef.current.size === 0 || !e.clipboardData) return null;
+      const objects = selectedObjectsForClipboard(snapshotRef.current, selectionRef.current);
+      if (objects.length === 0) return null;
+      e.preventDefault();
+      e.clipboardData.setData(OBJECT_CLIPBOARD_MIME, serializeObjectClipboard(objects));
+      e.clipboardData.setData('text/plain', objectClipboardPlainText(objects));
+      return objects;
+    };
+
+    const onCopy = (e: ClipboardEvent): void => {
+      writeSelectedObjects(e);
+    };
+
+    const onCut = (e: ClipboardEvent): void => {
+      const objects = writeSelectedObjects(e);
+      if (!objects) return;
+      dispatcher.dispatch({ kind: 'removeObjects', ids: objects.map((obj) => obj.id) });
+      commitSelection(new Set());
+    };
+
     const onPaste = (e: ClipboardEvent): void => {
       if (modeRef.current.kind === 'editing' || isEditableTarget(e.target)) return;
+      const copiedObjects = parseObjectClipboard(e.clipboardData?.getData(OBJECT_CLIPBOARD_MIME) ?? '');
+      if (copiedObjects && copiedObjects.length > 0) {
+        e.preventDefault();
+        const pasted = cloneObjectsForPasteAt(copiedObjects, pasteWorldAnchor());
+        if (pasted.length === 0) return;
+        dispatcher.dispatch({ kind: 'addObjects', objs: pasted });
+        commitSelection(new Set(pasted.map((obj) => obj.id)));
+        return;
+      }
+
       const text = e.clipboardData?.getData('text/plain') ?? '';
       if (text.trim() === '') return;
       e.preventDefault();
@@ -541,8 +574,14 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       commitSelection(selectOne(id));
     };
 
+    window.addEventListener('copy', onCopy);
+    window.addEventListener('cut', onCut);
     window.addEventListener('paste', onPaste);
-    return () => window.removeEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('copy', onCopy);
+      window.removeEventListener('cut', onCut);
+      window.removeEventListener('paste', onPaste);
+    };
   }, [commitSelection, dispatcher, pasteWorldAnchor]);
 
   // --- Toolbar actions -----------------------------------------------------
@@ -672,6 +711,194 @@ function sameSelection(a: ReadonlySet<Id>, b: ReadonlySet<Id>): boolean {
 // this helper keeps things robust without pulling in a CSS-escape dependency.
 function cssEscape(id: string): string {
   return id.replace(/"/g, '\\"');
+}
+
+interface ObjectClipboardPayload {
+  version: 1;
+  objects: Obj[];
+}
+
+function selectedObjectsForClipboard(snapshot: Snapshot, selection: ReadonlySet<Id>): Obj[] {
+  const out: Obj[] = [];
+  for (const id of snapshot.z) {
+    if (!selection.has(id)) continue;
+    const obj = snapshot.objects.get(id);
+    if (obj) out.push(cloneObj(obj));
+  }
+  return out;
+}
+
+function serializeObjectClipboard(objects: Obj[]): string {
+  const payload: ObjectClipboardPayload = { version: 1, objects };
+  return JSON.stringify(payload);
+}
+
+function objectClipboardPlainText(objects: Obj[]): string {
+  const text = objects.map((obj) => objectPlainText(obj)).filter((s) => s.length > 0);
+  if (text.length > 0) return text.join('\n');
+  return `${objects.length} Tessera object${objects.length === 1 ? '' : 's'}`;
+}
+
+function objectPlainText(obj: Obj): string {
+  switch (obj.type) {
+    case 'text':
+      return textContentFromDoc(obj.content);
+    case 'formula':
+      return `$$${obj.latex}$$`;
+    case 'rect':
+      return '[Tessera rect]';
+    case 'ellipse':
+      return '[Tessera ellipse]';
+    case 'line':
+      return '[Tessera line]';
+    case 'arrow':
+      return '[Tessera arrow]';
+  }
+}
+
+function parseObjectClipboard(data: string): Obj[] | null {
+  if (!data.trim()) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(data) as unknown;
+  } catch {
+    return null;
+  }
+  if (!isRecord(parsed) || parsed.version !== 1 || !Array.isArray(parsed.objects)) return null;
+  const objects: Obj[] = [];
+  for (const value of parsed.objects) {
+    const obj = readClipboardObj(value);
+    if (!obj) return null;
+    objects.push(obj);
+  }
+  return objects;
+}
+
+function cloneObjectsForPasteAt(objects: Obj[], anchor: { wx: number; wy: number }): Obj[] {
+  const box = objectsBBox(objects);
+  if (!box) return [];
+  const dx = anchor.wx - box.x;
+  const dy = anchor.wy - box.y;
+  return objects.map((obj) => translateClonedObj(obj, nanoid(), dx, dy));
+}
+
+function cloneObj(obj: Obj): Obj {
+  switch (obj.type) {
+    case 'text':
+      return { ...obj, content: cloneTextContent(obj.content) };
+    case 'rect':
+      return { ...obj };
+    case 'ellipse':
+      return { ...obj };
+    case 'line':
+      return { ...obj };
+    case 'arrow':
+      return { ...obj };
+    case 'formula':
+      return { ...obj };
+  }
+}
+
+function translateClonedObj(obj: Obj, id: Id, dx: number, dy: number): Obj {
+  switch (obj.type) {
+    case 'text':
+      return { ...obj, id, x: obj.x + dx, y: obj.y + dy, content: cloneTextContent(obj.content) };
+    case 'rect':
+      return { ...obj, id, x: obj.x + dx, y: obj.y + dy };
+    case 'ellipse':
+      return { ...obj, id, x: obj.x + dx, y: obj.y + dy };
+    case 'line':
+      return { ...obj, id, x1: obj.x1 + dx, y1: obj.y1 + dy, x2: obj.x2 + dx, y2: obj.y2 + dy };
+    case 'arrow':
+      return { ...obj, id, x1: obj.x1 + dx, y1: obj.y1 + dy, x2: obj.x2 + dx, y2: obj.y2 + dy };
+    case 'formula':
+      return { ...obj, id, x: obj.x + dx, y: obj.y + dy };
+  }
+}
+
+function cloneTextContent(content: TextContent): TextContent {
+  return { type: 'doc', content: content.content.map((node) => cloneTextNode(node)) };
+}
+
+function cloneTextNode(node: TextNode): TextNode {
+  return {
+    ...node,
+    attrs: node.attrs ? { ...node.attrs } : undefined,
+    marks: node.marks?.map((mark) => ({ ...mark, attrs: mark.attrs ? { ...mark.attrs } : undefined })),
+    content: node.content?.map((child) => cloneTextNode(child)),
+  };
+}
+
+function objectsBBox(objects: Obj[]): BBox | null {
+  let box: BBox | null = null;
+  for (const obj of objects) box = unionBBox(box, objClipboardBBox(obj));
+  return box;
+}
+
+function objClipboardBBox(obj: Obj): BBox {
+  switch (obj.type) {
+    case 'text': {
+      const lines = Math.max(1, textContentFromDoc(obj.content).split('\n').length);
+      return { x: obj.x, y: obj.y, w: obj.w, h: lines * 20 + 16 };
+    }
+    case 'formula':
+      return { x: obj.x, y: obj.y, w: obj.w, h: 56 };
+    case 'rect':
+    case 'ellipse':
+      return { x: obj.x, y: obj.y, w: obj.w, h: obj.h };
+    case 'line':
+    case 'arrow': {
+      const x = Math.min(obj.x1, obj.x2);
+      const y = Math.min(obj.y1, obj.y2);
+      return { x, y, w: Math.max(1, Math.abs(obj.x2 - obj.x1)), h: Math.max(1, Math.abs(obj.y2 - obj.y1)) };
+    }
+  }
+}
+
+function unionBBox(a: BBox | null, b: BBox): BBox {
+  if (!a) return b;
+  const x1 = Math.min(a.x, b.x);
+  const y1 = Math.min(a.y, b.y);
+  const x2 = Math.max(a.x + a.w, b.x + b.w);
+  const y2 = Math.max(a.y + a.h, b.y + b.h);
+  return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+}
+
+function readClipboardObj(value: unknown): Obj | null {
+  if (!isRecord(value) || typeof value.id !== 'string' || typeof value.type !== 'string') return null;
+  switch (value.type) {
+    case 'text':
+      if (!hasFiniteNumbers(value, 'x', 'y', 'w') || !isTextContent(value.content)) return null;
+      return { id: value.id, type: 'text', x: value.x, y: value.y, w: value.w, content: cloneTextContent(value.content) };
+    case 'rect':
+      if (!hasFiniteNumbers(value, 'x', 'y', 'w', 'h') || typeof value.stroke !== 'string' || typeof value.fill !== 'string') return null;
+      return { id: value.id, type: 'rect', x: value.x, y: value.y, w: value.w, h: value.h, stroke: value.stroke, fill: value.fill };
+    case 'ellipse':
+      if (!hasFiniteNumbers(value, 'x', 'y', 'w', 'h') || typeof value.stroke !== 'string' || typeof value.fill !== 'string') return null;
+      return { id: value.id, type: 'ellipse', x: value.x, y: value.y, w: value.w, h: value.h, stroke: value.stroke, fill: value.fill };
+    case 'line':
+      if (!hasFiniteNumbers(value, 'x1', 'y1', 'x2', 'y2') || typeof value.stroke !== 'string') return null;
+      return { id: value.id, type: 'line', x1: value.x1, y1: value.y1, x2: value.x2, y2: value.y2, stroke: value.stroke };
+    case 'arrow':
+      if (!hasFiniteNumbers(value, 'x1', 'y1', 'x2', 'y2') || typeof value.stroke !== 'string') return null;
+      return { id: value.id, type: 'arrow', x1: value.x1, y1: value.y1, x2: value.x2, y2: value.y2, stroke: value.stroke };
+    case 'formula':
+      if (!hasFiniteNumbers(value, 'x', 'y', 'w') || typeof value.latex !== 'string') return null;
+      return { id: value.id, type: 'formula', x: value.x, y: value.y, w: value.w, latex: value.latex };
+    default:
+      return null;
+  }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function hasFiniteNumbers<T extends string>(
+  value: Record<string, unknown>,
+  ...keys: T[]
+): value is Record<T, number> & Record<string, unknown> {
+  return keys.every((key) => typeof value[key] === 'number' && Number.isFinite(value[key]));
 }
 
 function isEditableTarget(t: EventTarget | null): boolean {

@@ -42,6 +42,16 @@
 - Fix: `codex/phase2-text-formula-core` resolves double-click editing through the actual DOM object under `elementFromPoint(...).closest('[data-id]')`, then mounts the formula editor for formula objects.
 - Verification: Playwright verified toolbar-created formulas can be edited and committed through the LaTeX editor, then render as static KaTeX without console errors. Re-verified after merging into `codex/phase2-integration-clean`: seed formula single-click + double-click entered the editor without creating a new text block, and commit returned to static KaTeX.
 
+### TESS-004 — 图形选中时浏览器文本 selection/clipboard 介入
+
+- Status: done
+- Phase: Phase 2
+- Source: `codex/phase2-3-archive`
+- Summary: 选中图形时，text 也出现浏览器文本选区；复制粘贴只复制文字，不复制图形对象。
+- Expected: 对象选中态不应触发浏览器文本 selection；复制/粘贴选中对象应走对象级 clipboard，而不是浏览器默认文字复制。
+- Fix: `codex/phase2-integration-clean` adapts the `codex/phase2-object-clipboard-core` design to structured text/formula objects. Non-editing canvas objects use `user-select: none`; object copy/cut/paste writes and reads `application/x-tessera-objects+json`; pasted objects get new ids, preserve relative geometry, land at the last canvas cursor position, and are selected after paste. Plain text paste still creates a text object when no internal object payload is present.
+- Verification: `npm run typecheck`, `npm run test`, `npm run build`, and Playwright verified text+rect multi-select leaves `window.getSelection()` empty, copy writes the Tessera MIME payload plus plain text fallback, paste clones selected objects with preserved text/math and selects the clones, cut removes the selected clones, undo restores them, formula copy/paste preserves static KaTeX, and plain text paste still works.
+
 ## Open
 
 ### TESS-001 — 选中框/缩放手柄拖动滞留
@@ -52,12 +62,3 @@
 - Summary: 单击选中对象后直接拖动 block，四角/手柄标记会留在原地。
 - Expected: 拖动期间手柄要么隐藏，要么跟随对象一起做命令式 `transform`。优先选择跟随，除非性能或复杂度不划算。
 - Notes: 当前 Phase 1 主线没有手柄；合并 Phase 3 手柄能力前必须验证。
-
-### TESS-004 — 图形选中时浏览器文本 selection/clipboard 介入
-
-- Status: open
-- Phase: Phase 2
-- Source: `codex/phase2-3-archive`
-- Summary: 选中图形时，text 也出现浏览器文本选区；复制粘贴只复制文字，不复制图形对象。
-- Expected: 对象选中态不应触发浏览器文本 selection；复制/粘贴选中对象应走对象级 clipboard，而不是浏览器默认文字复制。
-- Notes: `codex/phase2-text-formula-core` has a partial mitigation: non-editing objects use `user-select: none`, while text/formula editors restore native text selection. Canvas-level Cmd/Ctrl+V now creates a plain text object at the last cursor position. Object-level copy/cut/paste is still open.

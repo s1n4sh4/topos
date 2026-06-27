@@ -37,6 +37,21 @@ test('back-to-back commands undo one command at a time', () => {
   store.destroy();
 });
 
+test('addObjects creates and undoes a pasted batch as one command', () => {
+  const { store, dispatcher } = createTestStore();
+
+  dispatcher.dispatch({ kind: 'addObjects', objs: [rect('a'), rect('b')] });
+  deepEqual(store.getSnapshot().z, ['a', 'b']);
+  ok(store.getSnapshot().objects.has('a'));
+  ok(store.getSnapshot().objects.has('b'));
+
+  dispatcher.undo();
+  deepEqual(store.getSnapshot().z, []);
+  equal(store.getSnapshot().objects.has('a'), false);
+  equal(store.getSnapshot().objects.has('b'), false);
+  store.destroy();
+});
+
 test('moveObjects is applied and undone as one command', () => {
   const { store, dispatcher } = createTestStore();
   dispatcher.dispatch({ kind: 'addObject', obj: rect('a') });
