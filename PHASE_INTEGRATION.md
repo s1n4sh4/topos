@@ -7,6 +7,8 @@ older broad Phase 2/3 prototype branch.
 
 - Baseline: `master`
 - Current clean integration: `codex/phase2-integration-clean`
+- Current Phase 1/2 foundation gates:
+  `codex/phase1-2-foundation-gates`
 - Current desktop storage adapter: `codex/tauri-storage-phase2-adapter`
 - Current document session UI wiring: `codex/document-session-ui-wiring`
 - Current native repository bridge: `codex/native-document-repository-bridge`
@@ -59,6 +61,12 @@ older broad Phase 2/3 prototype branch.
 | --- | --- | --- |
 | `codex/tauri-readiness-gate` | verified separately | Adds `TAURI_SCAFFOLD_CONTRACT.md`, `npm run tauri:readiness`, and `npm run tauri:gate` without adding Tauri dependencies or `src-tauri/`. `npm run tauri:gate` checks local Node/npm/Rust/Cargo/rustup/Xcode CLT, frontend bridge files, package scripts, and scaffold contract shape, then runs typecheck, tests, and build. Tests cover pre-scaffold pass, premature Tauri package rejection, incomplete scaffold failure, and complete scaffold pass. |
 
+## Foundation Gate Integration
+
+| Branch | Status | Verification |
+| --- | --- | --- |
+| `codex/phase1-2-foundation-gates` | current foundation integration | Merges `codex/phase1-strict-boundary-gate`, `codex/phase2-hotpath-hardening`, and `codex/tauri-readiness-gate` onto `codex/phase2-interaction-regression-verification`. The combined `npm run test` runs strict boundary audit, interaction hot-path audit, and all focused Node tests; `npm run tauri:gate` wraps Tauri readiness, typecheck, tests, and build. |
+
 ## Next Candidate Slices
 
 Merge only one verified capability at a time:
@@ -81,9 +89,9 @@ Merge only one verified capability at a time:
 - `codex/tauri-bootstrap-contract`, after tests prove the native bridge is
   installed before mount and runtime repository selection is native during
   bootstrap.
-- `codex/tauri-readiness-gate`, after reviewing the no-dependency scaffold
-  contract and gate script; this should be the last no-dependency stop before
-  explicitly approving the real Tauri package/scaffold slice.
+- Real Tauri scaffold slice, after explicitly approving the dependency boundary
+  in `TAURI_SCAFFOLD_CONTRACT.md`. This is the first step expected to add
+  `@tauri-apps/*` packages and `src-tauri/`.
 
 ## Gates
 
