@@ -35,6 +35,7 @@ npm run typecheck  # tsc --noEmit
 npm run test       # focused engine tests
 npm run browser:smoke:manifest  # checks the Phase 1/2 browser smoke manifest
 npm run browser:smoke:results -- --result smoke-results.json  # validates runner output
+npm run foundation:gate          # runs the full Phase 1/2 + Tauri readiness gate
 npm run tauri:scaffold:plan     # dry-run check for the planned Tauri scaffold
 npm run tauri:scaffold:template # validates the scaffold templates
 ```
@@ -46,7 +47,8 @@ and an arrow so you can try the interactions immediately.
 output from a Playwright/Chrome/manual smoke runner against
 `BROWSER_SMOKE_MANIFEST.json`, so a result cannot claim success unless every
 required Phase 1/2 scenario is present, passed, and covers the manifest evidence
-tokens.
+tokens. `foundation:gate` runs the no-result `--list-required` contract check so
+this validator stays wired to the manifest before a real browser runner is added.
 
 ## What to click (manual verification)
 
