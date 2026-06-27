@@ -41,16 +41,26 @@ the clean Phase 2 schema instead of merging that older branch directly.
     wait for the Tauri-backed repository below
   - `ModelStore.ready` prevents seed/IndexedDB initial load from marking a new
     document dirty before the user edits it
+- Native repository bridge
+  - `src/platform/nativeDocumentRepository.ts` implements `DocumentRepository`
+    against a small `NativeFileBridge`
+  - the bridge owns native concerns: read text file, write text file, Save As
+    picker, Open picker
+  - this layer has no Tauri import yet; tests use a fake bridge to lock the
+    path-ref, filter, cancellation, read, and write semantics
 
 ## Next Adapter
 
-Add a Tauri-backed repository that implements the same interface:
+Add a Tauri-backed `NativeFileBridge` implementation:
 
-- `read(ref)` calls Tauri/Rust file read for the selected path.
-- `write(ref, contents)` writes atomically to the selected path.
-- `create(name, contents)` is used by Save As after the user picks a target path.
-- The adapter returns a stable `DocumentRef` whose `id` is the canonical path and
-  whose `name` is the display filename.
+- `readTextFile(path)` calls Tauri/Rust file read for the selected path.
+- `writeTextFile(path, contents)` writes atomically to the selected path.
+- `pickSaveFile(options)` opens the native Save As dialog and returns a path or
+  `null` when canceled.
+- `pickOpenFile(options)` opens the native Open dialog and returns a path or
+  `null` when canceled.
+- `NativeDocumentRepository` then returns a stable `DocumentRef` whose `id` is
+  the canonical path and whose `name` is the display filename.
 
 ## Desktop MVP Gates
 
@@ -60,6 +70,7 @@ Add a Tauri-backed repository that implements the same interface:
 - Open validates the file before replacing the scene.
 - Open clears undo/redo history from the previous document.
 - Close/reopen restores the same objects and z-order from the file.
+- Native picker cancellation leaves the current dirty document intact.
 - Phase 1 interaction tests still pass: zoom anchor, click/shift/marquee
   selection, multi-object drag, command undo granularity.
 - Phase 2 interaction smoke still passes before desktop file work is promoted:

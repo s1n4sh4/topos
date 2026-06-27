@@ -9,6 +9,7 @@ older broad Phase 2/3 prototype branch.
 - Current clean integration: `codex/phase2-integration-clean`
 - Current desktop storage adapter: `codex/tauri-storage-phase2-adapter`
 - Current document session UI wiring: `codex/document-session-ui-wiring`
+- Current native repository bridge: `codex/native-document-repository-bridge`
 - Verified slices merged here:
   - `codex/phase2-line-arrow-core`
   - `codex/phase2-text-formula-core`
@@ -35,6 +36,8 @@ Merge only one verified capability at a time:
   round-trip/open-save tests pass.
 - `codex/document-session-ui-wiring`, after session dirty-state tests and
   browser toolbar smoke pass.
+- `codex/native-document-repository-bridge`, after fake-bridge tests prove
+  native path refs, file filters, read/write, and picker cancellation semantics.
 
 ## Gates
 
