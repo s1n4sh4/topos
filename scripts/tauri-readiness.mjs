@@ -7,6 +7,7 @@ const root = process.cwd();
 const withWebGates = process.argv.includes('--with-web-gates');
 const skipEnvironment = process.argv.includes('--skip-environment');
 const packageJsonPath = 'package.json';
+const packageLockPath = 'package-lock.json';
 const scaffoldDir = 'src-tauri';
 
 const requiredFrontendFiles = [
@@ -271,6 +272,73 @@ function checkPackage(packageJson) {
   }
 }
 
+function checkPackageLock(packageJson) {
+  if (!fileExists(packageLockPath)) {
+    pass(`${packageLockPath} not present; lockfile dependency check skipped.`);
+    return;
+  }
+
+  const packageLock = readJson(packageLockPath);
+  if (!packageLock) {
+    return;
+  }
+
+  const hasScaffold = dirExists(scaffoldDir);
+  const rootPackage = packageLock.packages?.[''];
+  const lockPackages = packageLock.packages;
+
+  if (!isRecord(rootPackage) || !isRecord(lockPackages)) {
+    fail(`${packageLockPath} must be npm lockfile v3 with packages entries`);
+    return;
+  }
+
+  const lockTauriEntries = collectLockTauriEntries(rootPackage, lockPackages);
+
+  if (!hasScaffold) {
+    if (lockTauriEntries.length > 0) {
+      fail(`Tauri package lock entries are present before ${scaffoldDir}/ exists: ${lockTauriEntries.join(', ')}`);
+    } else {
+      pass(`${packageLockPath} has no pre-scaffold Tauri entries`);
+    }
+    return;
+  }
+
+  for (const { section, name } of tauriPackageDeps) {
+    if (typeof packageJson?.[section]?.[name] !== 'string') {
+      continue;
+    }
+
+    if (typeof rootPackage[section]?.[name] === 'string') {
+      pass(`${packageLockPath} root ${section}: ${name}`);
+    } else {
+      fail(`${packageLockPath} root ${section} must include ${name} once ${scaffoldDir}/ exists`);
+    }
+
+    if (isRecord(lockPackages[`node_modules/${name}`])) {
+      pass(`${packageLockPath} package entry: node_modules/${name}`);
+    } else {
+      fail(`${packageLockPath} must include node_modules/${name} once ${scaffoldDir}/ exists`);
+    }
+  }
+}
+
+function collectLockTauriEntries(rootPackage, lockPackages) {
+  const entries = [];
+  for (const { section, name } of tauriPackageDeps) {
+    if (typeof rootPackage[section]?.[name] === 'string') {
+      entries.push(`${section}:${name}`);
+    }
+    if (isRecord(lockPackages[`node_modules/${name}`])) {
+      entries.push(`node_modules/${name}`);
+    }
+  }
+  return entries;
+}
+
+function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 function checkScaffoldConfig() {
   if (!dirExists(scaffoldDir)) {
     pass(`${scaffoldDir}/ not present; scaffold checks are pending approval.`);
@@ -438,6 +506,7 @@ if (skipEnvironment) {
 checkRequiredFiles(requiredFrontendFiles, 'frontend contract file');
 checkTokens(frontendTokenChecks);
 checkPackage(packageJson);
+checkPackageLock(packageJson);
 checkScaffoldConfig();
 printResults();
 

@@ -16,6 +16,9 @@ Do not add these packages until the scaffold change is explicitly approved:
 
 When `src-tauri/` exists, all three packages must exist. The frontend should use
 the package API, not `window.__TAURI__`, so imports stay typed and testable.
+`package-lock.json` must be updated in the same scaffold slice. Before
+`src-tauri/` exists, neither `package.json` nor `package-lock.json` may contain
+Tauri package entries.
 
 Reference checks:
 
@@ -93,6 +96,9 @@ After scaffold approval, add:
 
 - `tauri:dev`: `tauri dev` for local desktop app development
 - `tauri:build`: `tauri build` for production desktop builds
+
+The scaffold commit must include the matching `package-lock.json` updates for
+`@tauri-apps/api`, `@tauri-apps/plugin-dialog`, and `@tauri-apps/cli`.
 
 `npm run tauri:gate` remains the promotion gate and must pass before merging
 desktop work back into a stable integration branch.

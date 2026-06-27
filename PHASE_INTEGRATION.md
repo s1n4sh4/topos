@@ -21,6 +21,8 @@ older broad Phase 2/3 prototype branch.
   `codex/tauri-phase0-native-boundary`
 - Current Tauri scaffold dry-run plan:
   `codex/tauri-scaffold-dry-run-plan`
+- Current Tauri lockfile boundary gate:
+  `codex/tauri-lockfile-boundary-gate`
 - Current Phase 1 Tauri-gate verification:
   `codex/phase1-tauri-gate-verification`
 - Current Phase 1 strict-boundary gate:
@@ -69,6 +71,7 @@ older broad Phase 2/3 prototype branch.
 | `codex/tauri-readiness-gate` | verified separately | Adds `TAURI_SCAFFOLD_CONTRACT.md`, `npm run tauri:readiness`, and `npm run tauri:gate` without adding Tauri dependencies or `src-tauri/`. `npm run tauri:gate` checks local Node/npm/Rust/Cargo/rustup/Xcode CLT, frontend bridge files, package scripts, and scaffold contract shape, then runs typecheck, tests, and build. Tests cover pre-scaffold pass, premature Tauri package rejection, incomplete scaffold failure, and complete scaffold pass. |
 | `codex/tauri-phase0-native-boundary` | verified separately | Tightens `npm run tauri:readiness` so that, once `src-tauri/` exists, the scaffold must keep the agreed frontend entry imports, `bootstrapTesseraTauriApp({ deps })` shape, Tauri command argument names, shared `generate_handler![...]`, and `tauri:dev` / `tauri:build` script commands. Verified with `npm run test` and `npm run foundation:gate` (52/52 tests). No Tauri dependencies or `src-tauri/` are added. |
 | `codex/tauri-scaffold-dry-run-plan` | verified separately | Adds `TAURI_SCAFFOLD_PLAN.json` and `npm run tauri:scaffold:plan` so the first real scaffold's package changes, required files, native command signatures, smoke gates, and non-goals are machine-checkable before dependency approval. `npm run foundation:gate` now includes this dry-run plan. No Tauri dependencies or `src-tauri/` are added. |
+| `codex/tauri-lockfile-boundary-gate` | verified separately | Extends `npm run tauri:readiness` to check `package-lock.json` as well as `package.json`: pre-scaffold lockfiles must not contain Tauri package entries, and scaffolded lockfiles must include the required Tauri root dependencies and `node_modules/@tauri-apps/*` entries. Verified with `npm run tauri:readiness`, `npm run test` (60/60), and `npm run foundation:gate`. No Tauri dependencies or `src-tauri/` are added. |
 
 ## Foundation Gate Integration
 

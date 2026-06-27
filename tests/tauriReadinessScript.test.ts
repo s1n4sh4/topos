@@ -11,6 +11,8 @@ interface FixtureOptions {
   includeTauriPackages?: boolean;
   includeTauriScripts?: boolean;
   includeScaffold?: boolean;
+  includePackageLock?: boolean;
+  includeTauriLockEntries?: boolean;
 }
 
 function runReadiness(cwd: string) {
@@ -26,6 +28,9 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
   mkdirSync(root, { recursive: true });
 
   writePackageJson(root, options);
+  if (options.includePackageLock) {
+    writePackageLock(root, options);
+  }
   writeRequiredFrontendFiles(root);
 
   if (options.includeScaffold) {
@@ -73,6 +78,51 @@ function writePackageJson(root: string, options: FixtureOptions): void {
   };
 
   writeText(root, 'package.json', JSON.stringify(packageJson, null, 2));
+}
+
+function writePackageLock(root: string, options: FixtureOptions): void {
+  const rootPackage: {
+    name: string;
+    version: string;
+    dependencies?: Record<string, string>;
+    devDependencies?: Record<string, string>;
+  } = {
+    name: 'tessera-readiness-fixture',
+    version: '0.0.0',
+  };
+
+  const packages: Record<string, unknown> = {
+    '': rootPackage,
+  };
+
+  if (options.includeTauriLockEntries) {
+    rootPackage.dependencies = {
+      '@tauri-apps/api': '2.0.0',
+      '@tauri-apps/plugin-dialog': '2.0.0',
+    };
+    rootPackage.devDependencies = {
+      '@tauri-apps/cli': '2.0.0',
+    };
+    packages['node_modules/@tauri-apps/api'] = { version: '2.0.0' };
+    packages['node_modules/@tauri-apps/plugin-dialog'] = { version: '2.0.0' };
+    packages['node_modules/@tauri-apps/cli'] = { version: '2.0.0', dev: true };
+  }
+
+  writeText(
+    root,
+    'package-lock.json',
+    JSON.stringify(
+      {
+        name: 'tessera-readiness-fixture',
+        version: '0.0.0',
+        lockfileVersion: 3,
+        requires: true,
+        packages,
+      },
+      null,
+      2,
+    ),
+  );
 }
 
 function writeRequiredFrontendFiles(root: string): void {
@@ -196,6 +246,19 @@ test('Tauri readiness rejects Tauri packages before scaffold exists', () => {
   assert.ok(output.includes('Tauri package dependencies are present before src-tauri/ exists'));
 });
 
+test('Tauri readiness rejects Tauri lockfile entries before scaffold exists', () => {
+  const root = createFixture('early-lock-packages', {
+    includePackageLock: true,
+    includeTauriLockEntries: true,
+  });
+  const result = runReadiness(root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('Tauri package lock entries are present before src-tauri/ exists'));
+  assert.ok(output.includes('node_modules/@tauri-apps/api'));
+});
+
 test('Tauri readiness rejects incomplete scaffold once src-tauri exists', () => {
   const root = createFixture('incomplete-scaffold');
   mkdirSync(join(root, 'src-tauri'), { recursive: true });
@@ -213,13 +276,31 @@ test('Tauri readiness passes when scaffold contract is complete', () => {
     includeTauriPackages: true,
     includeTauriScripts: true,
     includeScaffold: true,
+    includePackageLock: true,
+    includeTauriLockEntries: true,
   });
   const result = runReadiness(root);
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.ok(result.stdout.includes('dependencies: @tauri-apps/api'));
   assert.ok(result.stdout.includes('devDependencies: @tauri-apps/cli'));
+  assert.ok(result.stdout.includes('package-lock.json package entry: node_modules/@tauri-apps/api'));
   assert.ok(result.stdout.includes('tauri.conf.json productName is Tessera'));
+});
+
+test('Tauri readiness rejects scaffold package-lock drift', () => {
+  const root = createFixture('scaffold-lock-drift', {
+    includeTauriPackages: true,
+    includeTauriScripts: true,
+    includeScaffold: true,
+    includePackageLock: true,
+  });
+  const result = runReadiness(root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('package-lock.json root dependencies must include @tauri-apps/api once src-tauri/ exists'));
+  assert.ok(output.includes('package-lock.json must include node_modules/@tauri-apps/api once src-tauri/ exists'));
 });
 
 test('Tauri readiness rejects scaffold contract drift', () => {

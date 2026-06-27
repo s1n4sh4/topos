@@ -90,8 +90,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   - run `npm run tauri:readiness`
   - run `npm run tauri:gate`
   - this checks Node.js, npm, Rust compiler, Cargo, optional rustup, macOS
-    Xcode developer tools, frontend bridge files, package scripts, and the
-    scaffold contract without installing anything
+    Xcode developer tools, frontend bridge files, package scripts,
+    `package-lock.json` dependency boundary, and the scaffold contract without
+    installing anything
   - after `src-tauri/` exists, the readiness gate also checks the agreed
     frontend entry imports, `bootstrapTesseraTauriApp({ deps })` adapter shape,
     Rust command argument names, shared command registration, and Tauri script
@@ -105,6 +106,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   scaffold; `npm run tauri:scaffold:plan` validates that it stays aligned with
   this document, `TAURI_SCAFFOLD_CONTRACT.md`, and `package.json`.
 - Add `src-tauri/` and the Tauri frontend packages.
+- Update `package-lock.json` in the same scaffold slice; `npm run
+  tauri:readiness` rejects Tauri lockfile entries before scaffold approval and
+  rejects a scaffold whose lockfile is missing the required Tauri packages.
 - Implement Rust commands named `tessera_read_text_file` and
   `tessera_write_text_file`.
 - Create the real frontend entry that imports CSS/fonts and passes Tauri
