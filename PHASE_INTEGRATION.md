@@ -15,7 +15,7 @@ older broad Phase 2/3 prototype branch.
 
 | Slice | Status | Closes | Verification |
 | --- | --- | --- | --- |
-| `codex/phase2-line-arrow-core` | merged | `TESS-005` | `npm run typecheck`, `npm run test`, `npm run build`, Playwright body/endpoint drag for arrow and newly created line, one-step endpoint undo |
+| `codex/phase2-line-arrow-core` | merged | `TESS-005` | `npm run typecheck`, `npm run test`, `npm run build`, Playwright body/endpoint drag for arrow and newly created line, one-step endpoint undo. Re-smoked after merge on `codex/phase2-integration-clean`. |
 
 ## Next Candidate Slices
 
