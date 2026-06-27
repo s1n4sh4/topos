@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/write-test-package.mjs && tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "tauri:preflight": "node scripts/tauri-preflight.mjs"
   },
   "dependencies": {
     "@tiptap/core": "^2.27.2",

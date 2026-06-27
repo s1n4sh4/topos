@@ -83,6 +83,14 @@ the clean Phase 2 schema instead of merging that older branch directly.
 
 Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 
+- Preflight before scaffolding:
+  - run `npm run tauri:preflight`
+  - this checks Node.js, npm, Rust compiler, Cargo, optional rustup, and macOS
+    Xcode developer tools without installing anything
+  - official prerequisite reference:
+    `https://v2.tauri.app/start/prerequisites/`
+  - do not add Tauri packages or `src-tauri/` until the dependency boundary is
+    explicitly approved
 - Add `src-tauri/` and the Tauri frontend packages.
 - Implement Rust commands named `tessera_read_text_file` and
   `tessera_write_text_file`.
