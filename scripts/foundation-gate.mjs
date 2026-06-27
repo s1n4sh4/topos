@@ -5,6 +5,7 @@ import process from 'node:process';
 const steps = [
   ['strict boundaries', 'npm', ['run', 'strict:boundaries']],
   ['interaction hot path', 'npm', ['run', 'interaction:hotpath']],
+  ['browser smoke manifest', 'npm', ['run', 'browser:smoke:manifest']],
   ['typecheck', 'npm', ['run', 'typecheck']],
   ['tests', 'npm', ['run', 'test']],
   ['build', 'npm', ['run', 'build']],

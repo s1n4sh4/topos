@@ -25,6 +25,7 @@ test('foundation gate keeps the Phase 1/2 and Tauri readiness checks together', 
     [
       'npm run strict:boundaries',
       'npm run interaction:hotpath',
+      'npm run browser:smoke:manifest',
       'npm run typecheck',
       'npm run test',
       'npm run build',

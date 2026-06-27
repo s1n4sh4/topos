@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "runtime": {
+    "devServerUrl": "http://127.0.0.1:5173/",
+    "resetState": "clear IndexedDB before each scenario"
+  },
+  "suites": [
+    {
+      "id": "phase1-interaction-core",
+      "phase": "Phase 1",
+      "sourceDocument": "PHASE1_VERIFICATION.md",
+      "scenarios": [
+        {
+          "id": "phase1-marquee-multiselect-group-drag",
+          "title": "Marquee multi-select and group drag",
+          "requiredEvidenceTokens": [
+            "marquee from screen",
+            "text, rect, and arrow/line selected",
+            "transform=translate(70px, 40px)",
+            "Undo result"
+          ],
+          "assertions": [
+            "marquee selects intersecting objects",
+            "dragging one selected object moves the full selection",
+            "pointermove uses transform-only updates",
+            "pointerup commits one move command",
+            "undo restores the selected objects"
+          ]
+        },
+        {
+          "id": "phase1-camera-zoom-anchor",
+          "title": "Cursor-anchored camera zoom",
+          "requiredEvidenceTokens": [
+            "Control+wheel",
+            "world point under cursor",
+            "toolbar zoom still: `100%`",
+            "toolbar zoom updated to `172%`",
+            "Anchor drift"
+          ],
+          "assertions": [
+            "zoom keeps the world point under the cursor fixed",
+            "wheel hot path updates the world transform before React commit",
+            "zoom UI state commits after the hot path"
+          ]
+        },
+        {
+          "id": "phase1-command-undo-granularity",
+          "title": "Create, move, delete undo granularity",
+          "requiredEvidenceTokens": [
+            "add a rect from the",
+            "Undo the move",
+            "Undo the delete",
+            "Undo the original create",
+            "separate command-layer undo steps"
+          ],
+          "assertions": [
+            "create, move, and delete are separate undo steps",
+            "move uses transform-only updates before pointerup",
+            "undo restores object count and position"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "phase2-interaction-regressions",
+      "phase": "Phase 2",
+      "sourceDocument": "PHASE2_VERIFICATION.md",
+      "scenarios": [
+        {
+          "id": "phase2-line-arrow-body-drag-endpoint-resize",
+          "title": "Line and arrow body drag plus endpoint resize",
+          "issues": ["TESS-005"],
+          "requiredEvidenceTokens": [
+            "Line + Arrow Body Drag And Endpoint Resize",
+            "Seed Arrow",
+            "Toolbar-created Line",
+            "Body drag",
+            "End handle resize",
+            "one-step undo for endpoint edits"
+          ],
+          "assertions": [
+            "seed arrows can be dragged by body",
+            "toolbar-created lines can be dragged by body",
+            "line and arrow endpoints resize geometry",
+            "endpoint resize is one undo step"
+          ]
+        },
+        {
+          "id": "phase2-inline-math-static-render",
+          "title": "Inline math static render",
+          "issues": ["TESS-002"],
+          "requiredEvidenceTokens": [
+            "Inline Math Static Render",
+            "Before selection",
+            "Selected state",
+            "During drag",
+            "After pointerup",
+            "`.katex` count stayed `1`"
+          ],
+          "assertions": [
+            "inline math renders before selection",
+            "inline math remains rendered while selected",
+            "inline math remains rendered during drag and after commit",
+            "browser text selection stays empty"
+          ]
+        },
+        {
+          "id": "phase2-formula-double-click-edit",
+          "title": "Standalone formula double-click edit",
+          "issues": ["TESS-003"],
+          "requiredEvidenceTokens": [
+            "Standalone Formula Edit",
+            "Single-click then double-click",
+            "exactly one textarea",
+            "text object count stayed `1`",
+            "static formula text rendered"
+          ],
+          "assertions": [
+            "formula double-click enters formula editing",
+            "formula double-click does not create a text object",
+            "committing formula returns to static KaTeX"
+          ]
+        },
+        {
+          "id": "phase2-object-clipboard",
+          "title": "Object clipboard copy, paste, cut, and undo",
+          "issues": ["TESS-004"],
+          "requiredEvidenceTokens": [
+            "Object Clipboard",
+            "`window.getSelection()` stayed empty",
+            "Tessera object MIME payload",
+            "pasted selected count was `2`",
+            "Undo after cut restored object count"
+          ],
+          "assertions": [
+            "object selection does not create browser text selection",
+            "copy writes the Tessera object MIME payload",
+            "paste clones selected objects and selects the clones",
+            "cut removes selected objects through the command layer",
+            "undo restores the cut objects"
+          ]
+        }
+      ]
+    }
+  ]
+}

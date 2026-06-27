@@ -85,6 +85,7 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 
 - Readiness before scaffolding:
   - run `npm run foundation:gate`
+  - run `npm run browser:smoke:manifest`
   - run `npm run tauri:readiness`
   - run `npm run tauri:gate`
   - this checks Node.js, npm, Rust compiler, Cargo, optional rustup, macOS
@@ -121,7 +122,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - Tauri bootstrap installs the bridge before `App` constructs
   `DocumentSession`.
 - Phase 1 interaction tests still pass: zoom anchor, click/shift/marquee
-  selection, multi-object drag, command undo granularity.
+  selection, multi-object drag, command undo granularity. The required browser
+  smoke scope is tracked in `BROWSER_SMOKE_MANIFEST.json`.
 - Phase 2 interaction smoke still passes before desktop file work is promoted:
   line/arrow body drag, endpoint drag, inline math static render, formula edit,
-  and object clipboard copy/paste.
+  and object clipboard copy/paste. The required browser smoke scope is tracked
+  in `BROWSER_SMOKE_MANIFEST.json`.

@@ -1,0 +1,125 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { test } from 'node:test';
+import * as assert from 'node:assert/strict';
+
+const manifestScript = resolve(process.cwd(), 'scripts/browser-smoke-manifest.mjs');
+
+interface ListedScenario {
+  suiteId: string;
+  phase: string;
+  sourceDocument: string;
+  id: string;
+  title: string;
+  issues: string[];
+  assertions: string[];
+  requiredEvidenceTokens: string[];
+}
+
+function runManifest(args: string[], cwd = process.cwd()) {
+  return spawnSync(process.execPath, [manifestScript, ...args], {
+    cwd,
+    encoding: 'utf8',
+  });
+}
+
+function createFixture(name: string): string {
+  const root = join(tmpdir(), `tessera-browser-smoke-${process.pid}-${name}`);
+  rmSync(root, { recursive: true, force: true });
+  mkdirSync(root, { recursive: true });
+  writeText(root, 'ISSUES.md', '### TESS-001\n### TESS-002\n');
+  writeText(root, 'PHASE.md', 'alpha evidence\nbeta evidence\n');
+  return root;
+}
+
+function writeText(root: string, path: string, text: string): void {
+  const fullPath = join(root, path);
+  mkdirSync(dirname(fullPath), { recursive: true });
+  writeFileSync(fullPath, text);
+}
+
+function writeManifest(root: string, scenarios: unknown[]): void {
+  writeText(
+    root,
+    'BROWSER_SMOKE_MANIFEST.json',
+    JSON.stringify(
+      {
+        schemaVersion: 1,
+        runtime: {
+          devServerUrl: 'http://127.0.0.1:5173/',
+          resetState: 'clear IndexedDB',
+        },
+        suites: [
+          {
+            id: 'fixture-suite',
+            phase: 'Phase 1',
+            sourceDocument: 'PHASE.md',
+            scenarios,
+          },
+        ],
+      },
+      null,
+      2,
+    ),
+  );
+}
+
+test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
+  const result = runManifest(['--list']);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const scenarios = JSON.parse(result.stdout) as ListedScenario[];
+
+  assert.deepEqual(
+    scenarios.map((scenario) => scenario.id),
+    [
+      'phase1-marquee-multiselect-group-drag',
+      'phase1-camera-zoom-anchor',
+      'phase1-command-undo-granularity',
+      'phase2-line-arrow-body-drag-endpoint-resize',
+      'phase2-inline-math-static-render',
+      'phase2-formula-double-click-edit',
+      'phase2-object-clipboard',
+    ],
+  );
+  assert.ok(scenarios.every((scenario) => scenario.assertions.length > 0));
+});
+
+test('browser smoke manifest rejects duplicate scenario ids', () => {
+  const root = createFixture('duplicate-scenarios');
+  const scenario = {
+    id: 'duplicate',
+    title: 'Duplicate scenario',
+    requiredEvidenceTokens: ['alpha evidence'],
+    assertions: ['assertion'],
+  };
+  writeManifest(root, [scenario, scenario]);
+
+  const result = runManifest(['--file', 'BROWSER_SMOKE_MANIFEST.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('Duplicate scenario id: duplicate'));
+});
+
+test('browser smoke manifest rejects missing evidence and issue links', () => {
+  const root = createFixture('missing-evidence');
+  writeManifest(root, [
+    {
+      id: 'missing-evidence',
+      title: 'Missing evidence',
+      issues: ['TESS-999'],
+      requiredEvidenceTokens: ['gamma evidence'],
+      assertions: ['assertion'],
+    },
+  ]);
+
+  const result = runManifest(['--file', 'BROWSER_SMOKE_MANIFEST.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('references missing issue: TESS-999'));
+  assert.ok(output.includes('missing-evidence missing evidence token in source document: gamma evidence'));
+});

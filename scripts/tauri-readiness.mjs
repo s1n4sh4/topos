@@ -213,7 +213,16 @@ function checkPackage(packageJson) {
     return;
   }
 
-  for (const script of ['dev', 'build', 'typecheck', 'test', 'foundation:gate', 'tauri:readiness', 'tauri:gate']) {
+  for (const script of [
+    'dev',
+    'build',
+    'typecheck',
+    'test',
+    'browser:smoke:manifest',
+    'foundation:gate',
+    'tauri:readiness',
+    'tauri:gate',
+  ]) {
     if (typeof packageJson.scripts?.[script] === 'string') {
       pass(`package script: ${script}`);
     } else {

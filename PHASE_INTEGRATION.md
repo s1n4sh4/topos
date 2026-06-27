@@ -26,6 +26,8 @@ older broad Phase 2/3 prototype branch.
 - Current Phase 2 interaction regression verification:
   `codex/phase2-interaction-regression-verification`
 - Current Phase 2 hot-path hardening: `codex/phase2-hotpath-hardening`
+- Current Phase 1/2 browser smoke manifest:
+  `codex/phase-smoke-gate-manifest`
 - Verified slices merged here:
   - `codex/phase2-line-arrow-core`
   - `codex/phase2-text-formula-core`
@@ -49,6 +51,7 @@ older broad Phase 2/3 prototype branch.
 | --- | --- | --- |
 | `codex/phase1-tauri-gate-verification` | verified separately | `PHASE1_VERIFICATION.md`; Playwright verified marquee multi-select, multi-object drag, cursor-anchored zoom, transform-only hot paths, and browser-level create/move/delete undo granularity. `npm run test` passed 38/38. |
 | `codex/phase1-strict-boundary-gate` | verified separately | Adds `npm run strict:boundaries` and wires it into `npm run test` to enforce no explicit `any` and no TypeScript suppression directives in `src/model`, `src/commands`, `src/camera`, and `src/interaction`. The audit ignores comments/strings, and fixture tests cover typed source pass, explicit `any` failure, comment/string `any` pass, and `@ts-ignore` failure. Verified with `npm run strict:boundaries`, `npm run typecheck`, `npm run test`, and `npm run build`. |
+| `codex/phase-smoke-gate-manifest` | verified separately | Adds `BROWSER_SMOKE_MANIFEST.json` and `npm run browser:smoke:manifest` so Phase 1/2 browser smoke coverage is a checked artifact instead of only prose in verification logs. The manifest currently requires marquee/group drag, cursor-anchored zoom, command undo granularity, line/arrow drag+endpoint resize, inline math static render, formula edit, and object clipboard coverage. Verified with `npm run browser:smoke:manifest`, `npm run test`, and `npm run foundation:gate`. |
 
 ## Phase 2 Verification Slices
 
@@ -68,7 +71,7 @@ older broad Phase 2/3 prototype branch.
 
 | Branch | Status | Verification |
 | --- | --- | --- |
-| `codex/phase1-2-foundation-gates` | current foundation integration | Merges `codex/phase1-strict-boundary-gate`, `codex/phase2-hotpath-hardening`, and `codex/tauri-readiness-gate` onto `codex/phase2-interaction-regression-verification`. `npm run foundation:gate` runs strict boundary audit, interaction hot-path audit, typecheck, tests, build, and Tauri readiness; `npm run tauri:gate` remains the scaffold promotion gate. |
+| `codex/phase1-2-foundation-gates` | current foundation integration | Merges `codex/phase1-strict-boundary-gate`, `codex/phase2-hotpath-hardening`, and `codex/tauri-readiness-gate` onto `codex/phase2-interaction-regression-verification`. `npm run foundation:gate` runs strict boundary audit, interaction hot-path audit, browser smoke manifest validation, typecheck, tests, build, and Tauri readiness; `npm run tauri:gate` remains the scaffold promotion gate. |
 
 ## Next Candidate Slices
 

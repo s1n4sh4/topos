@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "strict:boundaries": "node scripts/strict-boundary-audit.mjs",
     "interaction:hotpath": "node scripts/interaction-hotpath-audit.mjs",
+    "browser:smoke:manifest": "node scripts/browser-smoke-manifest.mjs",
     "test": "npm run strict:boundaries && npm run interaction:hotpath && node scripts/write-test-package.mjs && tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js",
     "foundation:gate": "node scripts/foundation-gate.mjs",
     "preview": "vite preview",

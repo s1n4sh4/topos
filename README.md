@@ -33,6 +33,7 @@ npm run dev        # dev server (default http://localhost:5173)
 npm run build      # tsc --noEmit && vite build
 npm run typecheck  # tsc --noEmit
 npm run test       # focused engine tests
+npm run browser:smoke:manifest  # checks the Phase 1/2 browser smoke manifest
 ```
 
 Open the dev URL. The canvas is seeded with a text box, a rectangle, a formula,

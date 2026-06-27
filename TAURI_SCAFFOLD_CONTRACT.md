@@ -82,6 +82,7 @@ register both Tessera file commands in one `tauri::generate_handler![...]` call.
 Before scaffold approval:
 
 - `npm run foundation:gate`
+- `npm run browser:smoke:manifest`
 - `npm run tauri:readiness`
 - `npm run tauri:gate`
 
@@ -104,8 +105,10 @@ The first scaffold is not complete until these checks pass:
 - Open clears undo/redo history from the previous document
 - picker cancellation leaves the current dirty document intact
 - close/reopen restores object positions, z-order, text, formulas, and shapes
-- Phase 1 interaction smokes still pass in browser mode
-- Phase 2 interaction smokes still pass in browser mode
+- Phase 1 interaction smokes from `BROWSER_SMOKE_MANIFEST.json` still pass in
+  browser mode
+- Phase 2 interaction smokes from `BROWSER_SMOKE_MANIFEST.json` still pass in
+  browser mode
 
 ## Non-Goals
 
