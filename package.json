@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "tsc -p tsconfig.test.json && node scripts/write-test-package.mjs && node --test .test-dist/tests/*.test.js",
+    "test": "node scripts/write-test-package.mjs && tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js",
     "preview": "vite preview"
   },
   "dependencies": {
