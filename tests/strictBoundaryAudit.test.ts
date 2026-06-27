@@ -1,0 +1,66 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { test } from 'node:test';
+import * as assert from 'node:assert/strict';
+
+const auditScript = resolve(process.cwd(), 'scripts/strict-boundary-audit.mjs');
+
+function runAudit(source: string) {
+  const root = join(tmpdir(), `tessera-strict-boundary-${process.pid}-${Math.random().toString(36).slice(2)}`);
+  rmSync(root, { recursive: true, force: true });
+  mkdirSync(root, { recursive: true });
+  const file = join(root, 'sample.ts');
+  writeFileSync(file, source);
+
+  return spawnSync(process.execPath, [auditScript, '--file', file], {
+    cwd: process.cwd(),
+    encoding: 'utf8',
+  });
+}
+
+test('strict boundary audit accepts typed source without explicit any', () => {
+  const result = runAudit(`
+export interface Item { id: string }
+export function read(item: Item): string {
+  return item.id;
+}
+`);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(result.stdout.includes('Strict boundary audit passed'));
+});
+
+test('strict boundary audit rejects explicit any in code', () => {
+  const result = runAudit(`
+export function unsafe(value: any): any {
+  return value;
+}
+`);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('explicit any is not allowed'));
+});
+
+test('strict boundary audit ignores any inside comments and strings', () => {
+  const result = runAudit(`
+// no any in code; this comment may mention any
+const message = "any in a string is documentation, not a type";
+export const value: unknown = message;
+`);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+});
+
+test('strict boundary audit rejects TypeScript suppression directives', () => {
+  const result = runAudit(`
+// @ts-ignore
+export const value: unknown = 1;
+`);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('TypeScript suppression directive is not allowed'));
+});
