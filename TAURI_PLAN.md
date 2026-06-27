@@ -86,6 +86,7 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - Readiness before scaffolding:
   - run `npm run foundation:gate`
   - run `npm run browser:smoke:manifest`
+  - run `npm run tauri:scaffold:plan`
   - run `npm run tauri:readiness`
   - run `npm run tauri:gate`
   - this checks Node.js, npm, Rust compiler, Cargo, optional rustup, macOS
@@ -100,6 +101,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - Follow `TAURI_SCAFFOLD_CONTRACT.md` for the exact dependency set, frontend
   adapter shape, native command names, `src-tauri/` file list, and desktop smoke
   gates.
+- `TAURI_SCAFFOLD_PLAN.json` is the machine-readable dry-run plan for the first
+  scaffold; `npm run tauri:scaffold:plan` validates that it stays aligned with
+  this document, `TAURI_SCAFFOLD_CONTRACT.md`, and `package.json`.
 - Add `src-tauri/` and the Tauri frontend packages.
 - Implement Rust commands named `tessera_read_text_file` and
   `tessera_write_text_file`.

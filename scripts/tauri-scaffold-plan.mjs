@@ -1,0 +1,278 @@
+#!/usr/bin/env node
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import process from 'node:process';
+
+const planPath = getArgValue('--plan') ?? 'TAURI_SCAFFOLD_PLAN.json';
+const packageJsonPath = getArgValue('--package') ?? 'package.json';
+const contractPath = getArgValue('--contract') ?? 'TAURI_SCAFFOLD_CONTRACT.md';
+const tauriPlanPath = getArgValue('--tauri-plan') ?? 'TAURI_PLAN.md';
+const listFiles = process.argv.includes('--list-files');
+const listPackageChanges = process.argv.includes('--list-package-changes');
+const failures = [];
+const passes = [];
+
+function getArgValue(flag) {
+  const index = process.argv.indexOf(flag);
+  if (index === -1) return null;
+  return process.argv[index + 1] ?? null;
+}
+
+function pass(message) {
+  passes.push(message);
+}
+
+function fail(message) {
+  failures.push(message);
+}
+
+function fileExists(path) {
+  return existsSync(path) && statSync(path).isFile();
+}
+
+function readText(path) {
+  return readFileSync(path, 'utf8');
+}
+
+function readJson(path) {
+  try {
+    return JSON.parse(readText(path));
+  } catch (error) {
+    fail(`${path} is not valid JSON: ${formatError(error)}`);
+    return null;
+  }
+}
+
+function formatError(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function isPlainObject(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isStringArray(value) {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+function requireString(value, label) {
+  if (typeof value === 'string' && value.length > 0) {
+    return true;
+  }
+
+  fail(`${label} must be a non-empty string`);
+  return false;
+}
+
+function requireStringArray(value, label) {
+  if (isStringArray(value) && value.length > 0) {
+    return true;
+  }
+
+  fail(`${label} must be a non-empty string array`);
+  return false;
+}
+
+function validatePlan(plan) {
+  if (!plan) return;
+
+  if (plan.schemaVersion === 1) {
+    pass('schemaVersion: 1');
+  } else {
+    fail('schemaVersion must be 1');
+  }
+
+  if (plan.approvalRequired === true) {
+    pass('approvalRequired: true');
+  } else {
+    fail('approvalRequired must be true');
+  }
+
+  requireStringArray(plan.preApprovalGates, 'preApprovalGates');
+  validatePackageChanges(plan.packageChanges);
+  validateScaffoldFiles(plan.scaffoldFiles);
+  validateNativeCommands(plan.nativeCommands);
+  requireStringArray(plan.desktopSmoke, 'desktopSmoke');
+  requireStringArray(plan.nonGoals, 'nonGoals');
+}
+
+function validatePackageChanges(packageChanges) {
+  if (!isPlainObject(packageChanges)) {
+    fail('packageChanges must be an object');
+    return;
+  }
+
+  for (const section of ['dependencies', 'devDependencies', 'scripts']) {
+    const value = packageChanges[section];
+    if (!isPlainObject(value) || Object.keys(value).length === 0) {
+      fail(`packageChanges.${section} must be a non-empty object`);
+      continue;
+    }
+
+    for (const [name, spec] of Object.entries(value)) {
+      requireString(name, `packageChanges.${section} key`);
+      requireString(spec, `packageChanges.${section}.${name}`);
+      pass(`planned ${section}: ${name}`);
+    }
+  }
+}
+
+function validateScaffoldFiles(scaffoldFiles) {
+  if (!Array.isArray(scaffoldFiles) || scaffoldFiles.length === 0) {
+    fail('scaffoldFiles must be a non-empty array');
+    return;
+  }
+
+  const paths = new Set();
+  for (const [index, file] of scaffoldFiles.entries()) {
+    const label = `scaffoldFiles[${index}]`;
+    if (!isPlainObject(file)) {
+      fail(`${label} must be an object`);
+      continue;
+    }
+
+    if (requireString(file.path, `${label}.path`)) {
+      checkUnique(paths, file.path, 'scaffold file path');
+    }
+    requireString(file.purpose, `${label}.purpose`);
+    requireStringArray(file.requiredTokens, `${label}.requiredTokens`);
+  }
+}
+
+function validateNativeCommands(nativeCommands) {
+  if (!Array.isArray(nativeCommands) || nativeCommands.length === 0) {
+    fail('nativeCommands must be a non-empty array');
+    return;
+  }
+
+  const commandNames = new Set();
+  for (const [index, command] of nativeCommands.entries()) {
+    const label = `nativeCommands[${index}]`;
+    if (!isPlainObject(command)) {
+      fail(`${label} must be an object`);
+      continue;
+    }
+
+    if (requireString(command.name, `${label}.name`)) {
+      checkUnique(commandNames, command.name, 'native command');
+    }
+    requireStringArray(command.args, `${label}.args`);
+    requireString(command.return, `${label}.return`);
+  }
+}
+
+function checkUnique(seen, value, label) {
+  if (seen.has(value)) {
+    fail(`Duplicate ${label}: ${value}`);
+  } else {
+    seen.add(value);
+    pass(`${label}: ${value}`);
+  }
+}
+
+function checkDocs(plan) {
+  if (!plan) return;
+
+  const contractText = readRequiredDoc(contractPath);
+  const tauriPlanText = readRequiredDoc(tauriPlanPath);
+  const combinedDocs = `${contractText}\n${tauriPlanText}`;
+
+  for (const gate of plan.preApprovalGates ?? []) {
+    checkContains(combinedDocs, gate, `pre-approval gate documented: ${gate}`);
+  }
+
+  for (const section of ['dependencies', 'devDependencies']) {
+    for (const name of Object.keys(plan.packageChanges?.[section] ?? {})) {
+      checkContains(contractText, name, `${section} documented: ${name}`);
+    }
+  }
+
+  for (const [script, command] of Object.entries(plan.packageChanges?.scripts ?? {})) {
+    checkContains(combinedDocs, script, `script documented: ${script}`);
+    checkContains(combinedDocs, command, `script command documented: ${command}`);
+  }
+
+  for (const file of plan.scaffoldFiles ?? []) {
+    checkContains(contractText, file.path, `scaffold file documented: ${file.path}`);
+  }
+
+  for (const command of plan.nativeCommands ?? []) {
+    checkContains(contractText, command.name, `native command documented: ${command.name}`);
+    for (const arg of command.args) {
+      checkContains(contractText, arg, `native command arg documented: ${command.name}.${arg}`);
+    }
+  }
+}
+
+function readRequiredDoc(path) {
+  if (!fileExists(path)) {
+    fail(`required document missing: ${path}`);
+    return '';
+  }
+
+  pass(`required document: ${path}`);
+  return readText(path);
+}
+
+function checkContains(text, token, message) {
+  if (text.includes(token)) {
+    pass(message);
+  } else {
+    fail(`missing documentation token: ${token}`);
+  }
+}
+
+function checkPackageScript(plan) {
+  if (!plan || !fileExists(packageJsonPath)) {
+    if (!fileExists(packageJsonPath)) fail(`package file missing: ${packageJsonPath}`);
+    return;
+  }
+
+  const packageJson = readJson(packageJsonPath);
+  if (!packageJson) return;
+
+  const script = packageJson.scripts?.['tauri:scaffold:plan'];
+  if (typeof script === 'string' && script.includes('scripts/tauri-scaffold-plan.mjs')) {
+    pass('package script: tauri:scaffold:plan');
+  } else {
+    fail('package.json must define tauri:scaffold:plan using scripts/tauri-scaffold-plan.mjs');
+  }
+
+  for (const gate of plan.preApprovalGates ?? []) {
+    const scriptName = gate.replace(/^npm run /, '');
+    if (gate.startsWith('npm run ') && typeof packageJson.scripts?.[scriptName] === 'string') {
+      pass(`pre-approval package script exists: ${scriptName}`);
+    } else if (gate.startsWith('npm run ')) {
+      fail(`pre-approval package script missing: ${scriptName}`);
+    }
+  }
+}
+
+function printResults() {
+  console.log('Tessera Tauri scaffold plan');
+  console.log(`plan: ${planPath}`);
+
+  for (const message of passes) {
+    console.log(`ok  ${message}`);
+  }
+
+  for (const message of failures) {
+    console.error(`fail ${message}`);
+  }
+}
+
+const plan = readJson(planPath);
+validatePlan(plan);
+checkDocs(plan);
+checkPackageScript(plan);
+
+if (failures.length === 0 && listFiles) {
+  console.log(JSON.stringify(plan.scaffoldFiles, null, 2));
+} else if (failures.length === 0 && listPackageChanges) {
+  console.log(JSON.stringify(plan.packageChanges, null, 2));
+} else {
+  printResults();
+}
+
+if (failures.length > 0) {
+  process.exit(1);
+}

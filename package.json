@@ -13,6 +13,7 @@
     "test": "npm run strict:boundaries && npm run interaction:hotpath && node scripts/write-test-package.mjs && tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js",
     "foundation:gate": "node scripts/foundation-gate.mjs",
     "preview": "vite preview",
+    "tauri:scaffold:plan": "node scripts/tauri-scaffold-plan.mjs",
     "tauri:readiness": "node scripts/tauri-readiness.mjs",
     "tauri:gate": "node scripts/tauri-readiness.mjs --with-web-gates"
   },

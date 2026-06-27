@@ -12,6 +12,7 @@ const scaffoldDir = 'src-tauri';
 const requiredFrontendFiles = [
   'TAURI_PLAN.md',
   'TAURI_SCAFFOLD_CONTRACT.md',
+  'TAURI_SCAFFOLD_PLAN.json',
   'src/model/documentFile.ts',
   'src/model/documentRepository.ts',
   'src/platform/nativeDocumentRepository.ts',
@@ -220,6 +221,7 @@ function checkPackage(packageJson) {
     'test',
     'browser:smoke:manifest',
     'foundation:gate',
+    'tauri:scaffold:plan',
     'tauri:readiness',
     'tauri:gate',
   ]) {

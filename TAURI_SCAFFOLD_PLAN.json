@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "approvalRequired": true,
+  "preApprovalGates": [
+    "npm run foundation:gate",
+    "npm run browser:smoke:manifest",
+    "npm run tauri:scaffold:plan",
+    "npm run tauri:readiness",
+    "npm run tauri:gate"
+  ],
+  "packageChanges": {
+    "dependencies": {
+      "@tauri-apps/api": "2",
+      "@tauri-apps/plugin-dialog": "2"
+    },
+    "devDependencies": {
+      "@tauri-apps/cli": "2"
+    },
+    "scripts": {
+      "tauri:dev": "tauri dev",
+      "tauri:build": "tauri build"
+    }
+  },
+  "scaffoldFiles": [
+    {
+      "path": "src-tauri/Cargo.toml",
+      "purpose": "Rust crate manifest for the Tauri shell and plugins.",
+      "requiredTokens": ["tauri", "tauri-plugin-dialog", "serde", "serde_json"]
+    },
+    {
+      "path": "src-tauri/tauri.conf.json",
+      "purpose": "Tauri app configuration that keeps the existing Vite build flow.",
+      "requiredTokens": [
+        "Tessera",
+        "npm run dev",
+        "npm run build",
+        "5173",
+        "../dist"
+      ]
+    },
+    {
+      "path": "src-tauri/src/lib.rs",
+      "purpose": "Rust command boundary for Tessera file read/write operations.",
+      "requiredTokens": [
+        "#[tauri::command]",
+        "tessera_read_text_file",
+        "tessera_write_text_file",
+        "tauri_plugin_dialog::init()",
+        "tauri::generate_handler!"
+      ]
+    },
+    {
+      "path": "src/main.tauri.tsx",
+      "purpose": "Tauri frontend entry that installs native adapters before mounting React.",
+      "requiredTokens": [
+        "./index.css",
+        "katex/dist/katex.min.css",
+        "@tauri-apps/api/core",
+        "@tauri-apps/plugin-dialog",
+        "bootstrapTesseraTauriApp",
+        "deps",
+        "commands",
+        "dialogs",
+        "invoke",
+        "open",
+        "save"
+      ]
+    }
+  ],
+  "nativeCommands": [
+    {
+      "name": "tessera_read_text_file",
+      "args": ["path"],
+      "return": "Result<String, String>"
+    },
+    {
+      "name": "tessera_write_text_file",
+      "args": ["path", "contents"],
+      "return": "Result<(), String>"
+    }
+  ],
+  "desktopSmoke": [
+    "npm run tauri:gate",
+    "npm run tauri:dev launches the desktop shell",
+    "Save As writes a .tessera file and marks the document clean",
+    "Open validates a .tessera file before replacing the scene",
+    "Open clears undo/redo history from the previous document",
+    "picker cancellation leaves the current dirty document intact",
+    "close/reopen restores object positions, z-order, text, formulas, and shapes",
+    "Phase 1 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass",
+    "Phase 2 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass"
+  ],
+  "nonGoals": [
+    "plugin loading",
+    "export",
+    "auto-updater",
+    "multi-window behavior",
+    "sync",
+    "new document model"
+  ]
+}

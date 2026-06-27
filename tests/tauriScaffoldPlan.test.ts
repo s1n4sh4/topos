@@ -1,0 +1,220 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { test } from 'node:test';
+import * as assert from 'node:assert/strict';
+
+const planScript = resolve(process.cwd(), 'scripts/tauri-scaffold-plan.mjs');
+
+interface PlannedScaffoldFile {
+  path: string;
+  purpose: string;
+  requiredTokens: string[];
+}
+
+interface PlannedPackageChanges {
+  dependencies: Record<string, string>;
+  devDependencies: Record<string, string>;
+  scripts: Record<string, string>;
+}
+
+function runPlan(args: string[], cwd = process.cwd()) {
+  return spawnSync(process.execPath, [planScript, ...args], {
+    cwd,
+    encoding: 'utf8',
+  });
+}
+
+function createFixture(name: string): string {
+  const root = join(tmpdir(), `tessera-tauri-plan-${process.pid}-${name}`);
+  rmSync(root, { recursive: true, force: true });
+  mkdirSync(root, { recursive: true });
+  writeText(
+    root,
+    'package.json',
+    JSON.stringify(
+      {
+        type: 'module',
+        scripts: {
+          'tauri:scaffold:plan': 'node scripts/tauri-scaffold-plan.mjs',
+          'foundation:gate': 'node scripts/foundation-gate.mjs',
+          'browser:smoke:manifest': 'node scripts/browser-smoke-manifest.mjs',
+        },
+      },
+      null,
+      2,
+    ),
+  );
+  writeText(
+    root,
+    'TAURI_SCAFFOLD_CONTRACT.md',
+    [
+      '@tauri-apps/api',
+      '@tauri-apps/plugin-dialog',
+      '@tauri-apps/cli',
+      'src/main.tauri.tsx',
+      'src-tauri/Cargo.toml',
+      'tessera_read_text_file',
+      'path',
+      'contents',
+      'tauri:dev',
+      'tauri dev',
+    ].join('\n'),
+  );
+  writeText(
+    root,
+    'TAURI_PLAN.md',
+    [
+      'npm run foundation:gate',
+      'npm run browser:smoke:manifest',
+      'npm run tauri:scaffold:plan',
+      'tauri:build',
+      'tauri build',
+    ].join('\n'),
+  );
+  return root;
+}
+
+function writeText(root: string, path: string, text: string): void {
+  const fullPath = join(root, path);
+  mkdirSync(dirname(fullPath), { recursive: true });
+  writeFileSync(fullPath, text);
+}
+
+function writePlan(root: string, overrides: Record<string, unknown> = {}): void {
+  const plan = {
+    schemaVersion: 1,
+    approvalRequired: true,
+    preApprovalGates: [
+      'npm run foundation:gate',
+      'npm run browser:smoke:manifest',
+      'npm run tauri:scaffold:plan',
+    ],
+    packageChanges: {
+      dependencies: {
+        '@tauri-apps/api': '2',
+        '@tauri-apps/plugin-dialog': '2',
+      },
+      devDependencies: {
+        '@tauri-apps/cli': '2',
+      },
+      scripts: {
+        'tauri:dev': 'tauri dev',
+        'tauri:build': 'tauri build',
+      },
+    },
+    scaffoldFiles: [
+      {
+        path: 'src/main.tauri.tsx',
+        purpose: 'entry',
+        requiredTokens: ['bootstrapTesseraTauriApp'],
+      },
+      {
+        path: 'src-tauri/Cargo.toml',
+        purpose: 'manifest',
+        requiredTokens: ['tauri'],
+      },
+    ],
+    nativeCommands: [
+      {
+        name: 'tessera_read_text_file',
+        args: ['path'],
+        return: 'Result<String, String>',
+      },
+      {
+        name: 'tessera_write_text_file',
+        args: ['path', 'contents'],
+        return: 'Result<(), String>',
+      },
+    ],
+    desktopSmoke: ['npm run tauri:gate'],
+    nonGoals: ['sync'],
+    ...overrides,
+  };
+
+  writeText(root, 'TAURI_SCAFFOLD_PLAN.json', JSON.stringify(plan, null, 2));
+}
+
+test('Tauri scaffold plan lists planned files and package changes', () => {
+  const filesResult = runPlan(['--list-files']);
+  const packageResult = runPlan(['--list-package-changes']);
+
+  assert.equal(filesResult.status, 0, filesResult.stderr || filesResult.stdout);
+  assert.equal(packageResult.status, 0, packageResult.stderr || packageResult.stdout);
+
+  const files = JSON.parse(filesResult.stdout) as PlannedScaffoldFile[];
+  const packageChanges = JSON.parse(packageResult.stdout) as PlannedPackageChanges;
+
+  assert.deepEqual(
+    files.map((file) => file.path),
+    [
+      'src-tauri/Cargo.toml',
+      'src-tauri/tauri.conf.json',
+      'src-tauri/src/lib.rs',
+      'src/main.tauri.tsx',
+    ],
+  );
+  assert.equal(packageChanges.dependencies['@tauri-apps/api'], '2');
+  assert.equal(packageChanges.dependencies['@tauri-apps/plugin-dialog'], '2');
+  assert.equal(packageChanges.devDependencies['@tauri-apps/cli'], '2');
+  assert.equal(packageChanges.scripts['tauri:dev'], 'tauri dev');
+  assert.equal(packageChanges.scripts['tauri:build'], 'tauri build');
+});
+
+test('Tauri scaffold plan rejects duplicate scaffold files', () => {
+  const root = createFixture('duplicate-files');
+  writePlan(root, {
+    scaffoldFiles: [
+      {
+        path: 'src/main.tauri.tsx',
+        purpose: 'entry',
+        requiredTokens: ['bootstrapTesseraTauriApp'],
+      },
+      {
+        path: 'src/main.tauri.tsx',
+        purpose: 'entry copy',
+        requiredTokens: ['bootstrapTesseraTauriApp'],
+      },
+    ],
+  });
+
+  const result = runPlan(['--plan', 'TAURI_SCAFFOLD_PLAN.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('Duplicate scaffold file path: src/main.tauri.tsx'));
+});
+
+test('Tauri scaffold plan rejects contract and package drift', () => {
+  const root = createFixture('contract-drift');
+  writePlan(root, {
+    preApprovalGates: ['npm run missing:gate'],
+    packageChanges: {
+      dependencies: {
+        '@tauri-apps/api': '2',
+      },
+      devDependencies: {
+        '@tauri-apps/cli': '2',
+      },
+      scripts: {
+        'tauri:dev': 'tauri dev',
+      },
+    },
+    nativeCommands: [
+      {
+        name: 'tessera_missing_command',
+        args: ['path'],
+        return: 'Result<String, String>',
+      },
+    ],
+  });
+
+  const result = runPlan(['--plan', 'TAURI_SCAFFOLD_PLAN.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('missing documentation token: npm run missing:gate'));
+  assert.ok(output.includes('pre-approval package script missing: missing:gate'));
+  assert.ok(output.includes('missing documentation token: tessera_missing_command'));
+});

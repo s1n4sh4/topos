@@ -2,7 +2,9 @@
 
 This is the exact boundary for the first real Tauri shell. It is intentionally
 written before adding Tauri dependencies so the scaffold can be reviewed as a
-small, auditable change.
+small, auditable change. `TAURI_SCAFFOLD_PLAN.json` is the machine-readable
+dry-run version of this contract, and `npm run tauri:scaffold:plan` validates
+that the plan, this file, `TAURI_PLAN.md`, and `package.json` stay aligned.
 
 ## Dependency Boundary
 
@@ -83,13 +85,14 @@ Before scaffold approval:
 
 - `npm run foundation:gate`
 - `npm run browser:smoke:manifest`
+- `npm run tauri:scaffold:plan`
 - `npm run tauri:readiness`
 - `npm run tauri:gate`
 
 After scaffold approval, add:
 
-- `tauri:dev`: local desktop app development
-- `tauri:build`: production desktop build
+- `tauri:dev`: `tauri dev` for local desktop app development
+- `tauri:build`: `tauri build` for production desktop builds
 
 `npm run tauri:gate` remains the promotion gate and must pass before merging
 desktop work back into a stable integration branch.
