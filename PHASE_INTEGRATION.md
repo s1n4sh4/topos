@@ -23,6 +23,8 @@ older broad Phase 2/3 prototype branch.
   `codex/tauri-scaffold-dry-run-plan`
 - Current Tauri lockfile boundary gate:
   `codex/tauri-lockfile-boundary-gate`
+- Current Tauri scaffold template gate:
+  `codex/tauri-scaffold-template-gate`
 - Current Phase 1 Tauri-gate verification:
   `codex/phase1-tauri-gate-verification`
 - Current Phase 1 strict-boundary gate:
@@ -72,12 +74,13 @@ older broad Phase 2/3 prototype branch.
 | `codex/tauri-phase0-native-boundary` | verified separately | Tightens `npm run tauri:readiness` so that, once `src-tauri/` exists, the scaffold must keep the agreed frontend entry imports, `bootstrapTesseraTauriApp({ deps })` shape, Tauri command argument names, shared `generate_handler![...]`, and `tauri:dev` / `tauri:build` script commands. Verified with `npm run test` and `npm run foundation:gate` (52/52 tests). No Tauri dependencies or `src-tauri/` are added. |
 | `codex/tauri-scaffold-dry-run-plan` | verified separately | Adds `TAURI_SCAFFOLD_PLAN.json` and `npm run tauri:scaffold:plan` so the first real scaffold's package changes, required files, native command signatures, smoke gates, and non-goals are machine-checkable before dependency approval. `npm run foundation:gate` now includes this dry-run plan. No Tauri dependencies or `src-tauri/` are added. |
 | `codex/tauri-lockfile-boundary-gate` | verified separately | Extends `npm run tauri:readiness` to check `package-lock.json` as well as `package.json`: pre-scaffold lockfiles must not contain Tauri package entries, and scaffolded lockfiles must include the required Tauri root dependencies and `node_modules/@tauri-apps/*` entries. Verified with `npm run tauri:readiness`, `npm run test` (60/60), and `npm run foundation:gate`. No Tauri dependencies or `src-tauri/` are added. |
+| `codex/tauri-scaffold-template-gate` | verified separately | Adds `templates/tauri-scaffold/` with the planned `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `src-tauri/src/lib.rs`, and `src/main.tauri.tsx` contents, plus `npm run tauri:scaffold:template` to verify those templates against `TAURI_SCAFFOLD_PLAN.json`. Verified with `npm run tauri:scaffold:template`, `npm run tauri:scaffold:plan`, `npm run tauri:readiness`, `npm run test` (63/63), and `npm run foundation:gate`. No Tauri dependencies or real `src-tauri/` are added. |
 
 ## Foundation Gate Integration
 
 | Branch | Status | Verification |
 | --- | --- | --- |
-| `codex/phase1-2-foundation-gates` | current foundation integration | Merges `codex/phase1-strict-boundary-gate`, `codex/phase2-hotpath-hardening`, and `codex/tauri-readiness-gate` onto `codex/phase2-interaction-regression-verification`. `npm run foundation:gate` runs strict boundary audit, interaction hot-path audit, browser smoke manifest validation, Tauri scaffold dry-run plan validation, typecheck, tests, build, and Tauri readiness; `npm run tauri:gate` remains the scaffold promotion gate. |
+| `codex/phase1-2-foundation-gates` | current foundation integration | Merges `codex/phase1-strict-boundary-gate`, `codex/phase2-hotpath-hardening`, and `codex/tauri-readiness-gate` onto `codex/phase2-interaction-regression-verification`. `npm run foundation:gate` runs strict boundary audit, interaction hot-path audit, browser smoke manifest validation, Tauri scaffold dry-run plan validation, Tauri scaffold template validation, typecheck, tests, build, and Tauri readiness; `npm run tauri:gate` remains the scaffold promotion gate. |
 
 ## Next Candidate Slices
 

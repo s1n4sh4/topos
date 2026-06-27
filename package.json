@@ -14,6 +14,7 @@
     "foundation:gate": "node scripts/foundation-gate.mjs",
     "preview": "vite preview",
     "tauri:scaffold:plan": "node scripts/tauri-scaffold-plan.mjs",
+    "tauri:scaffold:template": "node scripts/tauri-scaffold-template.mjs",
     "tauri:readiness": "node scripts/tauri-readiness.mjs",
     "tauri:gate": "node scripts/tauri-readiness.mjs --with-web-gates"
   },

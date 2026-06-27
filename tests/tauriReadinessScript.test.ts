@@ -50,6 +50,7 @@ function writePackageJson(root: string, options: FixtureOptions): void {
     'browser:smoke:manifest': 'node scripts/browser-smoke-manifest.mjs',
     'foundation:gate': 'node scripts/foundation-gate.mjs',
     'tauri:scaffold:plan': 'node scripts/tauri-scaffold-plan.mjs',
+    'tauri:scaffold:template': 'node scripts/tauri-scaffold-template.mjs',
     'tauri:readiness': 'node scripts/tauri-readiness.mjs',
     'tauri:gate': 'node scripts/tauri-readiness.mjs --with-web-gates',
   };

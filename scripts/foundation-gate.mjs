@@ -7,6 +7,7 @@ const steps = [
   ['interaction hot path', 'npm', ['run', 'interaction:hotpath']],
   ['browser smoke manifest', 'npm', ['run', 'browser:smoke:manifest']],
   ['Tauri scaffold plan', 'npm', ['run', 'tauri:scaffold:plan']],
+  ['Tauri scaffold template', 'npm', ['run', 'tauri:scaffold:template']],
   ['typecheck', 'npm', ['run', 'typecheck']],
   ['tests', 'npm', ['run', 'test']],
   ['build', 'npm', ['run', 'build']],

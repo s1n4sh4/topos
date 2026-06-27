@@ -5,6 +5,7 @@
     "npm run foundation:gate",
     "npm run browser:smoke:manifest",
     "npm run tauri:scaffold:plan",
+    "npm run tauri:scaffold:template",
     "npm run tauri:readiness",
     "npm run tauri:gate"
   ],

@@ -223,6 +223,7 @@ function checkPackage(packageJson) {
     'browser:smoke:manifest',
     'foundation:gate',
     'tauri:scaffold:plan',
+    'tauri:scaffold:template',
     'tauri:readiness',
     'tauri:gate',
   ]) {
