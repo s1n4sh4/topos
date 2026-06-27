@@ -7,12 +7,14 @@ older broad Phase 2/3 prototype branch.
 
 - Baseline: `master`
 - Current clean integration: `codex/phase2-integration-clean`
+- Current desktop storage adapter: `codex/tauri-storage-phase2-adapter`
 - Verified slices merged here:
   - `codex/phase2-line-arrow-core`
   - `codex/phase2-text-formula-core`
   - `codex/phase2-object-clipboard-core` design, adapted in-place for structured
     text/formula objects
-- Desktop storage prep remains separate: `codex/tauri-storage-prep`
+- Older desktop storage prep remains separate as a reference:
+  `codex/tauri-storage-prep`
 - Archived broad prototype remains separate: `codex/phase2-3-archive`
 
 ## Merged Slices
@@ -27,8 +29,9 @@ older broad Phase 2/3 prototype branch.
 
 Merge only one verified capability at a time:
 
-- `codex/tauri-storage-prep` after deciding whether storage should land before
-  or after text/formula schema changes.
+- `codex/tauri-storage-phase2-adapter`, adapted from the older storage prep
+  design onto the current structured text/formula schema, after file
+  round-trip/open-save tests pass.
 
 ## Gates
 

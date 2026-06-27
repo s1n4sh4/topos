@@ -81,7 +81,7 @@ repo + Vite + TS + 框架;对象模型 schema v0;命令层骨架;接入 Yjs;渲�
 缩放/旋转手柄;吸附对齐参考线;z 序/成组;撤销重做完善;触屏/触控笔/触控板(含滚轮-捏合归一)。
 
 **Phase 4 — 本地化与持久化**
-Tauri 壳;vault 文件格式落地;导出自包含 HTML/SVG;vault 索引(跨笔记链接、全局搜索)。
+Tauri 壳;vault 文件格式落地;导出自包含 HTML/SVG;vault 索引(跨笔记链接、全局搜索)。桌面化的具体边界、文件格式和验收门槛记录在 `TAURI_PLAN.md`。
 
 **Phase 5 — 高级内容**
 Typst(typst.ts,注意字体打包 / `@preview` 包的虚拟 resolver);HTML 嵌入(DOMPurify + sandboxed iframe + CSP);可选 TS 交互块(esbuild-wasm/sucrase 转译 + iframe/QuickJS 沙箱)。

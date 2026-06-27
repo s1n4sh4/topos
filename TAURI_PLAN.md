@@ -1,0 +1,58 @@
+# Tessera Tauri Plan
+
+This file tracks the concrete path from the current web prototype to a Tauri
+desktop app. `PROJECT_PLAN.md` keeps the long-term roadmap; this file keeps the
+desktop-specific integration gates.
+
+## Current Ground Rules
+
+- Tauri must not own the scene model. The source of truth remains the plain
+  Tessera scene graph (`Snapshot` / `Obj`) plus the command layer.
+- File I/O must enter through `DocumentRepository`, not through React components
+  or command handlers.
+- Opening a file replaces the scene and clears undo/redo history. It is not an
+  undoable canvas command.
+- Saving serializes the current scene with `stringifyTesseraDocument`; loading
+  validates with `parseTesseraDocument` before mutating the active store.
+- Browser IndexedDB persistence is a development convenience. A Tauri document
+  must be recoverable from a `.tessera` file alone.
+
+## Storage Boundary
+
+This branch adapts the earlier `codex/tauri-storage-prep` storage boundary onto
+the clean Phase 2 schema instead of merging that older branch directly.
+
+- `src/model/documentFile.ts`
+  - versioned `tessera.scene` format, currently version `1`
+  - `Snapshot -> JSON text`
+  - `JSON text -> Snapshot`
+  - validation for object identity, z-order integrity, object shape, and version
+  - Phase 2 object coverage: structured text docs, formulas, rects, ellipses,
+    lines, and arrows
+- `src/model/documentRepository.ts`
+  - `DocumentRepository` interface: `read`, `write`, `create`
+  - `DocumentSession`: open/save/saveAs, dirty tracking, undo-history clearing
+  - `MemoryDocumentRepository` for tests and future non-filesystem previews
+
+## Next Adapter
+
+Add a Tauri-backed repository that implements the same interface:
+
+- `read(ref)` calls Tauri/Rust file read for the selected path.
+- `write(ref, contents)` writes atomically to the selected path.
+- `create(name, contents)` is used by Save As after the user picks a target path.
+- The adapter returns a stable `DocumentRef` whose `id` is the canonical path and
+  whose `name` is the display filename.
+
+## Desktop MVP Gates
+
+- New document starts as untitled and dirty only after a model mutation.
+- Save As writes a `.tessera` file and marks the session clean.
+- Open validates the file before replacing the scene.
+- Open clears undo/redo history from the previous document.
+- Close/reopen restores the same objects and z-order from the file.
+- Phase 1 interaction tests still pass: zoom anchor, click/shift/marquee
+  selection, multi-object drag, command undo granularity.
+- Phase 2 interaction smoke still passes before desktop file work is promoted:
+  line/arrow body drag, endpoint drag, inline math static render, formula edit,
+  and object clipboard copy/paste.
