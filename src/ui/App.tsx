@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { nanoid } from 'nanoid';
 import { ModelStore } from '../model/store';
 import { CommandDispatcher } from '../commands/dispatch';
-import { DocumentSession, MemoryDocumentRepository } from '../model/documentRepository';
+import { DocumentSession } from '../model/documentRepository';
+import { createRuntimeDocumentRepository } from '../platform/runtimeDocumentRepository';
 import { useSnapshot } from './useSnapshot';
 import { useDocumentSessionState } from './useDocumentSessionState';
 import { renderObjects } from '../render/render';
@@ -22,8 +23,9 @@ import type { Obj } from '../model/types';
 export function App() {
   const [store] = useState(() => new ModelStore());
   const [dispatcher] = useState(() => new CommandDispatcher(store));
+  const [documentRuntime] = useState(() => createRuntimeDocumentRepository());
   const [documentSession] = useState(
-    () => new DocumentSession(store, dispatcher, new MemoryDocumentRepository()),
+    () => new DocumentSession(store, dispatcher, documentRuntime.repository),
   );
   const [documentError, setDocumentError] = useState<string | null>(null);
   const snapshot = useSnapshot(store);
@@ -97,6 +99,22 @@ export function App() {
     }
   };
 
+  const openDocument = async (): Promise<void> => {
+    const repository = documentRuntime.openableRepository;
+    if (!repository || documentState.dirty) return;
+    try {
+      const ref = await repository.pickOpenRef();
+      if (!ref) {
+        setDocumentError(null);
+        return;
+      }
+      await documentSession.open(ref);
+      setDocumentError(null);
+    } catch (err) {
+      setDocumentError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   const editingObj = editingId ? snapshot.objects.get(editingId) : undefined;
 
   return (
@@ -106,11 +124,13 @@ export function App() {
         camera={camera}
         documentState={documentState}
         documentError={documentError}
+        canOpenDocument={documentRuntime.openableRepository !== null}
         selectionSize={selection.size}
         onResetZoom={resetZoom}
         onDelete={deleteSelection}
         onAddText={addText}
         onAddFormula={addFormula}
+        onOpenDocument={() => void openDocument()}
         onSaveDocument={() => void saveDocument()}
       />
       <div

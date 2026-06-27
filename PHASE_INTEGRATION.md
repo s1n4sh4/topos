@@ -10,6 +10,7 @@ older broad Phase 2/3 prototype branch.
 - Current desktop storage adapter: `codex/tauri-storage-phase2-adapter`
 - Current document session UI wiring: `codex/document-session-ui-wiring`
 - Current native repository bridge: `codex/native-document-repository-bridge`
+- Current runtime repository wiring: `codex/runtime-document-repository-wiring`
 - Verified slices merged here:
   - `codex/phase2-line-arrow-core`
   - `codex/phase2-text-formula-core`
@@ -38,6 +39,9 @@ Merge only one verified capability at a time:
   browser toolbar smoke pass.
 - `codex/native-document-repository-bridge`, after fake-bridge tests prove
   native path refs, file filters, read/write, and picker cancellation semantics.
+- `codex/runtime-document-repository-wiring`, after runtime factory tests and a
+  browser smoke prove the web fallback keeps Open disabled and Save/dirty still
+  works.
 
 ## Gates
 

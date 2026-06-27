@@ -9,11 +9,13 @@ interface ToolbarProps {
   camera: Camera;
   documentState: DocumentSessionState;
   documentError: string | null;
+  canOpenDocument: boolean;
   selectionSize: number;
   onResetZoom: () => void;
   onDelete: () => void;
   onAddText: () => void;
   onAddFormula: () => void;
+  onOpenDocument: () => void;
   onSaveDocument: () => void;
 }
 
@@ -25,11 +27,13 @@ export function Toolbar({
   camera,
   documentState,
   documentError,
+  canOpenDocument,
   selectionSize,
   onResetZoom,
   onDelete,
   onAddText,
   onAddFormula,
+  onOpenDocument,
   onSaveDocument,
 }: ToolbarProps) {
   useSyncExternalStore(dispatcher.onStackChange, dispatcher.getStackKey, dispatcher.getStackKey);
@@ -90,6 +94,13 @@ export function Toolbar({
       >
         {documentState.displayName}
       </span>
+      <button
+        onClick={onOpenDocument}
+        disabled={!canOpenDocument || documentState.dirty}
+        title={documentState.dirty ? 'Save before opening another document' : 'Open a Tessera document'}
+      >
+        Open
+      </button>
       <button
         onClick={onSaveDocument}
         disabled={!documentState.dirty}

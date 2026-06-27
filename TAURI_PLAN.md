@@ -48,6 +48,14 @@ the clean Phase 2 schema instead of merging that older branch directly.
     picker, Open picker
   - this layer has no Tauri import yet; tests use a fake bridge to lock the
     path-ref, filter, cancellation, read, and write semantics
+- Runtime repository wiring
+  - `src/platform/runtimeDocumentRepository.ts` selects the document repository
+    at startup
+  - browser/dev mode falls back to `MemoryDocumentRepository`
+  - native mode is enabled by providing
+    `globalThis.__TESSERA_NATIVE_FILE_BRIDGE__`
+  - `App` constructs `DocumentSession` from this runtime factory, so future
+    Tauri work should only provide the bridge implementation
 
 ## Next Adapter
 
@@ -61,6 +69,8 @@ Add a Tauri-backed `NativeFileBridge` implementation:
   `null` when canceled.
 - `NativeDocumentRepository` then returns a stable `DocumentRef` whose `id` is
   the canonical path and whose `name` is the display filename.
+- The Tauri bootstrap should install the bridge before React mounts:
+  `globalThis.__TESSERA_NATIVE_FILE_BRIDGE__ = bridge`.
 
 ## Desktop MVP Gates
 
@@ -71,6 +81,7 @@ Add a Tauri-backed `NativeFileBridge` implementation:
 - Open clears undo/redo history from the previous document.
 - Close/reopen restores the same objects and z-order from the file.
 - Native picker cancellation leaves the current dirty document intact.
+- The web fallback keeps Open disabled because no native file picker exists.
 - Phase 1 interaction tests still pass: zoom anchor, click/shift/marquee
   selection, multi-object drag, command undo granularity.
 - Phase 2 interaction smoke still passes before desktop file work is promoted:
