@@ -160,6 +160,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       if (!obj || (obj.type !== 'line' && obj.type !== 'arrow')) return;
       const el = worldRef.current?.querySelector(`[data-id="${cssEscape(id)}"]`);
       if (!(el instanceof SVGSVGElement)) return;
+      const lineEls = collectSvgLines(el);
       const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
       viewportRef.current?.setPointerCapture(e.pointerId);
       modeRef.current = {
@@ -170,6 +171,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         startWy: wy,
         start: { x1: obj.x1, y1: obj.y1, x2: obj.x2, y2: obj.y2 },
         el,
+        lineEls,
         handleEl: e.currentTarget instanceof HTMLElement ? e.currentTarget : null,
       };
     },
@@ -288,7 +290,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       if (mode.kind === 'lineEndpoint') {
         const { wx, wy } = screenToWorldAt(sx, sy);
         const g = lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy);
-        applyLineGeometry(mode.el, g);
+        applyLineGeometry(mode.el, mode.lineEls, g);
         moveLineEndpointHandle(mode.handleEl, mode.endpoint, g);
         return;
       }
@@ -368,7 +370,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
             ? Math.abs(g.x1 - mode.start.x1) >= DRAG_THRESHOLD || Math.abs(g.y1 - mode.start.y1) >= DRAG_THRESHOLD
             : Math.abs(g.x2 - mode.start.x2) >= DRAG_THRESHOLD || Math.abs(g.y2 - mode.start.y2) >= DRAG_THRESHOLD;
         if (!moved) {
-          applyLineGeometry(mode.el, mode.start);
+          applyLineGeometry(mode.el, mode.lineEls, mode.start);
           moveLineEndpointHandle(mode.handleEl, mode.endpoint, mode.start);
           return;
         }
@@ -400,7 +402,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       } else if (mode.kind === 'drag') {
         clearDragEls(mode.els);
       } else if (mode.kind === 'lineEndpoint') {
-        applyLineGeometry(mode.el, mode.start);
+        applyLineGeometry(mode.el, mode.lineEls, mode.start);
         moveLineEndpointHandle(mode.handleEl, mode.endpoint, mode.start);
       }
       try {
@@ -661,7 +663,7 @@ function lineEndpointGeometry(
     : { ...mode.start, x2: mode.start.x2 + dx, y2: mode.start.y2 + dy };
 }
 
-function applyLineGeometry(el: SVGSVGElement, g: LineGeometry): void {
+function applyLineGeometry(el: SVGSVGElement, lineEls: readonly SVGLineElement[], g: LineGeometry): void {
   const minX = Math.min(g.x1, g.x2);
   const minY = Math.min(g.y1, g.y2);
   const w = Math.max(1, Math.abs(g.x2 - g.x1));
@@ -677,7 +679,7 @@ function applyLineGeometry(el: SVGSVGElement, g: LineGeometry): void {
   el.setAttribute('width', String(w));
   el.setAttribute('height', String(h));
   el.setAttribute('viewBox', `0 0 ${w} ${h}`);
-  for (const line of el.querySelectorAll('line')) {
+  for (const line of lineEls) {
     line.setAttribute('x1', String(lx1));
     line.setAttribute('y1', String(ly1));
     line.setAttribute('x2', String(lx2));
@@ -699,6 +701,10 @@ function moveLineEndpointHandle(
 
 function isTransformableElement(el: Element): el is TransformableElement {
   return el instanceof HTMLElement || el instanceof SVGElement;
+}
+
+function collectSvgLines(el: SVGSVGElement): SVGLineElement[] {
+  return Array.from(el.querySelectorAll('line')).filter((line): line is SVGLineElement => line instanceof SVGLineElement);
 }
 
 function sameSelection(a: ReadonlySet<Id>, b: ReadonlySet<Id>): boolean {
