@@ -56,21 +56,27 @@ the clean Phase 2 schema instead of merging that older branch directly.
     `globalThis.__TESSERA_NATIVE_FILE_BRIDGE__`
   - `App` constructs `DocumentSession` from this runtime factory, so future
     Tauri work should only provide the bridge implementation
+- Tauri bridge contract
+  - `src/platform/tauriNativeFileBridge.ts` defines the frontend side of the
+    native file bridge without importing Tauri packages
+  - read/write use stable command names: `tessera_read_text_file` and
+    `tessera_write_text_file`
+  - native Open/Save dialogs are injected as adapters and normalized before they
+    reach `DocumentRepository`
+  - `installTauriNativeFileBridge(...)` installs the bridge on
+    `globalThis.__TESSERA_NATIVE_FILE_BRIDGE__` before React mounts
 
 ## Next Adapter
 
-Add a Tauri-backed `NativeFileBridge` implementation:
+Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 
-- `readTextFile(path)` calls Tauri/Rust file read for the selected path.
-- `writeTextFile(path, contents)` writes atomically to the selected path.
-- `pickSaveFile(options)` opens the native Save As dialog and returns a path or
-  `null` when canceled.
-- `pickOpenFile(options)` opens the native Open dialog and returns a path or
-  `null` when canceled.
-- `NativeDocumentRepository` then returns a stable `DocumentRef` whose `id` is
-  the canonical path and whose `name` is the display filename.
-- The Tauri bootstrap should install the bridge before React mounts:
-  `globalThis.__TESSERA_NATIVE_FILE_BRIDGE__ = bridge`.
+- Add `src-tauri/` and the Tauri frontend packages.
+- Implement Rust commands named `tessera_read_text_file` and
+  `tessera_write_text_file`.
+- Create the real frontend bootstrap that passes Tauri `invoke`, Save dialog,
+  and Open dialog adapters into `installTauriNativeFileBridge(...)`.
+- Mount React only after the bridge is installed, so `App` starts in native
+  repository mode.
 
 ## Desktop MVP Gates
 
@@ -82,6 +88,7 @@ Add a Tauri-backed `NativeFileBridge` implementation:
 - Close/reopen restores the same objects and z-order from the file.
 - Native picker cancellation leaves the current dirty document intact.
 - The web fallback keeps Open disabled because no native file picker exists.
+- Tauri mode enables Open and Save As through the installed native bridge.
 - Phase 1 interaction tests still pass: zoom anchor, click/shift/marquee
   selection, multi-object drag, command undo granularity.
 - Phase 2 interaction smoke still passes before desktop file work is promoted:

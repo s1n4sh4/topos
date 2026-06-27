@@ -11,6 +11,7 @@ older broad Phase 2/3 prototype branch.
 - Current document session UI wiring: `codex/document-session-ui-wiring`
 - Current native repository bridge: `codex/native-document-repository-bridge`
 - Current runtime repository wiring: `codex/runtime-document-repository-wiring`
+- Current Tauri bridge contract: `codex/tauri-native-bridge-contract`
 - Verified slices merged here:
   - `codex/phase2-line-arrow-core`
   - `codex/phase2-text-formula-core`
@@ -42,6 +43,9 @@ Merge only one verified capability at a time:
 - `codex/runtime-document-repository-wiring`, after runtime factory tests and a
   browser smoke prove the web fallback keeps Open disabled and Save/dirty still
   works.
+- `codex/tauri-native-bridge-contract`, after tests prove stable Tauri command
+  names, dialog adapter payloads, open-path normalization, and runtime bridge
+  installation.
 
 ## Gates
 
