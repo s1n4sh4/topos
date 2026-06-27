@@ -20,6 +20,21 @@ canvas**. Any object (text, shape, arrow) can be freely positioned and moved.
 - **Formula objects (KaTeX)**: a block formula rendered from LaTeX; double-click
   to edit the raw LaTeX source manually.
 - **Paste normalization**: pasting text on the canvas drops a new text object.
+- **Documents from a template**: toolbar **+ Doc** embeds a wide (~720px),
+  continuous **Obsidian-like markdown editor** in the canvas — one `text` object
+  (`variant: 'doc'`) holding the whole parsed body (headings, lists, inline &
+  display math). Drag it to move; **double-click to edit it like a note**.
+- **Editor right-click menu**: while editing any text/doc, **right-click** for
+  formatting (bold, italic, strike, code, headings, lists). In a doc the menu also
+  has **⤴ Pop out selection**: *exactly* the selected text is moved onto the canvas
+  as its own note/formula, dropped beside where it came from and auto-anti-stacked
+  (the doc reflows; one undo step).
+- **Inline multi-select**: hold **Cmd/Ctrl** and drag extra text spans to add them
+  to a highlighted set, then **Pop out selection** moves all of them out at once.
+- **Editing + canvas**: a text/doc being edited caps its height and scrolls
+  vertically when the wheel is over it; the wheel over empty canvas still pans/zooms
+  (the canvas isn't frozen while editing). See `SETTINGS_IDEAS.md` — this wheel
+  behavior is a candidate user setting later.
 - **Command layer + Yjs**: every mutation goes through `dispatch(cmd)`; undo/redo
   via `Y.UndoManager`. State persists to IndexedDB (`y-indexeddb`).
 
@@ -58,6 +73,22 @@ arrow so you can try the interactions immediately.
   never auto-deleted.
 - **Edit a formula**: toolbar **+ Formula**, then edit the raw LaTeX
   (e.g. `\frac{a}{b}`). **Cmd/Ctrl+Enter** commits; **Esc** reverts.
+- **Insert a document**: toolbar **+ Doc** drops a wide Obsidian-like markdown
+  document (heading, paragraph with inline math, a display formula, a list) as one
+  editor pane. Drag it to move; **double-click to edit** it like a note (right-click
+  for formatting, `$…$`/`$$…$$` math, and Markdown shortcuts all work). **Undo**
+  removes it in one step.
+- **Format / pop out (right-click)**: while editing, **right-click** in the editor
+  for the formatting menu. In a doc, select any part (within a block or across
+  blocks) and choose **⤴ Pop out selection** — exactly that selection is *moved*
+  onto the canvas beside it as its own note/formula and the doc reflows. One undo
+  step restores it.
+- **Multi-select spans**: while editing, hold **Cmd/Ctrl** and drag several text
+  spans to highlight them, then right-click → **⤴ Pop out selection** to move them
+  all out into one note.
+- **Scroll a long note / pan while editing**: scroll (wheel) over a text/doc block
+  to scroll its content; scroll over empty canvas to pan/zoom — the canvas stays
+  live while you edit.
 - **Paste**: copy text or Tessera objects, move the mouse over the canvas, then
   paste (**⌘/Ctrl+V**) — the new content appears at the cursor position.
 - **Delete**: select, then **Del/Backspace** or the toolbar **Delete** button.

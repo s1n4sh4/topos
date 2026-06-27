@@ -55,6 +55,55 @@ test('moveObjects is applied and undone as one command', () => {
   store.destroy();
 });
 
+test('extractBlock updates doc content and adds the popped-out object in one step', () => {
+  const { store, dispatcher } = createTestStore();
+  dispatcher.dispatch({ kind: 'addObject', obj: text('doc', 'one\ntwo') });
+
+  const newContent = textDocFromString('one');
+  const popped = text('note', 'two');
+  dispatcher.dispatch({ kind: 'extractBlock', docId: 'doc', content: newContent, objs: [popped] });
+
+  const snap = store.getSnapshot();
+  const docObj = snap.objects.get('doc');
+  ok(docObj && docObj.type === 'text');
+  equal(textContentFromDoc(docObj.content), 'one'); // block removed from the doc
+  ok(snap.objects.has('note')); // extracted object added
+  deepEqual(snap.z, ['doc', 'note']);
+
+  // One undo reverts BOTH the content change and the added object.
+  dispatcher.undo();
+  const after = store.getSnapshot();
+  ok(!after.objects.has('note'));
+  const docBack = after.objects.get('doc');
+  ok(docBack && docBack.type === 'text');
+  equal(textContentFromDoc(docBack.content), 'one\ntwo');
+  deepEqual(after.z, ['doc']);
+  store.destroy();
+});
+
+test('extractBlock adds every popped-out note from a multi-selection in one step', () => {
+  const { store, dispatcher } = createTestStore();
+  dispatcher.dispatch({ kind: 'addObject', obj: text('doc', 'a\nb\nc') });
+
+  const content = textDocFromString('a'); // both 'b' and 'c' slices removed
+  const notes = [text('n1', 'b'), text('n2', 'c')];
+  dispatcher.dispatch({ kind: 'extractBlock', docId: 'doc', content, objs: notes });
+
+  const snap = store.getSnapshot();
+  ok(snap.objects.has('n1'));
+  ok(snap.objects.has('n2'));
+  // Both notes appended after the doc in array (paint) order.
+  deepEqual(snap.z, ['doc', 'n1', 'n2']);
+
+  // One undo reverts the doc edit AND removes both notes together.
+  dispatcher.undo();
+  const after = store.getSnapshot();
+  ok(!after.objects.has('n1'));
+  ok(!after.objects.has('n2'));
+  deepEqual(after.z, ['doc']);
+  store.destroy();
+});
+
 test('moveObjects moves arrows by both endpoints', () => {
   const { store, dispatcher } = createTestStore();
   dispatcher.dispatch({

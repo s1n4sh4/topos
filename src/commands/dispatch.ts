@@ -147,6 +147,19 @@ export class CommandDispatcher {
         objects.set(cmd.id, { ...obj, latex: cmd.latex });
         return;
       }
+      case 'extractBlock': {
+        const doc = objects.get(cmd.docId);
+        if (doc && doc.type === 'text') objects.set(cmd.docId, { ...doc, content: cmd.content });
+        // Add each extracted object (skipping id collisions) in array order so a
+        // multi-pop's notes land in a predictable paint order — all in this one
+        // transaction, so one undo removes them all and restores the doc.
+        for (const obj of cmd.objs) {
+          if (objects.has(obj.id)) continue;
+          objects.set(obj.id, obj);
+          z.push([obj.id]);
+        }
+        return;
+      }
     }
   }
 

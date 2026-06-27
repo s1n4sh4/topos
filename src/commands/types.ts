@@ -30,4 +30,10 @@ export type Command =
   // Phase 2 content edits. Dedicated, type-safe commands (rather than the loose
   // updateObject patch) so the content mutation is explicit and one undo step.
   | { kind: 'setObjectContent'; id: Id; content: TextContent }
-  | { kind: 'setFormulaLatex'; id: Id; latex: string };
+  | { kind: 'setFormulaLatex'; id: Id; latex: string }
+  // Pop one or more slices out of a doc onto the canvas: replace the doc's content
+  // (with the slices removed) AND add every extracted object, in ONE transaction
+  // (one undo step) so the whole pop "moves out" atomically — including a
+  // multi-selection that becomes several notes at once. One entry per disjoint
+  // selected range; a single selection is just a one-element array.
+  | { kind: 'extractBlock'; docId: Id; content: TextContent; objs: Obj[] };

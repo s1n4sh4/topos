@@ -193,3 +193,32 @@ export function mathifyDoc(editor: Editor): void {
   for (const r of repl) tr = tr.replaceWith(r.from, r.to, r.node);
   editor.view.dispatch(tr);
 }
+
+// Remove empty/whitespace-only `$…$` / `$$…$$` delimiter runs left in plain text
+// — e.g. an abandoned `$$` auto-pair (`$$$$`) — so they can't persist as literal
+// delimiters on commit. forEachMath's `+` quantifier never matches empty content,
+// so mathifyDoc would otherwise leave `$$$$` (and `$$ $$`) behind as literal text
+// in the stored doc. Non-empty math is left untouched for mathifyDoc to atomize.
+// One transaction, not added to history (it runs right before the editor unmounts
+// on commit). Called from doCommit before mathifyDoc.
+export function stripEmptyMath(editor: Editor): void {
+  const { state } = editor;
+  const re = /\$\$[ \t]*\$\$|\$[ \t]*\$/g;
+  const repl: { from: number; to: number }[] = [];
+  state.doc.descendants((node, pos, parent) => {
+    if (!node.isText || !node.text) return;
+    if (parent?.type.name === 'codeBlock') return;
+    if (node.marks.some((m) => m.type.name === 'code')) return;
+    re.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(node.text)) !== null) {
+      repl.push({ from: pos + m.index, to: pos + m.index + m[0].length });
+    }
+  });
+  if (repl.length === 0) return;
+  repl.sort((a, b) => b.from - a.from);
+  let tr = state.tr;
+  for (const r of repl) tr = tr.delete(r.from, r.to);
+  tr.setMeta('addToHistory', false);
+  editor.view.dispatch(tr);
+}

@@ -86,10 +86,6 @@ body {
   cursor: text;
   user-select: text;
 }
-.obj.editing .fmt-toolbar,
-.obj.editing .fmt-btn {
-  cursor: pointer;
-}
 
 .marquee {
   position: absolute;
@@ -189,6 +185,25 @@ body {
 .rich-text {
   white-space: pre-wrap;
 }
+
+/* Doc variant: while editing, match the wide Obsidian-like typography the static
+   render applies inline (the static .rich-text.doc gets these via inline style). */
+.obj.text.doc .tiptap-edit {
+  font-size: 15px;
+  line-height: 1.7;
+  color: #1f2328;
+}
+
+/* Inline multi-selection (Cmd/Ctrl-drag extra spans) highlight. It shares the
+   SAME color as the native text selection right above it, so the two highlights
+   never look distractingly different while both are visible. */
+.tiptap-edit ::selection {
+  background: rgba(99, 102, 241, 0.3);
+}
+.tiptap-edit .multi-selected {
+  background: rgba(99, 102, 241, 0.3);
+  border-radius: 2px;
+}
 .tiptap-edit p,
 .rich-text p {
   margin: 0;
@@ -223,49 +238,50 @@ body {
   font-size: 0.9em;
 }
 
-/* --- Floating format toolbar (above the text editing box) --- */
-.fmt-toolbar {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  margin-bottom: 6px;
+/* --- Right-click menu for the text editor (formatting + pop-out) --- */
+.context-menu {
+  position: fixed;
+  z-index: 50;
+  min-width: 184px;
+  padding: 4px;
+  background: #1f2937;
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  user-select: none;
+  font-family: system-ui, sans-serif;
+}
+.context-menu-item {
   display: flex;
   align-items: center;
-  gap: 1px;
-  padding: 3px;
-  background: #1f2937;
-  border-radius: 6px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
-  user-select: none;
-  white-space: nowrap;
-}
-.fmt-btn {
-  min-width: 24px;
-  height: 24px;
-  padding: 0 6px;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 5px 10px;
   border: none;
   background: transparent;
   color: #e5e7eb;
-  border-radius: 4px;
+  border-radius: 5px;
   font-size: 13px;
-  line-height: 1;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
 }
-.fmt-btn.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 12px;
-}
-.fmt-btn:hover {
+.context-menu-item:hover {
   background: rgba(255, 255, 255, 0.14);
 }
-.fmt-btn.active {
-  background: #6366f1;
-  color: #fff;
+.context-menu-item.active .context-menu-label::before {
+  content: '✓ ';
+  color: #818cf8;
 }
-.fmt-sep {
-  width: 1px;
-  height: 16px;
-  background: rgba(255, 255, 255, 0.22);
-  margin: 0 3px;
+.context-menu-hint {
+  color: #9ca3af;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.context-menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: rgba(255, 255, 255, 0.16);
 }
 
 /* --- Formula editor --- */

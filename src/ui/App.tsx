@@ -3,7 +3,7 @@ import { nanoid } from 'nanoid';
 import { ModelStore } from '../model/store';
 import { CommandDispatcher } from '../commands/dispatch';
 import { useSnapshot } from './useSnapshot';
-import { renderObjects } from '../render/render';
+import { renderObjects, objAABB } from '../render/render';
 import { SelectionHandles, isResizable } from '../render/SelectionHandles';
 import { TextObjectEditor } from '../render/TextObjectEditor';
 import { FormulaEditor } from '../render/FormulaEditor';
@@ -11,6 +11,7 @@ import { Toolbar } from './Toolbar';
 import { useInteraction } from '../interaction/useInteraction';
 import { screenToWorld } from '../camera/transform';
 import { textDocFromString } from '../model/textContent';
+import { buildDocumentObject, DEFAULT_DOC_TEMPLATE, DOC_WIDTH } from '../model/document';
 import type { Obj } from '../model/types';
 
 export function App() {
@@ -43,6 +44,7 @@ export function App() {
     groupSelection,
     ungroupSelection,
     organize,
+    selectObjects,
   } = useInteraction({ dispatcher, snapshot });
 
   // World point at the center of the current viewport — used to place new
@@ -72,6 +74,16 @@ export function App() {
     });
     // Drop straight into edit mode so the user can set the LaTeX immediately.
     beginEdit(id, true);
+  };
+
+  // Insert a document from a markdown/LaTeX-like template: one wide, continuous
+  // Obsidian-like editor embedded in the canvas (a text object, variant 'doc').
+  // Double-click it to edit like a note. One undo step.
+  const addDocument = () => {
+    const { wx, wy } = worldCenter();
+    const obj = buildDocumentObject(DEFAULT_DOC_TEMPLATE, { x: wx - DOC_WIDTH / 2, y: wy - 200 });
+    dispatcher.dispatch({ kind: 'addObject', obj });
+    selectObjects([obj.id]);
   };
 
   const addRect = () => {
@@ -106,6 +118,26 @@ export function App() {
     });
   };
 
+  // Anti-stacking: given a desired box for a popped-out note, push it straight down
+  // past any object it would overlap so freshly extracted notes don't pile up. The
+  // doc being edited sits to the LEFT of the note's x, so it never blocks placement;
+  // each pop updates the model, so the next pop sees (and clears) the prior note.
+  const resolvePlacement = (box: { x: number; y: number; w: number; h: number }): { x: number; y: number } => {
+    const { x, w, h } = box;
+    let { y } = box;
+    for (let guard = 0; guard < 200; guard++) {
+      let hit: { x: number; y: number; w: number; h: number } | null = null;
+      for (const o of snapshot.objects.values()) {
+        const bb = objAABB(o);
+        const overlap = !(x + w <= bb.x || bb.x + bb.w <= x || y + h <= bb.y || bb.y + bb.h <= y);
+        if (overlap) { hit = bb; break; }
+      }
+      if (!hit) break;
+      y = hit.y + hit.h + 16;
+    }
+    return { x, y };
+  };
+
   const editingObj = editingId ? snapshot.objects.get(editingId) : undefined;
 
   // Resize handles show for a single, resizable, non-editing selection.
@@ -122,6 +154,7 @@ export function App() {
         onResetZoom={resetZoom}
         onDelete={deleteSelection}
         onAddText={addText}
+        onAddDocument={addDocument}
         onAddFormula={addFormula}
         onAddRect={addRect}
         onAddEllipse={addEllipse}
@@ -158,6 +191,7 @@ export function App() {
               dispatcher={dispatcher}
               commitRef={commitEditRef}
               onExit={handleExit}
+              resolvePlacement={resolvePlacement}
             />
           )}
         </div>
@@ -178,12 +212,14 @@ function EditingSurface({
   dispatcher,
   commitRef,
   onExit,
+  resolvePlacement,
 }: {
   obj: Obj;
   isNew: boolean;
   dispatcher: CommandDispatcher;
   commitRef: React.MutableRefObject<(() => void) | null>;
   onExit: () => void;
+  resolvePlacement: (box: { x: number; y: number; w: number; h: number }) => { x: number; y: number };
 }) {
   if (obj.type === 'text') {
     return (
@@ -193,6 +229,7 @@ function EditingSurface({
         dispatcher={dispatcher}
         commitRef={commitRef}
         onExit={onExit}
+        resolvePlacement={resolvePlacement}
       />
     );
   }

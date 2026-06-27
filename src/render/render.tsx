@@ -156,20 +156,30 @@ function TextView({ obj, selected }: { obj: Extract<Obj, { type: 'text' }>; sele
     ro.observe(el);
     return () => ro.disconnect();
   }, [obj.id]);
+  // variant 'doc' = a wide, Obsidian-like page: roomy padding, comfortable
+  // typography, and a soft paper card so it reads as a document among free objects.
+  const doc = obj.variant === 'doc';
+  const extra: CSSProperties = doc
+    ? {
+        padding: '28px 40px',
+        fontFamily: 'system-ui, sans-serif',
+        fontSize: 15,
+        lineHeight: 1.7,
+        color: '#1f2328',
+        background: '#fff',
+        border: '1px solid #e5e7eb',
+        borderRadius: 10,
+        boxShadow: '0 1px 4px rgba(0, 0, 0, 0.08)',
+      }
+    : { padding: 8, fontFamily: 'system-ui, sans-serif', fontSize: 14, lineHeight: 1.4, color: '#111' };
   return (
     <div
       key={obj.id}
       ref={ref}
       data-id={obj.id}
       data-rot={obj.rotation ?? 0}
-      className={cls('obj text rich-text', selected)}
-      style={boxStyle(obj.x, obj.y, obj.w, undefined, obj.rotation, {
-        padding: 8,
-        fontFamily: 'system-ui, sans-serif',
-        fontSize: 14,
-        lineHeight: 1.4,
-        color: '#111',
-      })}
+      className={cls(`obj text rich-text${doc ? ' doc' : ''}`, selected)}
+      style={boxStyle(obj.x, obj.y, obj.w, undefined, obj.rotation, extra)}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

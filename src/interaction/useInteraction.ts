@@ -379,21 +379,27 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         return;
       }
 
-      const domId = under instanceof Element ? under.closest('[data-id]')?.getAttribute('data-id') ?? null : null;
-      if (domId && snapshotRef.current.objects.has(domId)) {
-        // Prefer the real DOM object under the pointer. Formula/text measured
-        // sizes can lag the first paint, so coordinate hit-test is only a
-        // fallback for objects whose DOM target is not available.
-        const obj = snapshotRef.current.objects.get(domId);
-        if (obj && (obj.type === 'text' || obj.type === 'formula')) beginEdit(domId, false);
-        return;
-      }
-
+      // Resolve the target once. Prefer the real DOM object under the pointer
+      // (formula/text measured sizes can lag the first paint); coordinate hit-test
+      // is the fallback for objects whose DOM target is not available.
       const { wx, wy } = screenToWorld(e.clientX, e.clientY, cameraRef.current);
-      const id = hitTest(snapshotRef.current, wx, wy);
+      const domId = under instanceof Element ? under.closest('[data-id]')?.getAttribute('data-id') ?? null : null;
+      const id =
+        domId && snapshotRef.current.objects.has(domId) ? domId : hitTest(snapshotRef.current, wx, wy);
+
       if (id) {
-        // Double-click an object: edit it (only text/formula have editors).
         const obj = snapshotRef.current.objects.get(id);
+        // Drill in: a double-click on a grouped block (e.g. a document block)
+        // singles it out — selects ONLY that block so it can be moved/resized/
+        // deleted on its own — UNLESS it is already the sole selection, in which
+        // case fall through to editing it. Ungrouped objects edit directly.
+        const sel = selectionRef.current;
+        const soleSelected = sel.size === 1 && sel.has(id);
+        if (obj?.groupId != null && !soleSelected) {
+          commitSelection(new Set([id]));
+          return;
+        }
+        // Double-click an object: edit it (only text/formula have editors).
         if (obj && (obj.type === 'text' || obj.type === 'formula')) beginEdit(id, false);
         return;
       }
@@ -405,7 +411,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       });
       beginEdit(newId, true);
     },
-    [beginEdit, dispatcher, rememberPointerScreen, resetRotation],
+    [beginEdit, commitSelection, dispatcher, rememberPointerScreen, resetRotation],
   );
 
   // --- Pointer handlers (attached to the viewport) -------------------------
@@ -829,9 +835,16 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     if (!vp) return;
 
     const onWheel = (e: WheelEvent): void => {
+      // While editing, a wheel OVER THE EDITOR scrolls the editor's own overflow
+      // (don't preventDefault); a wheel over the canvas still pans/zooms, so the
+      // canvas isn't frozen during editing.
+      const editing = modeRef.current.kind === 'editing';
+      if (editing && e.target instanceof Element && e.target.closest('[data-editing="true"]')) return;
       e.preventDefault(); // always — the canvas is never a scrollable page
       rememberPointerScreen(e.clientX, e.clientY);
-      if (modeRef.current.kind !== 'idle') return; // A2: no mid-gesture zoom/pan
+      // Block pan/zoom only during an active POINTER gesture (captured coords);
+      // editing is fine to pan/zoom around.
+      if (!editing && modeRef.current.kind !== 'idle') return;
 
       const cam = cameraRef.current;
       let next: Camera;
@@ -1108,6 +1121,15 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     dispatcher.dispatch({ kind: 'ungroup', ids });
   }, [dispatcher]);
 
+  // Replace the selection with a given set of ids (e.g. select a freshly created
+  // document group). Routed through commitSelection so it stays UI-only state.
+  const selectObjects = useCallback(
+    (ids: Id[]) => {
+      commitSelection(new Set(ids));
+    },
+    [commitSelection],
+  );
+
   // Auto-organize into a tidy grid. Scope = the current selection (expanded to
   // whole groups) when 2+ are selected, otherwise every object. One undo step.
   const organize = useCallback(() => {
@@ -1151,6 +1173,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     groupSelection,
     ungroupSelection,
     organize,
+    selectObjects,
   };
 }
 

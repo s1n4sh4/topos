@@ -27,7 +27,9 @@ export interface TextContent {
 //     = ungrouped. Selection expansion (see interaction/selection) turns a hit on
 //     any member into a selection of the whole group.
 export type Obj =
-  | { id: Id; type: 'text'; x: number; y: number; w: number; content: TextContent; rotation?: number; groupId?: Id }
+  // variant 'doc' = a wide, Obsidian-like embedded document (page styling); plain
+  // text objects omit it. Same TipTap content shape and editor either way.
+  | { id: Id; type: 'text'; x: number; y: number; w: number; content: TextContent; rotation?: number; groupId?: Id; variant?: 'doc' }
   | { id: Id; type: 'rect'; x: number; y: number; w: number; h: number; stroke: string; fill: string; rotation?: number; groupId?: Id }
   | { id: Id; type: 'ellipse'; x: number; y: number; w: number; h: number; stroke: string; fill: string; rotation?: number; groupId?: Id }
   | { id: Id; type: 'line'; x1: number; y1: number; x2: number; y2: number; stroke: string; groupId?: Id }

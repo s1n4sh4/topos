@@ -1,7 +1,8 @@
 import { generateJSON } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { Math } from './math/math';
-import type { TextContent, TextNode } from '../model/types';
+import type { TextContent } from '../model/types';
+import { parseMarkdownDoc } from '../model/markdown';
 
 // Paste normalization (Phase 2): turn clipboard content into the app's own schema
 // rather than dumping raw text. Priority:
@@ -26,7 +27,7 @@ export function normalizePaste(text: string, html: string): PasteResult {
       // Malformed HTML — fall through to the plain-text path.
     }
   }
-  return { kind: 'text', content: parseMarkdown(text) };
+  return { kind: 'text', content: parseMarkdownDoc(text) };
 }
 
 // Whole-clipboard math: $$…$$, \[…\], or a single $…$.
@@ -37,91 +38,4 @@ function detectPureMath(text: string): string | null {
   if ((m = /^\\\[([\s\S]+)\\\]$/.exec(t))) return m[1].trim();
   if ((m = /^\$([^$]+)\$$/.exec(t))) return m[1].trim();
   return null;
-}
-
-const HEADING = /^(#{1,6})\s+(.*)$/;
-const BULLET = /^[-*]\s+(.*)$/;
-const ORDERED = /^\d+\.\s+(.*)$/;
-
-function parseMarkdown(text: string): TextContent {
-  const lines = text.split('\n');
-  const content: TextNode[] = [];
-  let i = 0;
-  while (i < lines.length) {
-    const line = lines[i];
-
-    const h = HEADING.exec(line);
-    if (h) {
-      content.push({ type: 'heading', attrs: { level: h[1].length }, content: parseInline(h[2]) });
-      i++;
-      continue;
-    }
-
-    if (BULLET.test(line)) {
-      const items: TextNode[] = [];
-      while (i < lines.length) {
-        const m = BULLET.exec(lines[i]);
-        if (!m) break;
-        items.push(listItem(m[1]));
-        i++;
-      }
-      content.push({ type: 'bulletList', content: items });
-      continue;
-    }
-
-    if (ORDERED.test(line)) {
-      const items: TextNode[] = [];
-      while (i < lines.length) {
-        const m = ORDERED.exec(lines[i]);
-        if (!m) break;
-        items.push(listItem(m[1]));
-        i++;
-      }
-      content.push({ type: 'orderedList', content: items });
-      continue;
-    }
-
-    const inline = parseInline(line);
-    content.push(inline.length > 0 ? { type: 'paragraph', content: inline } : { type: 'paragraph' });
-    i++;
-  }
-  if (content.length === 0) content.push({ type: 'paragraph' });
-  return { type: 'doc', content };
-}
-
-function listItem(text: string): TextNode {
-  const inline = parseInline(text);
-  return {
-    type: 'listItem',
-    content: [inline.length > 0 ? { type: 'paragraph', content: inline } : { type: 'paragraph' }],
-  };
-}
-
-// Earliest of: $$math$$, $math$, **bold**, *italic*, _italic_, `code`.
-const INLINE_TOKEN =
-  /\$\$([^$\n]+)\$\$|\$([^$\n]+)\$|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|_([^_\n]+)_|`([^`\n]+)`/;
-
-function parseInline(text: string): TextNode[] {
-  const nodes: TextNode[] = [];
-  let rest = text;
-  for (;;) {
-    const m = INLINE_TOKEN.exec(rest);
-    if (!m) {
-      pushText(nodes, rest);
-      break;
-    }
-    if (m.index > 0) pushText(nodes, rest.slice(0, m.index));
-    if (m[1] != null) nodes.push({ type: 'math', attrs: { latex: m[1], display: true } });
-    else if (m[2] != null) nodes.push({ type: 'math', attrs: { latex: m[2], display: false } });
-    else if (m[3] != null) nodes.push({ type: 'text', text: m[3], marks: [{ type: 'bold' }] });
-    else if (m[4] != null) nodes.push({ type: 'text', text: m[4], marks: [{ type: 'italic' }] });
-    else if (m[5] != null) nodes.push({ type: 'text', text: m[5], marks: [{ type: 'italic' }] });
-    else if (m[6] != null) nodes.push({ type: 'text', text: m[6], marks: [{ type: 'code' }] });
-    rest = rest.slice(m.index + m[0].length);
-  }
-  return nodes;
-}
-
-function pushText(nodes: TextNode[], s: string): void {
-  if (s) nodes.push({ type: 'text', text: s });
 }

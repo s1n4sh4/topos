@@ -36,6 +36,7 @@ prototype has been split into smaller branches listed below.
 | `codex/phase2-object-clipboard-core` | `8823fe3` | verified | `TESS-004` | Master-based v0 object clipboard. If merged after text/formula, rebase and adapt cloning/plain-text extraction for structured `TextContent` and formula objects. |
 | `codex/phase2-3-paste-formula-stability` | `dc249fe` | verified | `TESS-006` | Integration-based follow-up. Aligns Cmd/Ctrl+V paste targets to the canvas cursor and hardens static math hydration after drag-release re-renders. |
 | `codex/phase3-selection-handles-core` | `1d323f6` | verified | `TESS-001` | Master-based Phase 3 slice. Adds rect/ellipse resize handles and keeps/suppresses handles correctly during object drag. |
+| `codex/phase2-document-template` | working | verified | — | Based on `codex/phase2-3-paste-formula-stability` (needs the Phase 2 text/formula + markdown parser). New capability: `+ Doc` embeds a wide (~720px) Obsidian-like markdown editor — one `text` object (`variant: 'doc'`). The editor formats via a **right-click menu** (the floating toolbar was migrated into it); in a doc the menu's **⤴ Pop out selection** moves the selected block(s) onto the canvas as their own object (`extractBlock`). |
 
 ## Branch Details
 
@@ -172,6 +173,67 @@ Keep out of this branch:
 - Text/formula width handles.
 - Line/arrow endpoint handles.
 - Rotation handles.
+
+### `codex/phase2-document-template`
+
+Scope:
+
+- Extract the pure (regex-only) markdown parser out of `render/paste.ts` into a
+  dependency-free `model/markdown.ts` (`parseMarkdownBlocks` / `parseMarkdownDoc`),
+  shared by paste normalization and the document builder.
+- Add `model/document.ts`: `buildDocumentObject(source, origin)` turns a
+  markdown/LaTeX-like template into ONE wide (`DOC_WIDTH = 720`) `text` object with
+  `variant: 'doc'`, holding the whole parsed body — a continuous Obsidian-like
+  editor embedded in the canvas. No new object type, no new command — created via
+  the existing `addObject`.
+- `text` gains an optional `variant?: 'doc'` field driving page styling in the
+  static render (`render.tsx`) and the editor surface (`TextObjectEditor.tsx`); the
+  same TipTap editor/content/math path is reused.
+- `+ Doc` toolbar button + `App.addDocument()` (one undo step), selecting the doc.
+- Editor right-click menu (`EditorContextMenu`, portaled into `#root` so React's
+  delegated events fire and `position: fixed` lands on screen): the floating format
+  toolbar was migrated here (bold/italic/strike/code, H1/H2, bullet/numbered lists).
+  Menu pointerdown is `stopPropagation`'d so it doesn't reach the viewport handler
+  (which would commit + exit the edit), and a `menuOpenRef` suppresses the
+  focus-loss blur-commit while the menu is open.
+- Block pop-out (doc only): the menu's **⤴ Pop out selection** takes the EXACT
+  selected slice (`doc.slice(from, to)`; a collapsed cursor falls back to its
+  block), removes exactly that range from the editor, and dispatches the new
+  `extractBlock` command (set doc content with the range removed + add the extracted
+  object, in ONE transaction / undo step). `blocksToObject` (model/document.ts)
+  builds the object; a lone `$$…$$` selection pops out as a `formula`, anything else
+  as a `text` note. The note lands beside the selection (vertically aligned via
+  `coordsAtPos`) and is anti-stacked by App's `resolvePlacement` (snapshot-aware).
+- Inline multi-select (`render/multiSelect.ts`): a ProseMirror plugin tracks disjoint
+  marked ranges (Cmd/Ctrl-drag adds a span; plain left mousedown clears) as state +
+  decorations, mapped through edits. `getMarkedRanges` feeds pop-out, which merges
+  overlaps, slices each range, and deletes them high→low in one transaction.
+- Editing + canvas wheel: the editor caps its height (`maxHeight` + `overflow-y`);
+  the viewport wheel handler scrolls the editor when the wheel is over it
+  (`[data-editing]`) but still pans/zooms when over the canvas, so the canvas isn't
+  frozen during editing. `SETTINGS_IDEAS.md` marks this as a future user setting.
+- Drill-in (general group nicety, retained): double-clicking a grouped object
+  singles it out unless it is already the sole selection, in which case it edits.
+  Ungrouped objects (incl. the doc) still edit on the first double-click.
+
+Verification already run:
+
+- `npm run typecheck`
+- `npm run test` (adds `tests/document.test.ts`, `tests/markdown.test.ts`)
+- `npm run build`
+- strict `any` scan over `src/model src/commands src/camera src/interaction`
+
+Note: an earlier iteration of this branch built the document as a grouped column of
+per-block objects (with double-click drill-in to single out a block). That was
+reworked into the single wide-editor model above; block-extraction onto the canvas
+is now a deferred follow-up.
+
+Keep out of this branch:
+
+- A reflowing frame/container object type and parent/child reparenting.
+- Drag-handle (gutter) pop-out and a focused/full-screen editor view.
+- Paste-as-document / source-dialog entry points (`buildDocumentObject` already
+  accepts arbitrary markdown for a later add).
 
 ## Deferred Branches
 

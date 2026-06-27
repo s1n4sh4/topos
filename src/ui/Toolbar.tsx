@@ -11,6 +11,7 @@ interface ToolbarProps {
   onResetZoom: () => void;
   onDelete: () => void;
   onAddText: () => void;
+  onAddDocument: () => void;
   onAddFormula: () => void;
   onAddRect: () => void;
   onAddEllipse: () => void;
@@ -32,6 +33,7 @@ export function Toolbar({
   onResetZoom,
   onDelete,
   onAddText,
+  onAddDocument,
   onAddFormula,
   onAddRect,
   onAddEllipse,
@@ -51,6 +53,12 @@ export function Toolbar({
     <div className="toolbar">
       <button onClick={onAddText} title="Add a text box and start typing">
         + Text
+      </button>
+      <button
+        onClick={onAddDocument}
+        title="Insert a document from a template (double-click a block to single it out)"
+      >
+        + Doc
       </button>
       <button onClick={onAddRect} title="Add a rectangle">
         ▭
