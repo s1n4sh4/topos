@@ -18,6 +18,7 @@ older broad Phase 2/3 prototype branch.
   `codex/phase1-tauri-gate-verification`
 - Current Phase 2 interaction regression verification:
   `codex/phase2-interaction-regression-verification`
+- Current Phase 2 hot-path hardening: `codex/phase2-hotpath-hardening`
 - Verified slices merged here:
   - `codex/phase2-line-arrow-core`
   - `codex/phase2-text-formula-core`
@@ -46,6 +47,7 @@ older broad Phase 2/3 prototype branch.
 | Slice | Status | Verification |
 | --- | --- | --- |
 | `codex/phase2-interaction-regression-verification` | verified separately | `PHASE2_VERIFICATION.md`; Playwright verified seed arrow body drag, seed arrow endpoint resize + Undo, toolbar-created line body drag, toolbar-created line endpoint resize + Undo, inline math static render through select/drag, formula double-click edit without accidental text creation, and object clipboard copy/paste/cut on top of the current Phase 1 Tauri gate branch. |
+| `codex/phase2-hotpath-hardening` | verified separately | Caches SVG line elements once at endpoint-drag start so line/arrow resize no longer calls `querySelectorAll('line')` per `pointermove`; adds `npm run interaction:hotpath` and wires it into `npm run test` to reject dispatcher calls, React commits, state setters, and DOM queries inside `onPointerMove`. Verified with `npm run interaction:hotpath`, `npm run typecheck`, `npm run test`, `npm run build`, and a Playwright smoke that dragged a seed arrow endpoint by `(72, -36)` then restored it with Undo. |
 
 ## Next Candidate Slices
 
@@ -69,6 +71,9 @@ Merge only one verified capability at a time:
 - `codex/tauri-bootstrap-contract`, after tests prove the native bridge is
   installed before mount and runtime repository selection is native during
   bootstrap.
+- `codex/phase2-hotpath-hardening`, after reviewing the hot-path audit gate and
+  Playwright endpoint-drag smoke. This should stay separate from Tauri readiness
+  and scaffold work.
 
 ## Gates
 
