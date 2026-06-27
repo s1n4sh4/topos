@@ -7,6 +7,13 @@ import type { Id } from '../model/types';
 // changes selection) call back into React.
 
 export type TransformableElement = HTMLElement | SVGElement;
+export type LineEndpoint = 'start' | 'end';
+export interface LineGeometry {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
 
 export type PointerMode =
   | { kind: 'idle' }
@@ -34,6 +41,18 @@ export type PointerMode =
       startWy: number;
       ids: Id[];
       els: TransformableElement[]; // collected once at pointerdown, mutated in place
+    }
+  // Resizing a line/arrow by dragging one endpoint. The live SVG is updated
+  // imperatively during pointermove; pointerup commits one command.
+  | {
+      kind: 'lineEndpoint';
+      id: Id;
+      endpoint: LineEndpoint;
+      startWx: number;
+      startWy: number;
+      start: LineGeometry;
+      el: SVGSVGElement;
+      handleEl: HTMLElement | null;
     };
 
 export const IDLE: PointerMode = { kind: 'idle' };

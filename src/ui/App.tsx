@@ -3,6 +3,7 @@ import { ModelStore } from '../model/store';
 import { CommandDispatcher } from '../commands/dispatch';
 import { useSnapshot } from './useSnapshot';
 import { renderObjects } from '../render/render';
+import { LineEndpointHandles } from '../render/LineEndpointHandles';
 import { Toolbar } from './Toolbar';
 import { useInteraction } from '../interaction/useInteraction';
 
@@ -25,7 +26,12 @@ export function App() {
     handlers,
     resetZoom,
     deleteSelection,
+    startLineEndpoint,
   } = useInteraction({ dispatcher, snapshot });
+
+  const soleId = selection.size === 1 ? [...selection][0] : undefined;
+  const soleObj = soleId ? snapshot.objects.get(soleId) : undefined;
+  const lineEndpointObj = soleObj && (soleObj.type === 'line' || soleObj.type === 'arrow') ? soleObj : undefined;
 
   return (
     <>
@@ -43,6 +49,13 @@ export function App() {
       >
         <div ref={worldRef} className="world">
           {renderObjects(snapshot, selection)}
+          {lineEndpointObj && (
+            <LineEndpointHandles
+              obj={lineEndpointObj}
+              zoom={camera.k}
+              onEndpointStart={startLineEndpoint}
+            />
+          )}
         </div>
         <div ref={marqueeRef} className="marquee" style={{ display: 'none' }} />
       </div>

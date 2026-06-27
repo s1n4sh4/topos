@@ -6,5 +6,6 @@ export type Command =
   | { kind: 'addObject'; obj: Obj }
   | { kind: 'removeObjects'; ids: Id[] }
   | { kind: 'moveObjects'; ids: Id[]; dx: number; dy: number }
+  | { kind: 'setLineEndpoint'; id: Id; endpoint: 'start' | 'end'; x: number; y: number }
   | { kind: 'updateObject'; id: Id; patch: Partial<Omit<Obj, 'id' | 'type'>> }
   | { kind: 'reorder'; id: Id; toIndex: number };

@@ -41,10 +41,46 @@ export function Toolbar({
     });
   };
 
+  const addLine = (): void => {
+    dispatcher.dispatch({
+      kind: 'addObject',
+      obj: {
+        id: nanoid(),
+        type: 'line',
+        x1: 250,
+        y1: 330,
+        x2: 420,
+        y2: 290,
+        stroke: '#6b7280',
+      },
+    });
+  };
+
+  const addArrow = (): void => {
+    dispatcher.dispatch({
+      kind: 'addObject',
+      obj: {
+        id: nanoid(),
+        type: 'arrow',
+        x1: 260,
+        y1: 380,
+        x2: 430,
+        y2: 320,
+        stroke: '#ef4444',
+      },
+    });
+  };
+
   return (
     <div className="toolbar">
       <button onClick={addRect} title="Add a rectangle (creates one undo step)">
         + Rect
+      </button>
+      <button onClick={addLine} title="Add a line (creates one undo step)">
+        + Line
+      </button>
+      <button onClick={addArrow} title="Add an arrow (creates one undo step)">
+        + Arrow
       </button>
       <div className="sep" />
       <button onClick={() => dispatcher.undo()} disabled={!canUndo} title="Undo (⌘/Ctrl+Z)">
