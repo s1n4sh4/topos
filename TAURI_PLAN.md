@@ -83,6 +83,17 @@ the clean Phase 2 schema instead of merging that older branch directly.
 
 Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 
+- Readiness before scaffolding:
+  - run `npm run tauri:readiness`
+  - run `npm run tauri:gate`
+  - this checks Node.js, npm, Rust compiler, Cargo, optional rustup, macOS
+    Xcode developer tools, frontend bridge files, package scripts, and the
+    scaffold contract without installing anything
+  - do not add Tauri packages or `src-tauri/` until the dependency boundary is
+    explicitly approved
+- Follow `TAURI_SCAFFOLD_CONTRACT.md` for the exact dependency set, frontend
+  adapter shape, native command names, `src-tauri/` file list, and desktop smoke
+  gates.
 - Add `src-tauri/` and the Tauri frontend packages.
 - Implement Rust commands named `tessera_read_text_file` and
   `tessera_write_text_file`.
@@ -92,6 +103,7 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 
 ## Desktop MVP Gates
 
+- `npm run tauri:gate` passes before and after the scaffold exists.
 - New document starts as untitled and dirty only after a model mutation.
 - The toolbar's dirty indicator follows `DocumentSession`, not ad hoc UI state.
 - Save As writes a `.tessera` file and marks the session clean.

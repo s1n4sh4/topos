@@ -1,0 +1,217 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { test } from 'node:test';
+import * as assert from 'node:assert/strict';
+
+const readinessScript = resolve(process.cwd(), 'scripts/tauri-readiness.mjs');
+
+interface FixtureOptions {
+  includeTauriPackages?: boolean;
+  includeTauriScripts?: boolean;
+  includeScaffold?: boolean;
+}
+
+function runReadiness(cwd: string) {
+  return spawnSync(process.execPath, [readinessScript, '--skip-environment'], {
+    cwd,
+    encoding: 'utf8',
+  });
+}
+
+function createFixture(name: string, options: FixtureOptions = {}): string {
+  const root = join(tmpdir(), `tessera-tauri-readiness-${process.pid}-${name}`);
+  rmSync(root, { recursive: true, force: true });
+  mkdirSync(root, { recursive: true });
+
+  writePackageJson(root, options);
+  writeRequiredFrontendFiles(root);
+
+  if (options.includeScaffold) {
+    writeCompleteScaffold(root);
+  }
+
+  return root;
+}
+
+function writePackageJson(root: string, options: FixtureOptions): void {
+  const scripts: Record<string, string> = {
+    dev: 'vite',
+    build: 'tsc --noEmit && vite build',
+    typecheck: 'tsc --noEmit',
+    test: 'node --test',
+    preview: 'vite preview',
+    'tauri:readiness': 'node scripts/tauri-readiness.mjs',
+    'tauri:gate': 'node scripts/tauri-readiness.mjs --with-web-gates',
+  };
+
+  if (options.includeTauriScripts) {
+    scripts['tauri:dev'] = 'tauri dev';
+    scripts['tauri:build'] = 'tauri build';
+  }
+
+  const packageJson = {
+    name: 'tessera-readiness-fixture',
+    private: true,
+    type: 'module',
+    scripts,
+    dependencies: options.includeTauriPackages
+      ? {
+          '@tauri-apps/api': '2.0.0',
+          '@tauri-apps/plugin-dialog': '2.0.0',
+        }
+      : {},
+    devDependencies: options.includeTauriPackages
+      ? {
+          '@tauri-apps/cli': '2.0.0',
+        }
+      : {},
+  };
+
+  writeText(root, 'package.json', JSON.stringify(packageJson, null, 2));
+}
+
+function writeRequiredFrontendFiles(root: string): void {
+  writeText(root, 'TAURI_PLAN.md', '# Tauri Plan\n');
+  writeText(root, 'TAURI_SCAFFOLD_CONTRACT.md', '# Tauri Scaffold Contract\n');
+  writeText(root, 'src/model/documentFile.ts', 'export const documentFile = true;\n');
+  writeText(root, 'src/model/documentRepository.ts', 'export const documentRepository = true;\n');
+  writeText(root, 'src/platform/nativeDocumentRepository.ts', 'export const nativeDocumentRepository = true;\n');
+  writeText(
+    root,
+    'src/platform/runtimeDocumentRepository.ts',
+    [
+      'export const TESSERA_NATIVE_FILE_BRIDGE_KEY = "__TESSERA_NATIVE_FILE_BRIDGE__";',
+      'export class NativeDocumentRepository {}',
+      'export class MemoryDocumentRepository {}',
+    ].join('\n'),
+  );
+  writeText(
+    root,
+    'src/platform/tauriNativeFileBridge.ts',
+    [
+      'export const TAURI_READ_TEXT_FILE_COMMAND = "tessera_read_text_file";',
+      'export const TAURI_WRITE_TEXT_FILE_COMMAND = "tessera_write_text_file";',
+      'export function installTauriNativeFileBridge() {}',
+    ].join('\n'),
+  );
+  writeText(
+    root,
+    'src/platform/tauriBootstrap.ts',
+    [
+      'import { installTauriNativeFileBridge } from "./tauriNativeFileBridge";',
+      'export function bootstrapTesseraTauriApp({ mount }: { mount: () => void }) {',
+      '  installTauriNativeFileBridge();',
+      '  mount();',
+      '}',
+    ].join('\n'),
+  );
+  writeText(root, 'src/ui/mountApp.tsx', 'export function mountTesseraApp() {}\n');
+}
+
+function writeCompleteScaffold(root: string): void {
+  writeText(
+    root,
+    'src-tauri/Cargo.toml',
+    [
+      '[dependencies]',
+      'tauri = "2"',
+      'tauri-plugin-dialog = "2"',
+      'serde = "1"',
+      'serde_json = "1"',
+    ].join('\n'),
+  );
+  writeText(
+    root,
+    'src-tauri/tauri.conf.json',
+    JSON.stringify(
+      {
+        productName: 'Tessera',
+        build: {
+          beforeDevCommand: 'npm run dev',
+          beforeBuildCommand: 'npm run build',
+          devUrl: 'http://localhost:5173',
+          frontendDist: '../dist',
+        },
+      },
+      null,
+      2,
+    ),
+  );
+  writeText(
+    root,
+    'src-tauri/src/lib.rs',
+    [
+      '#[tauri::command]',
+      'fn tessera_read_text_file(path: String) -> Result<String, String> { Ok(path) }',
+      '#[tauri::command]',
+      'fn tessera_write_text_file(path: String, contents: String) -> Result<(), String> { Ok(()) }',
+      'pub fn run() {',
+      '  tauri::Builder::default()',
+      '    .plugin(tauri_plugin_dialog::init())',
+      '    .invoke_handler(tauri::generate_handler![tessera_read_text_file, tessera_write_text_file]);',
+      '}',
+    ].join('\n'),
+  );
+  writeText(
+    root,
+    'src/main.tauri.tsx',
+    [
+      'import { invoke } from "@tauri-apps/api/core";',
+      'import { open, save } from "@tauri-apps/plugin-dialog";',
+      'import { bootstrapTesseraTauriApp } from "./platform/tauriBootstrap";',
+      'bootstrapTesseraTauriApp({ invoke, open, save });',
+    ].join('\n'),
+  );
+}
+
+function writeText(root: string, path: string, text: string): void {
+  const fullPath = join(root, path);
+  mkdirSync(dirname(fullPath), { recursive: true });
+  writeFileSync(fullPath, text);
+}
+
+test('Tauri readiness passes before scaffold exists when frontend contract is present', () => {
+  const root = createFixture('pre-scaffold');
+  const result = runReadiness(root);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(result.stdout.includes('environment checks skipped'));
+  assert.ok(result.stdout.includes('src-tauri/ not present; scaffold checks are pending approval.'));
+});
+
+test('Tauri readiness rejects Tauri packages before scaffold exists', () => {
+  const root = createFixture('early-packages', { includeTauriPackages: true });
+  const result = runReadiness(root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('Tauri package dependencies are present before src-tauri/ exists'));
+});
+
+test('Tauri readiness rejects incomplete scaffold once src-tauri exists', () => {
+  const root = createFixture('incomplete-scaffold');
+  mkdirSync(join(root, 'src-tauri'), { recursive: true });
+  const result = runReadiness(root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('dependencies must include @tauri-apps/api once src-tauri/ exists'));
+  assert.ok(output.includes('package.json must define script: tauri:dev once src-tauri/ exists'));
+  assert.ok(output.includes('Tauri scaffold file missing: src-tauri/tauri.conf.json'));
+});
+
+test('Tauri readiness passes when scaffold contract is complete', () => {
+  const root = createFixture('complete-scaffold', {
+    includeTauriPackages: true,
+    includeTauriScripts: true,
+    includeScaffold: true,
+  });
+  const result = runReadiness(root);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(result.stdout.includes('dependencies: @tauri-apps/api'));
+  assert.ok(result.stdout.includes('devDependencies: @tauri-apps/cli'));
+  assert.ok(result.stdout.includes('tauri.conf.json productName is Tessera'));
+});
