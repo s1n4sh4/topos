@@ -21,6 +21,10 @@
 - Expected: 线/箭头可以通过线身选中并整体拖动；选中单条线/箭头时显示端点 handle，拖动端点可以改变起点或终点，并作为一个命令层 undo step。
 - Fix: `codex/phase2-line-arrow-core` adds a transparent thick SVG hit stroke for reliable pointer targeting, line/arrow endpoint handles, and a `setLineEndpoint` command that updates line geometry through Yjs undo.
 - Verification: `npm run typecheck`, `npm run test`, `npm run build`, strict `any` scan, and Playwright verified arrow body drag plus endpoint resize. Follow-up Playwright verification also covered a newly created line: body drag, endpoint resize, and one-step undo of the endpoint edit.
+- Current re-verification: `codex/phase2-interaction-regression-verification`
+  re-smoked the current Tauri gate branch with Playwright: seed arrow body drag,
+  seed arrow endpoint resize + Undo, toolbar-created line body drag, and
+  toolbar-created line endpoint resize + Undo all passed.
 
 ### TESS-002 — inline math 静态渲染丢失
 

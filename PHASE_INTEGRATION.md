@@ -16,6 +16,8 @@ older broad Phase 2/3 prototype branch.
 - Current Tauri bootstrap contract: `codex/tauri-bootstrap-contract`
 - Current Phase 1 Tauri-gate verification:
   `codex/phase1-tauri-gate-verification`
+- Current Phase 2 interaction regression verification:
+  `codex/phase2-interaction-regression-verification`
 - Verified slices merged here:
   - `codex/phase2-line-arrow-core`
   - `codex/phase2-text-formula-core`
@@ -38,6 +40,12 @@ older broad Phase 2/3 prototype branch.
 | Slice | Status | Verification |
 | --- | --- | --- |
 | `codex/phase1-tauri-gate-verification` | verified separately | `PHASE1_VERIFICATION.md`; Playwright verified marquee multi-select, multi-object drag, cursor-anchored zoom, transform-only hot paths, and browser-level create/move/delete undo granularity. `npm run test` passed 38/38. |
+
+## Phase 2 Verification Slices
+
+| Slice | Status | Verification |
+| --- | --- | --- |
+| `codex/phase2-interaction-regression-verification` | verified separately | `PHASE2_VERIFICATION.md`; Playwright verified seed arrow body drag, seed arrow endpoint resize + Undo, toolbar-created line body drag, and toolbar-created line endpoint resize + Undo on top of the current Phase 1 Tauri gate branch. |
 
 ## Next Candidate Slices
 
