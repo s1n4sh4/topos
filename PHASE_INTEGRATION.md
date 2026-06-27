@@ -14,6 +14,7 @@ older broad Phase 2/3 prototype branch.
 - Current Tauri bridge contract: `codex/tauri-native-bridge-contract`
 - Current app bootstrap entrypoint: `codex/app-bootstrap-entrypoint`
 - Current Tauri bootstrap contract: `codex/tauri-bootstrap-contract`
+- Current Phase 1 hot-path verification: `codex/phase1-hotpath-verification`
 - Verified slices merged here:
   - `codex/phase2-line-arrow-core`
   - `codex/phase2-text-formula-core`
@@ -53,6 +54,9 @@ Merge only one verified capability at a time:
 - `codex/tauri-bootstrap-contract`, after tests prove the native bridge is
   installed before mount and runtime repository selection is native during
   bootstrap.
+- `codex/phase1-hotpath-verification`, after Playwright confirms drag
+  pointermove uses DOM transform only, pointerup commits one model move, and
+  Undo restores the original rect position.
 
 ## Gates
 
