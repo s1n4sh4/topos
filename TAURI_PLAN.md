@@ -73,6 +73,11 @@ the clean Phase 2 schema instead of merging that older branch directly.
   - web `src/main.tsx` imports CSS/fonts and calls `mountTesseraApp()`
   - future Tauri entry should install `__TESSERA_NATIVE_FILE_BRIDGE__` first,
     then call `mountTesseraApp()` so the runtime repository starts in native mode
+- Tauri bootstrap contract
+  - `src/platform/tauriBootstrap.ts` exports `bootstrapTesseraTauriApp(...)`
+  - it installs the native file bridge before mounting the React app
+  - tests verify that runtime repository selection is already in native mode
+    during mount
 
 ## Next Adapter
 
@@ -81,10 +86,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - Add `src-tauri/` and the Tauri frontend packages.
 - Implement Rust commands named `tessera_read_text_file` and
   `tessera_write_text_file`.
-- Create the real frontend bootstrap that passes Tauri `invoke`, Save dialog,
-  and Open dialog adapters into `installTauriNativeFileBridge(...)`.
-- Mount React by calling `mountTesseraApp()` only after the bridge is installed,
-  so `App` starts in native repository mode.
+- Create the real frontend entry that imports CSS/fonts and passes Tauri
+  `invoke`, Save dialog, and Open dialog adapters into
+  `bootstrapTesseraTauriApp(...)`.
 
 ## Desktop MVP Gates
 
@@ -97,6 +101,8 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - Native picker cancellation leaves the current dirty document intact.
 - The web fallback keeps Open disabled because no native file picker exists.
 - Tauri mode enables Open and Save As through the installed native bridge.
+- Tauri bootstrap installs the bridge before `App` constructs
+  `DocumentSession`.
 - Phase 1 interaction tests still pass: zoom anchor, click/shift/marquee
   selection, multi-object drag, command undo granularity.
 - Phase 2 interaction smoke still passes before desktop file work is promoted:
