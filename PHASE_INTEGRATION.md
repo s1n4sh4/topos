@@ -14,6 +14,7 @@ older broad Phase 2/3 prototype branch.
 - Current Tauri bridge contract: `codex/tauri-native-bridge-contract`
 - Current app bootstrap entrypoint: `codex/app-bootstrap-entrypoint`
 - Current Tauri bootstrap contract: `codex/tauri-bootstrap-contract`
+- Current Tauri readiness gate: `codex/tauri-readiness-gate`
 - Current Phase 1 Tauri-gate verification:
   `codex/phase1-tauri-gate-verification`
 - Current Phase 2 interaction regression verification:
@@ -47,6 +48,12 @@ older broad Phase 2/3 prototype branch.
 | --- | --- | --- |
 | `codex/phase2-interaction-regression-verification` | verified separately | `PHASE2_VERIFICATION.md`; Playwright verified seed arrow body drag, seed arrow endpoint resize + Undo, toolbar-created line body drag, toolbar-created line endpoint resize + Undo, inline math static render through select/drag, formula double-click edit without accidental text creation, and object clipboard copy/paste/cut on top of the current Phase 1 Tauri gate branch. |
 
+## Desktop Readiness Slices
+
+| Slice | Status | Verification |
+| --- | --- | --- |
+| `codex/tauri-readiness-gate` | verified separately | Adds `TAURI_SCAFFOLD_CONTRACT.md`, `npm run tauri:readiness`, and `npm run tauri:gate` without adding Tauri dependencies or `src-tauri/`. `npm run tauri:gate` checks local Node/npm/Rust/Cargo/rustup/Xcode CLT, frontend bridge files, package scripts, and scaffold contract shape, then runs typecheck, tests, and build. Tests cover pre-scaffold pass, premature Tauri package rejection, incomplete scaffold failure, and complete scaffold pass. |
+
 ## Next Candidate Slices
 
 Merge only one verified capability at a time:
@@ -69,6 +76,9 @@ Merge only one verified capability at a time:
 - `codex/tauri-bootstrap-contract`, after tests prove the native bridge is
   installed before mount and runtime repository selection is native during
   bootstrap.
+- `codex/tauri-readiness-gate`, after reviewing the no-dependency scaffold
+  contract and gate script; this should be the last no-dependency stop before
+  explicitly approving the real Tauri package/scaffold slice.
 
 ## Gates
 
