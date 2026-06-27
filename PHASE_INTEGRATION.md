@@ -14,6 +14,8 @@ older broad Phase 2/3 prototype branch.
 - Current Tauri bridge contract: `codex/tauri-native-bridge-contract`
 - Current app bootstrap entrypoint: `codex/app-bootstrap-entrypoint`
 - Current Tauri bootstrap contract: `codex/tauri-bootstrap-contract`
+- Current Phase 1 Tauri-gate verification:
+  `codex/phase1-tauri-gate-verification`
 - Verified slices merged here:
   - `codex/phase2-line-arrow-core`
   - `codex/phase2-text-formula-core`
@@ -30,6 +32,12 @@ older broad Phase 2/3 prototype branch.
 | `codex/phase2-line-arrow-core` | merged | `TESS-005` | `npm run typecheck`, `npm run test`, `npm run build`, Playwright body/endpoint drag for arrow and newly created line, one-step endpoint undo. Re-smoked after merge on `codex/phase2-integration-clean`. |
 | `codex/phase2-text-formula-core` | merged | `TESS-002`, `TESS-003` | `npm run typecheck`, `npm run test`, `npm run build`, Playwright static inline math before/after drag, edited inline math after exit, formula single-click + double-click edit without new text block, formula commit back to static KaTeX. Re-smoked line/arrow after merge. |
 | `codex/phase2-object-clipboard-core` | adapted | `TESS-004` | `npm run typecheck`, `npm run test`, `npm run build`, Playwright text+rect object copy/paste/cut/undo with no browser text selection, formula object copy/paste, and plain text paste fallback. |
+
+## Phase 1 Verification Slices
+
+| Slice | Status | Verification |
+| --- | --- | --- |
+| `codex/phase1-tauri-gate-verification` | verified separately | `PHASE1_VERIFICATION.md`; Playwright verified marquee multi-select, multi-object drag, cursor-anchored zoom, transform-only hot paths, and browser-level create/move/delete undo granularity. `npm run test` passed 38/38. |
 
 ## Next Candidate Slices
 
