@@ -42,6 +42,7 @@ function writePackageJson(root: string, options: FixtureOptions): void {
     typecheck: 'tsc --noEmit',
     test: 'node --test',
     preview: 'vite preview',
+    'foundation:gate': 'node scripts/foundation-gate.mjs',
     'tauri:readiness': 'node scripts/tauri-readiness.mjs',
     'tauri:gate': 'node scripts/tauri-readiness.mjs --with-web-gates',
   };

@@ -84,6 +84,7 @@ the clean Phase 2 schema instead of merging that older branch directly.
 Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 
 - Readiness before scaffolding:
+  - run `npm run foundation:gate`
   - run `npm run tauri:readiness`
   - run `npm run tauri:gate`
   - this checks Node.js, npm, Rust compiler, Cargo, optional rustup, macOS
