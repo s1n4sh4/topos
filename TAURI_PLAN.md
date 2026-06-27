@@ -87,6 +87,7 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 
 - Preflight before scaffolding:
   - run `npm run tauri:preflight`
+  - run `npm run tauri:audit`
   - this checks Node.js, npm, Rust compiler, Cargo, optional rustup, and macOS
     Xcode developer tools without installing anything
   - official prerequisite reference:

@@ -33,7 +33,8 @@ Target shape after approval:
 
 - Keep `src/ui/mountApp.tsx` as the shared React mount point.
 - Keep `src/platform/tauriBootstrap.ts` as the native bootstrap boundary.
-- Add a small Tauri runtime adapter that imports:
+- Add `src/platform/tauriRuntimeAdapter.ts`, a small Tauri runtime adapter that
+  imports:
   - `invoke` from `@tauri-apps/api/core`
   - `open` and `save` from `@tauri-apps/plugin-dialog`
 - The adapter passes these dependencies into `bootstrapTesseraTauriApp(...)`.
@@ -76,6 +77,7 @@ Expected files after approval:
 - `src-tauri/tauri.conf.json`
 - `src-tauri/src/main.rs`
 - `src-tauri/src/lib.rs`
+- `src/platform/tauriRuntimeAdapter.ts`
 
 Expected Tauri config behavior:
 
@@ -97,6 +99,7 @@ Expected Rust behavior:
 The first real Tauri shell slice is not done until all of this passes:
 
 - `npm run tauri:preflight`
+- `npm run tauri:audit`
 - `npm run typecheck`
 - `npm run test`
 - `npm run build`

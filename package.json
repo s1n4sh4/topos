@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node scripts/write-test-package.mjs && tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js",
     "preview": "vite preview",
-    "tauri:preflight": "node scripts/tauri-preflight.mjs"
+    "tauri:preflight": "node scripts/tauri-preflight.mjs",
+    "tauri:audit": "node scripts/tauri-scaffold-audit.mjs"
   },
   "dependencies": {
     "@tiptap/core": "^2.27.2",
