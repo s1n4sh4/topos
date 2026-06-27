@@ -73,9 +73,14 @@ const scaffoldTokenChecks = [
   {
     file: 'src/main.tauri.tsx',
     tokens: [
+      './index.css',
+      'katex/dist/katex.min.css',
       '@tauri-apps/api/core',
       '@tauri-apps/plugin-dialog',
       'bootstrapTesseraTauriApp',
+      'deps',
+      'commands',
+      'dialogs',
       'invoke',
       'open',
       'save',
@@ -249,6 +254,9 @@ function checkPackage(packageJson) {
         fail(`package.json must define script: ${script} once ${scaffoldDir}/ exists`);
       }
     }
+
+    checkPackageScriptContains(packageJson, 'tauri:dev', 'tauri dev');
+    checkPackageScriptContains(packageJson, 'tauri:build', 'tauri build');
   }
 }
 
@@ -260,6 +268,8 @@ function checkScaffoldConfig() {
 
   checkRequiredFiles(scaffoldFiles, 'Tauri scaffold file');
   checkTokens(scaffoldTokenChecks);
+  checkScaffoldRustCommands();
+  checkScaffoldFrontendEntry();
 
   const config = readJson('src-tauri/tauri.conf.json');
   if (!config) {
@@ -294,6 +304,81 @@ function checkScaffoldConfig() {
     pass('tauri.conf.json build.frontendDist is ../dist');
   } else {
     fail('tauri.conf.json build.frontendDist must be ../dist');
+  }
+}
+
+function checkPackageScriptContains(packageJson, script, requiredText) {
+  const value = packageJson?.scripts?.[script];
+  if (typeof value !== 'string') {
+    return;
+  }
+
+  if (value.includes(requiredText)) {
+    pass(`package script ${script} runs ${requiredText}`);
+  } else {
+    fail(`package script ${script} must run ${requiredText}`);
+  }
+}
+
+function checkScaffoldRustCommands() {
+  const file = 'src-tauri/src/lib.rs';
+  if (!fileExists(file)) {
+    return;
+  }
+
+  const text = readText(file);
+  checkPattern(
+    text,
+    /(?:pub\s+)?(?:async\s+)?fn\s+tessera_read_text_file\s*\(\s*path\s*:\s*String\s*\)\s*->\s*Result\s*</s,
+    'src-tauri/src/lib.rs read command accepts { path } as path: String',
+    'src-tauri/src/lib.rs read command must accept { path } as path: String and return Result',
+  );
+  checkPattern(
+    text,
+    /(?:pub\s+)?(?:async\s+)?fn\s+tessera_write_text_file\s*\(\s*path\s*:\s*String\s*,\s*contents\s*:\s*String\s*\)\s*->\s*Result\s*</s,
+    'src-tauri/src/lib.rs write command accepts { path, contents } as Strings',
+    'src-tauri/src/lib.rs write command must accept { path, contents } as Strings and return Result',
+  );
+  checkPattern(
+    text,
+    /tauri::generate_handler!\s*\[[^\]]*\btessera_read_text_file\b[^\]]*\btessera_write_text_file\b[^\]]*\]/s,
+    'src-tauri/src/lib.rs registers both Tessera commands in one handler',
+    'src-tauri/src/lib.rs must register both Tessera commands in one tauri::generate_handler![...]',
+  );
+}
+
+function checkScaffoldFrontendEntry() {
+  const file = 'src/main.tauri.tsx';
+  if (!fileExists(file)) {
+    return;
+  }
+
+  const text = readText(file);
+  checkPattern(
+    text,
+    /bootstrapTesseraTauriApp\s*\(\s*\{[\s\S]*deps\s*:/,
+    'src/main.tauri.tsx passes deps into bootstrapTesseraTauriApp',
+    'src/main.tauri.tsx must pass deps into bootstrapTesseraTauriApp',
+  );
+  checkPattern(
+    text,
+    /commands\s*:\s*\{[\s\S]*\binvoke\b[\s\S]*\}/,
+    'src/main.tauri.tsx provides the invoke adapter through deps.commands',
+    'src/main.tauri.tsx must provide invoke through deps.commands',
+  );
+  checkPattern(
+    text,
+    /dialogs\s*:\s*\{[\s\S]*\bopen\b[\s\S]*\bsave\b[\s\S]*\}/,
+    'src/main.tauri.tsx provides open/save through deps.dialogs',
+    'src/main.tauri.tsx must provide open/save through deps.dialogs',
+  );
+}
+
+function checkPattern(text, pattern, passMessage, failMessage) {
+  if (pattern.test(text)) {
+    pass(passMessage);
+  } else {
+    fail(failMessage);
   }
 }
 

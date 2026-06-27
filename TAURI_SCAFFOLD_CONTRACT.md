@@ -36,7 +36,8 @@ Required shape:
 - import `invoke` from `@tauri-apps/api/core`
 - import `open` and `save` from `@tauri-apps/plugin-dialog`
 - call `bootstrapTesseraTauriApp(...)`
-- pass adapters for `invoke`, `open`, and `save`
+- pass adapters through the existing dependency shape:
+  `bootstrapTesseraTauriApp({ deps: { commands: { invoke }, dialogs: { open, save } } })`
 - mount through the existing `mountTesseraApp` boundary, not a second app root
 
 The existing web entry remains `src/main.tsx`; browser dev mode must continue to

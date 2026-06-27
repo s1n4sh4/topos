@@ -90,6 +90,10 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   - this checks Node.js, npm, Rust compiler, Cargo, optional rustup, macOS
     Xcode developer tools, frontend bridge files, package scripts, and the
     scaffold contract without installing anything
+  - after `src-tauri/` exists, the readiness gate also checks the agreed
+    frontend entry imports, `bootstrapTesseraTauriApp({ deps })` adapter shape,
+    Rust command argument names, shared command registration, and Tauri script
+    commands before desktop work can be promoted
   - do not add Tauri packages or `src-tauri/` until the dependency boundary is
     explicitly approved
 - Follow `TAURI_SCAFFOLD_CONTRACT.md` for the exact dependency set, frontend

@@ -17,6 +17,8 @@ older broad Phase 2/3 prototype branch.
 - Current app bootstrap entrypoint: `codex/app-bootstrap-entrypoint`
 - Current Tauri bootstrap contract: `codex/tauri-bootstrap-contract`
 - Current Tauri readiness gate: `codex/tauri-readiness-gate`
+- Current Tauri Phase 0 native boundary:
+  `codex/tauri-phase0-native-boundary`
 - Current Phase 1 Tauri-gate verification:
   `codex/phase1-tauri-gate-verification`
 - Current Phase 1 strict-boundary gate:
@@ -60,6 +62,7 @@ older broad Phase 2/3 prototype branch.
 | Slice | Status | Verification |
 | --- | --- | --- |
 | `codex/tauri-readiness-gate` | verified separately | Adds `TAURI_SCAFFOLD_CONTRACT.md`, `npm run tauri:readiness`, and `npm run tauri:gate` without adding Tauri dependencies or `src-tauri/`. `npm run tauri:gate` checks local Node/npm/Rust/Cargo/rustup/Xcode CLT, frontend bridge files, package scripts, and scaffold contract shape, then runs typecheck, tests, and build. Tests cover pre-scaffold pass, premature Tauri package rejection, incomplete scaffold failure, and complete scaffold pass. |
+| `codex/tauri-phase0-native-boundary` | verified separately | Tightens `npm run tauri:readiness` so that, once `src-tauri/` exists, the scaffold must keep the agreed frontend entry imports, `bootstrapTesseraTauriApp({ deps })` shape, Tauri command argument names, shared `generate_handler![...]`, and `tauri:dev` / `tauri:build` script commands. Verified with `npm run test` and `npm run foundation:gate` (52/52 tests). No Tauri dependencies or `src-tauri/` are added. |
 
 ## Foundation Gate Integration
 

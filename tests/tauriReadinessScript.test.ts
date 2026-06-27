@@ -159,10 +159,12 @@ function writeCompleteScaffold(root: string): void {
     root,
     'src/main.tauri.tsx',
     [
+      'import "./index.css";',
+      'import "katex/dist/katex.min.css";',
       'import { invoke } from "@tauri-apps/api/core";',
       'import { open, save } from "@tauri-apps/plugin-dialog";',
       'import { bootstrapTesseraTauriApp } from "./platform/tauriBootstrap";',
-      'bootstrapTesseraTauriApp({ invoke, open, save });',
+      'bootstrapTesseraTauriApp({ deps: { commands: { invoke }, dialogs: { open, save } } });',
     ].join('\n'),
   );
 }
@@ -215,4 +217,48 @@ test('Tauri readiness passes when scaffold contract is complete', () => {
   assert.ok(result.stdout.includes('dependencies: @tauri-apps/api'));
   assert.ok(result.stdout.includes('devDependencies: @tauri-apps/cli'));
   assert.ok(result.stdout.includes('tauri.conf.json productName is Tessera'));
+});
+
+test('Tauri readiness rejects scaffold contract drift', () => {
+  const root = createFixture('contract-drift', {
+    includeTauriPackages: true,
+    includeTauriScripts: true,
+    includeScaffold: true,
+  });
+
+  writeText(
+    root,
+    'src-tauri/src/lib.rs',
+    [
+      '#[tauri::command]',
+      'fn tessera_read_text_file(file_path: String) -> Result<String, String> { Ok(file_path) }',
+      '#[tauri::command]',
+      'fn tessera_write_text_file(path: String, body: String) -> Result<(), String> { Ok(()) }',
+      'pub fn run() {',
+      '  tauri::Builder::default()',
+      '    .plugin(tauri_plugin_dialog::init())',
+      '    .invoke_handler(tauri::generate_handler![tessera_read_text_file]);',
+      '}',
+    ].join('\n'),
+  );
+  writeText(
+    root,
+    'src/main.tauri.tsx',
+    [
+      'import { invoke } from "@tauri-apps/api/core";',
+      'import { open, save } from "@tauri-apps/plugin-dialog";',
+      'import { bootstrapTesseraTauriApp } from "./platform/tauriBootstrap";',
+      'bootstrapTesseraTauriApp({ invoke, open, save });',
+    ].join('\n'),
+  );
+
+  const result = runReadiness(root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('src-tauri/src/lib.rs read command must accept { path } as path: String and return Result'));
+  assert.ok(output.includes('src-tauri/src/lib.rs write command must accept { path, contents } as Strings and return Result'));
+  assert.ok(output.includes('src-tauri/src/lib.rs must register both Tessera commands in one tauri::generate_handler![...]'));
+  assert.ok(output.includes('src/main.tauri.tsx must contain ./index.css'));
+  assert.ok(output.includes('src/main.tauri.tsx must pass deps into bootstrapTesseraTauriApp'));
 });
