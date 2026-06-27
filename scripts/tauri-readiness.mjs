@@ -221,6 +221,7 @@ function checkPackage(packageJson) {
     'typecheck',
     'test',
     'browser:smoke:manifest',
+    'browser:smoke:results',
     'foundation:gate',
     'tauri:scaffold:plan',
     'tauri:scaffold:template',

@@ -1,0 +1,224 @@
+#!/usr/bin/env node
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import process from 'node:process';
+
+const manifestPath = getArgValue('--manifest') ?? 'BROWSER_SMOKE_MANIFEST.json';
+const resultPath = getArgValue('--result');
+const shouldListRequired = process.argv.includes('--list-required');
+const failures = [];
+const passes = [];
+
+function getArgValue(flag) {
+  const index = process.argv.indexOf(flag);
+  if (index === -1) return null;
+  return process.argv[index + 1] ?? null;
+}
+
+function pass(message) {
+  passes.push(message);
+}
+
+function fail(message) {
+  failures.push(message);
+}
+
+function fileExists(path) {
+  return existsSync(path) && statSync(path).isFile();
+}
+
+function readText(path) {
+  return readFileSync(path, 'utf8');
+}
+
+function readJson(path) {
+  if (!fileExists(path)) {
+    fail(`File missing: ${path}`);
+    return null;
+  }
+
+  try {
+    return JSON.parse(readText(path));
+  } catch (error) {
+    fail(`${path} is not valid JSON: ${formatError(error)}`);
+    return null;
+  }
+}
+
+function formatError(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isStringArray(value) {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+function flattenScenarios(manifest) {
+  if (!manifest || !Array.isArray(manifest.suites)) {
+    fail(`${manifestPath} must contain suites`);
+    return [];
+  }
+
+  return manifest.suites.flatMap((suite) => {
+    if (!Array.isArray(suite.scenarios)) return [];
+    return suite.scenarios.map((scenario) => ({
+      id: scenario.id,
+      suiteId: suite.id,
+      phase: suite.phase,
+      title: scenario.title,
+      assertions: scenario.assertions,
+      requiredEvidenceTokens: scenario.requiredEvidenceTokens,
+    }));
+  });
+}
+
+function validateResultEnvelope(result) {
+  if (!result) return;
+
+  if (result.schemaVersion === 1) {
+    pass('result schemaVersion: 1');
+  } else {
+    fail('result schemaVersion must be 1');
+  }
+
+  if (isRecord(result.runner)) {
+    pass('result runner metadata present');
+    requireString(result.runner.name, 'runner.name');
+    requireString(result.runner.mode, 'runner.mode');
+    requireString(result.runner.devServerUrl, 'runner.devServerUrl');
+    requireString(result.runner.commit, 'runner.commit');
+  } else {
+    fail('result.runner must be an object');
+  }
+
+  if (Array.isArray(result.results)) {
+    pass('result entries present');
+  } else {
+    fail('result.results must be an array');
+  }
+}
+
+function requireString(value, label) {
+  if (typeof value === 'string' && value.length > 0) {
+    return true;
+  }
+
+  fail(`${label} must be a non-empty string`);
+  return false;
+}
+
+function validateScenarioCoverage(requiredScenarios, result) {
+  if (!result || !Array.isArray(result.results)) return;
+
+  const requiredById = new Map(requiredScenarios.map((scenario) => [scenario.id, scenario]));
+  const seen = new Set();
+
+  for (const entry of result.results) {
+    if (!isRecord(entry)) {
+      fail('Each result entry must be an object');
+      continue;
+    }
+
+    if (!requireString(entry.id, 'result.id')) {
+      continue;
+    }
+
+    if (seen.has(entry.id)) {
+      fail(`Duplicate smoke result: ${entry.id}`);
+      continue;
+    }
+    seen.add(entry.id);
+
+    const required = requiredById.get(entry.id);
+    if (!required) {
+      fail(`Unknown smoke result: ${entry.id}`);
+      continue;
+    }
+
+    if (entry.status === 'passed') {
+      pass(`smoke passed: ${entry.id}`);
+    } else {
+      fail(`Smoke scenario failed: ${entry.id}`);
+    }
+
+    if (isStringArray(entry.assertions) && coversAssertions(required.assertions, entry.assertions)) {
+      pass(`assertions covered: ${entry.id}`);
+    } else {
+      fail(`Smoke result must cover all manifest assertions: ${entry.id}`);
+    }
+
+    if (isStringArray(entry.evidence) && entry.evidence.length > 0) {
+      pass(`evidence present: ${entry.id}`);
+    } else {
+      fail(`Smoke result must include evidence: ${entry.id}`);
+    }
+
+    if (isStringArray(entry.evidence) && coversEvidenceTokens(required.requiredEvidenceTokens, entry.evidence)) {
+      pass(`evidence tokens covered: ${entry.id}`);
+    } else {
+      fail(`Smoke result evidence must include manifest evidence tokens: ${entry.id}`);
+    }
+  }
+
+  for (const required of requiredScenarios) {
+    if (!seen.has(required.id)) {
+      fail(`Missing smoke result: ${required.id}`);
+    }
+  }
+}
+
+function coversAssertions(requiredAssertions, actualAssertions) {
+  if (!isStringArray(requiredAssertions) || requiredAssertions.length === 0) return false;
+  const actual = new Set(actualAssertions);
+  return requiredAssertions.every((assertion) => actual.has(assertion));
+}
+
+function coversEvidenceTokens(requiredTokens, actualEvidence) {
+  if (!isStringArray(requiredTokens) || requiredTokens.length === 0) return false;
+  const evidenceText = actualEvidence.join('\n');
+  return requiredTokens.every((token) => evidenceText.includes(token));
+}
+
+function printUsage() {
+  console.error('Usage: npm run browser:smoke:results -- --result <path-to-result.json>');
+  console.error('       node scripts/browser-smoke-results.mjs --list-required');
+}
+
+function printResults() {
+  console.log('Tessera browser smoke results');
+  console.log(`manifest: ${manifestPath}`);
+  if (resultPath) console.log(`result: ${resultPath}`);
+
+  for (const message of passes) {
+    console.log(`ok  ${message}`);
+  }
+
+  for (const message of failures) {
+    console.error(`fail ${message}`);
+  }
+}
+
+const manifest = readJson(manifestPath);
+const requiredScenarios = flattenScenarios(manifest);
+
+if (shouldListRequired && failures.length === 0) {
+  console.log(JSON.stringify(requiredScenarios, null, 2));
+  process.exit(0);
+}
+
+if (!resultPath) {
+  printUsage();
+  process.exit(1);
+}
+
+const result = readJson(resultPath);
+validateResultEnvelope(result);
+validateScenarioCoverage(requiredScenarios, result);
+printResults();
+
+if (failures.length > 0) {
+  process.exit(1);
+}

@@ -48,6 +48,7 @@ function writePackageJson(root: string, options: FixtureOptions): void {
     test: 'node --test',
     preview: 'vite preview',
     'browser:smoke:manifest': 'node scripts/browser-smoke-manifest.mjs',
+    'browser:smoke:results': 'node scripts/browser-smoke-results.mjs',
     'foundation:gate': 'node scripts/foundation-gate.mjs',
     'tauri:scaffold:plan': 'node scripts/tauri-scaffold-plan.mjs',
     'tauri:scaffold:template': 'node scripts/tauri-scaffold-template.mjs',

@@ -34,12 +34,19 @@ npm run build      # tsc --noEmit && vite build
 npm run typecheck  # tsc --noEmit
 npm run test       # focused engine tests
 npm run browser:smoke:manifest  # checks the Phase 1/2 browser smoke manifest
+npm run browser:smoke:results -- --result smoke-results.json  # validates runner output
 npm run tauri:scaffold:plan     # dry-run check for the planned Tauri scaffold
 npm run tauri:scaffold:template # validates the scaffold templates
 ```
 
 Open the dev URL. The canvas is seeded with a text box, a rectangle, a formula,
 and an arrow so you can try the interactions immediately.
+
+`browser:smoke:results` does not run a browser by itself. It validates the JSON
+output from a Playwright/Chrome/manual smoke runner against
+`BROWSER_SMOKE_MANIFEST.json`, so a result cannot claim success unless every
+required Phase 1/2 scenario is present, passed, and covers the manifest evidence
+tokens.
 
 ## What to click (manual verification)
 

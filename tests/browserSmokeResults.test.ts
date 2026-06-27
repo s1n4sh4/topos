@@ -1,0 +1,182 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { test } from 'node:test';
+import * as assert from 'node:assert/strict';
+
+const resultsScript = resolve(process.cwd(), 'scripts/browser-smoke-results.mjs');
+
+interface RequiredScenario {
+  id: string;
+  assertions: string[];
+  requiredEvidenceTokens?: string[];
+}
+
+function runResults(args: string[], cwd = process.cwd()) {
+  return spawnSync(process.execPath, [resultsScript, ...args], {
+    cwd,
+    encoding: 'utf8',
+  });
+}
+
+function createFixture(name: string): string {
+  const root = join(tmpdir(), `tessera-browser-smoke-results-${process.pid}-${name}`);
+  rmSync(root, { recursive: true, force: true });
+  mkdirSync(root, { recursive: true });
+  return root;
+}
+
+function writeText(root: string, path: string, text: string): void {
+  const fullPath = join(root, path);
+  mkdirSync(dirname(fullPath), { recursive: true });
+  writeFileSync(fullPath, text);
+}
+
+function writeManifest(root: string, scenarios: RequiredScenario[]): void {
+  writeText(
+    root,
+    'BROWSER_SMOKE_MANIFEST.json',
+    JSON.stringify(
+      {
+        schemaVersion: 1,
+        runtime: {
+          devServerUrl: 'http://127.0.0.1:5173/',
+          resetState: 'clear IndexedDB',
+        },
+        suites: [
+          {
+            id: 'fixture-suite',
+            phase: 'Phase 1',
+            sourceDocument: 'PHASE.md',
+            scenarios: scenarios.map((scenario) => ({
+              id: scenario.id,
+              title: scenario.id,
+              assertions: scenario.assertions,
+              requiredEvidenceTokens: scenario.requiredEvidenceTokens ?? [`evidence ${scenario.id}`],
+            })),
+          },
+        ],
+      },
+      null,
+      2,
+    ),
+  );
+}
+
+function writeResult(
+  root: string,
+  results: Array<{
+    id: string;
+    status?: string;
+    assertions?: string[];
+    evidence?: string[];
+  }>,
+): void {
+  writeText(
+    root,
+    'smoke-results.json',
+    JSON.stringify(
+      {
+        schemaVersion: 1,
+        runner: {
+          name: 'fixture-runner',
+          mode: 'manual',
+          devServerUrl: 'http://127.0.0.1:5173/',
+          commit: 'abcdef0',
+        },
+        results,
+      },
+      null,
+      2,
+    ),
+  );
+}
+
+test('browser smoke results lists required scenarios from the real manifest', () => {
+  const result = runResults(['--list-required']);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const scenarios = JSON.parse(result.stdout) as RequiredScenario[];
+
+  assert.deepEqual(
+    scenarios.map((scenario) => scenario.id),
+    [
+      'phase1-marquee-multiselect-group-drag',
+      'phase1-camera-zoom-anchor',
+      'phase1-command-undo-granularity',
+      'phase2-line-arrow-body-drag-endpoint-resize',
+      'phase2-inline-math-static-render',
+      'phase2-formula-double-click-edit',
+      'phase2-object-clipboard',
+    ],
+  );
+});
+
+test('browser smoke results accepts a complete passing result file', () => {
+  const root = createFixture('complete');
+  const scenarios = [
+    { id: 'first', assertions: ['a', 'b'], requiredEvidenceTokens: ['trace one'] },
+    { id: 'second', assertions: ['c'], requiredEvidenceTokens: ['trace two'] },
+  ];
+  writeManifest(root, scenarios);
+  writeResult(root, [
+    { id: 'first', status: 'passed', assertions: ['a', 'b'], evidence: ['trace one'] },
+    { id: 'second', status: 'passed', assertions: ['c'], evidence: ['trace two'] },
+  ]);
+
+  const result = runResults(['--manifest', 'BROWSER_SMOKE_MANIFEST.json', '--result', 'smoke-results.json'], root);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(result.stdout.includes('smoke passed: first'));
+  assert.ok(result.stdout.includes('assertions covered: second'));
+});
+
+test('browser smoke results rejects missing and failed scenarios', () => {
+  const root = createFixture('missing-failed');
+  writeManifest(root, [
+    { id: 'first', assertions: ['a'] },
+    { id: 'second', assertions: ['b'] },
+  ]);
+  writeResult(root, [
+    { id: 'first', status: 'failed', assertions: ['a'], evidence: ['trace'] },
+  ]);
+
+  const result = runResults(['--manifest', 'BROWSER_SMOKE_MANIFEST.json', '--result', 'smoke-results.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('Smoke scenario failed: first'));
+  assert.ok(output.includes('Missing smoke result: second'));
+});
+
+test('browser smoke results rejects duplicate, unknown, and weak evidence entries', () => {
+  const root = createFixture('bad-entries');
+  writeManifest(root, [{ id: 'first', assertions: ['a', 'b'] }]);
+  writeResult(root, [
+    { id: 'first', status: 'passed', assertions: ['a'], evidence: [] },
+    { id: 'first', status: 'passed', assertions: ['a', 'b'], evidence: ['trace'] },
+    { id: 'unknown', status: 'passed', assertions: ['x'], evidence: ['trace'] },
+  ]);
+
+  const result = runResults(['--manifest', 'BROWSER_SMOKE_MANIFEST.json', '--result', 'smoke-results.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('Smoke result must cover all manifest assertions: first'));
+  assert.ok(output.includes('Smoke result must include evidence: first'));
+  assert.ok(output.includes('Duplicate smoke result: first'));
+  assert.ok(output.includes('Unknown smoke result: unknown'));
+});
+
+test('browser smoke results rejects evidence missing required manifest tokens', () => {
+  const root = createFixture('missing-evidence-token');
+  writeManifest(root, [{ id: 'first', assertions: ['a'], requiredEvidenceTokens: ['specific token'] }]);
+  writeResult(root, [{ id: 'first', status: 'passed', assertions: ['a'], evidence: ['generic trace'] }]);
+
+  const result = runResults(['--manifest', 'BROWSER_SMOKE_MANIFEST.json', '--result', 'smoke-results.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('Smoke result evidence must include manifest evidence tokens: first'));
+});

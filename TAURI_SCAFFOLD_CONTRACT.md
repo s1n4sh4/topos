@@ -119,9 +119,11 @@ The first scaffold is not complete until these checks pass:
 - picker cancellation leaves the current dirty document intact
 - close/reopen restores object positions, z-order, text, formulas, and shapes
 - Phase 1 interaction smokes from `BROWSER_SMOKE_MANIFEST.json` still pass in
-  browser mode
+  browser mode, with runner output validated by
+  `npm run browser:smoke:results -- --result <file>`
 - Phase 2 interaction smokes from `BROWSER_SMOKE_MANIFEST.json` still pass in
-  browser mode
+  browser mode, with runner output validated by
+  `npm run browser:smoke:results -- --result <file>`
 
 ## Non-Goals
 
