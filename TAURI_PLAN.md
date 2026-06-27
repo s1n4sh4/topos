@@ -136,9 +136,11 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - Phase 1 interaction tests still pass: zoom anchor, click/shift/marquee
   selection, multi-object drag, command undo granularity. The required browser
   smoke scope is tracked in `BROWSER_SMOKE_MANIFEST.json`; runner output should
-  be validated with `npm run browser:smoke:results -- --result <file>`.
+  start from `npm run browser:smoke:template` and be validated with
+  `npm run browser:smoke:results -- --result <file>`.
 - Phase 2 interaction smoke still passes before desktop file work is promoted:
   line/arrow body drag, endpoint drag, inline math static render, formula edit,
   and object clipboard copy/paste. The required browser smoke scope is tracked
-  in `BROWSER_SMOKE_MANIFEST.json`; runner output should be validated with
+  in `BROWSER_SMOKE_MANIFEST.json`; runner output should start from
+  `npm run browser:smoke:template` and be validated with
   `npm run browser:smoke:results -- --result <file>`.

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -111,6 +111,77 @@ test('browser smoke results lists required scenarios from the real manifest', ()
       'phase2-object-clipboard',
     ],
   );
+});
+
+test('browser smoke results prints a pending result template from the real manifest', () => {
+  const result = runResults(['--print-template']);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const template = JSON.parse(result.stdout) as {
+    schemaVersion: number;
+    runner: { name: string; mode: string; devServerUrl: string; commit: string };
+    results: Array<{
+      id: string;
+      status: string;
+      assertions: string[];
+      requiredEvidenceTokens: string[];
+      evidence: string[];
+    }>;
+  };
+
+  assert.equal(template.schemaVersion, 1);
+  assert.equal(template.runner.mode, 'manual');
+  assert.equal(template.runner.devServerUrl, 'http://127.0.0.1:5173/');
+  assert.equal(template.results.length, 7);
+  assert.equal(template.results[0]?.id, 'phase1-marquee-multiselect-group-drag');
+  assert.equal(template.results[0]?.status, 'pending');
+  assert.ok(template.results[0]?.assertions.includes('marquee selects intersecting objects'));
+  assert.ok(template.results[0]?.requiredEvidenceTokens.includes('marquee from screen'));
+  assert.deepEqual(template.results[0]?.evidence, [
+    'TODO replace with observed browser evidence before setting status to passed',
+  ]);
+});
+
+test('browser smoke results writes a pending template that cannot pass validation unchanged', () => {
+  const root = createFixture('template');
+  writeManifest(root, [{ id: 'first', assertions: ['a'], requiredEvidenceTokens: ['specific evidence'] }]);
+
+  const writeResult = runResults(
+    ['--manifest', 'BROWSER_SMOKE_MANIFEST.json', '--write-template', 'nested/smoke-template.json'],
+    root,
+  );
+
+  assert.equal(writeResult.status, 0, writeResult.stderr || writeResult.stdout);
+  assert.ok(writeResult.stdout.includes('Wrote browser smoke result template: nested/smoke-template.json'));
+
+  const template = JSON.parse(readFileSync(join(root, 'nested/smoke-template.json'), 'utf8')) as {
+    results: Array<{
+      id: string;
+      status: string;
+      assertions: string[];
+      requiredEvidenceTokens: string[];
+      evidence: string[];
+    }>;
+  };
+  assert.deepEqual(template.results, [
+    {
+      id: 'first',
+      status: 'pending',
+      assertions: ['a'],
+      requiredEvidenceTokens: ['specific evidence'],
+      evidence: ['TODO replace with observed browser evidence before setting status to passed'],
+    },
+  ]);
+
+  const validation = runResults(
+    ['--manifest', 'BROWSER_SMOKE_MANIFEST.json', '--result', 'nested/smoke-template.json'],
+    root,
+  );
+  const output = validation.stdout + validation.stderr;
+
+  assert.ok(validation.status !== 0, output);
+  assert.ok(output.includes('Smoke scenario failed: first'));
+  assert.ok(output.includes('Smoke result evidence must include manifest evidence tokens: first'));
 });
 
 test('browser smoke results accepts a complete passing result file', () => {

@@ -1,10 +1,13 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import process from 'node:process';
 
 const manifestPath = getArgValue('--manifest') ?? 'BROWSER_SMOKE_MANIFEST.json';
 const resultPath = getArgValue('--result');
+const templatePath = getArgValue('--write-template');
 const shouldListRequired = process.argv.includes('--list-required');
+const shouldPrintTemplate = process.argv.includes('--print-template');
 const failures = [];
 const passes = [];
 
@@ -182,9 +185,44 @@ function coversEvidenceTokens(requiredTokens, actualEvidence) {
   return requiredTokens.every((token) => evidenceText.includes(token));
 }
 
+function createResultTemplate(manifest, requiredScenarios) {
+  const devServerUrl =
+    isRecord(manifest?.runtime) && typeof manifest.runtime.devServerUrl === 'string'
+      ? manifest.runtime.devServerUrl
+      : 'http://127.0.0.1:5173/';
+
+  return {
+    schemaVersion: 1,
+    runner: {
+      name: 'manual-or-automation-runner',
+      mode: 'manual',
+      devServerUrl,
+      commit: '<git commit sha>',
+    },
+    results: requiredScenarios.map((scenario) => ({
+      id: scenario.id,
+      status: 'pending',
+      assertions: isStringArray(scenario.assertions) ? scenario.assertions : [],
+      requiredEvidenceTokens: isStringArray(scenario.requiredEvidenceTokens) ? scenario.requiredEvidenceTokens : [],
+      evidence: ['TODO replace with observed browser evidence before setting status to passed'],
+    })),
+  };
+}
+
+function writeTemplate(path, template) {
+  const directory = dirname(path);
+  if (directory && directory !== '.') {
+    mkdirSync(directory, { recursive: true });
+  }
+
+  writeFileSync(path, `${JSON.stringify(template, null, 2)}\n`);
+}
+
 function printUsage() {
   console.error('Usage: npm run browser:smoke:results -- --result <path-to-result.json>');
   console.error('       node scripts/browser-smoke-results.mjs --list-required');
+  console.error('       node scripts/browser-smoke-results.mjs --print-template');
+  console.error('       node scripts/browser-smoke-results.mjs --write-template <path-to-template.json>');
 }
 
 function printResults() {
@@ -206,6 +244,21 @@ const requiredScenarios = flattenScenarios(manifest);
 
 if (shouldListRequired && failures.length === 0) {
   console.log(JSON.stringify(requiredScenarios, null, 2));
+  process.exit(0);
+}
+
+if ((shouldPrintTemplate || templatePath) && failures.length === 0) {
+  const template = createResultTemplate(manifest, requiredScenarios);
+
+  if (shouldPrintTemplate) {
+    console.log(JSON.stringify(template, null, 2));
+  }
+
+  if (templatePath) {
+    writeTemplate(templatePath, template);
+    console.log(`Wrote browser smoke result template: ${templatePath}`);
+  }
+
   process.exit(0);
 }
 
