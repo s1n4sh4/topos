@@ -1,0 +1,111 @@
+# Tessera Tauri Scaffold Contract
+
+This is the exact boundary for the first real Tauri shell. It is intentionally
+written before adding Tauri dependencies so the scaffold can be reviewed as a
+small, auditable change.
+
+## Dependency Boundary
+
+Do not add these packages until the scaffold change is explicitly approved:
+
+- `@tauri-apps/api` in `dependencies`
+- `@tauri-apps/plugin-dialog` in `dependencies`
+- `@tauri-apps/cli` in `devDependencies`
+
+When `src-tauri/` exists, all three packages must exist. The frontend should use
+the package API, not `window.__TAURI__`, so imports stay typed and testable.
+
+Reference checks:
+
+- Tauri prerequisites require system dependencies, Rust, and Node for a
+  JavaScript frontend:
+  `https://v2.tauri.app/start/prerequisites/`
+- The dialog plugin is the planned file picker bridge:
+  `https://v2.tauri.app/plugin/dialog/`
+- Frontend-to-Rust commands should use `invoke` from
+  `@tauri-apps/api/core`:
+  `https://v2.tauri.app/develop/calling-rust/`
+
+## Frontend Entry
+
+The Tauri frontend entry must be `src/main.tauri.tsx`.
+
+Required shape:
+
+- import app CSS/fonts just like `src/main.tsx`
+- import `invoke` from `@tauri-apps/api/core`
+- import `open` and `save` from `@tauri-apps/plugin-dialog`
+- call `bootstrapTesseraTauriApp(...)`
+- pass adapters for `invoke`, `open`, and `save`
+- mount through the existing `mountTesseraApp` boundary, not a second app root
+
+The existing web entry remains `src/main.tsx`; browser dev mode must continue to
+use the in-memory repository fallback.
+
+## Native Commands
+
+The Rust side must expose exactly these command names:
+
+- `tessera_read_text_file`
+- `tessera_write_text_file`
+
+Command argument names must stay aligned with the current frontend bridge:
+
+- read: `{ path }`
+- write: `{ path, contents }`
+
+Both commands must return serializable `Result` values so frontend `invoke`
+errors are explicit strings.
+
+## Required Scaffold Files
+
+The first scaffold change must include:
+
+- `src-tauri/Cargo.toml`
+- `src-tauri/tauri.conf.json`
+- `src-tauri/src/lib.rs`
+- `src/main.tauri.tsx`
+
+`tauri.conf.json` must keep the existing Vite flow:
+
+- `build.beforeDevCommand`: `npm run dev`
+- `build.beforeBuildCommand`: `npm run build`
+- `build.devUrl`: Vite dev server on port `5173`
+- `build.frontendDist`: `../dist`
+
+`src-tauri/src/lib.rs` must initialize `tauri_plugin_dialog::init()` and must
+register both Tessera file commands in one `tauri::generate_handler![...]` call.
+
+## Required Scripts
+
+Before scaffold approval:
+
+- `npm run tauri:readiness`
+- `npm run tauri:gate`
+
+After scaffold approval, add:
+
+- `tauri:dev`: local desktop app development
+- `tauri:build`: production desktop build
+
+`npm run tauri:gate` remains the promotion gate and must pass before merging
+desktop work back into a stable integration branch.
+
+## Desktop MVP Smoke
+
+The first scaffold is not complete until these checks pass:
+
+- `npm run tauri:gate`
+- `npm run tauri:dev` launches the desktop shell
+- Save As writes a `.tessera` file and marks the document clean
+- Open validates a `.tessera` file before replacing the scene
+- Open clears undo/redo history from the previous document
+- picker cancellation leaves the current dirty document intact
+- close/reopen restores object positions, z-order, text, formulas, and shapes
+- Phase 1 interaction smokes still pass in browser mode
+- Phase 2 interaction smokes still pass in browser mode
+
+## Non-Goals
+
+The first scaffold must not introduce plugin loading, export, auto-updater,
+multi-window behavior, sync, or a new document model.
