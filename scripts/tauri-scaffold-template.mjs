@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 import process from 'node:process';
 
 const templateRoot = getArgValue('--template-root') ?? 'templates/tauri-scaffold';
@@ -25,6 +25,10 @@ function fail(message) {
 
 function fileExists(path) {
   return existsSync(path) && statSync(path).isFile();
+}
+
+function dirExists(path) {
+  return existsSync(path) && statSync(path).isDirectory();
 }
 
 function readText(path) {
@@ -57,12 +61,14 @@ function validateTemplate(plan) {
   }
 
   const rows = [];
+  const plannedPaths = new Set();
   for (const file of plan.scaffoldFiles) {
     if (!isRecord(file) || typeof file.path !== 'string' || !Array.isArray(file.requiredTokens)) {
       fail('Each scaffold file plan entry must include path and requiredTokens');
       continue;
     }
 
+    plannedPaths.add(file.path);
     const templatePath = join(templateRoot, file.path);
     rows.push({ path: file.path, templatePath });
     if (!fileExists(templatePath)) {
@@ -84,7 +90,35 @@ function validateTemplate(plan) {
   checkTemplateConfig();
   checkTemplateRustCommands();
   checkTemplateFrontendEntry();
+  checkTemplateFileBoundary(plannedPaths);
   return rows;
+}
+
+function checkTemplateFileBoundary(plannedPaths) {
+  if (!dirExists(templateRoot)) return;
+
+  for (const templatePath of listFiles(templateRoot)) {
+    const plannedPath = relative(templateRoot, templatePath).split(sep).join('/');
+    if (plannedPaths.has(plannedPath)) {
+      pass(`planned template file: ${plannedPath}`);
+    } else {
+      fail(`unplanned Tauri scaffold template file: ${templatePath}`);
+    }
+  }
+}
+
+function listFiles(root) {
+  const out = [];
+  for (const entry of readdirSync(root).sort()) {
+    const path = join(root, entry);
+    const stat = statSync(path);
+    if (stat.isDirectory()) {
+      out.push(...listFiles(path));
+    } else if (stat.isFile()) {
+      out.push(path);
+    }
+  }
+  return out;
 }
 
 function checkTemplateConfig() {

@@ -64,6 +64,8 @@ Run these before applying the scaffold:
 
 The dry-run must report no existing `src-tauri/` destination files and no
 premature Tauri package entries before approval.
+The template check must reject unplanned files under `templates/tauri-scaffold/`
+so only plan-listed files can become scaffold sources.
 The optional `--list` inventory mode is read-only and must not be combined with
 `--apply` or `--check-apply-target`.
 `npm run tauri:approval:status` must report `next stage: approval-boundary`,

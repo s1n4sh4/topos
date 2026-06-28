@@ -113,6 +113,64 @@ test('Tauri scaffold template rejects missing planned template files', () => {
   assert.ok(output.includes('Tauri scaffold template missing: templates/tauri-scaffold/src-tauri/src/lib.rs'));
 });
 
+test('Tauri scaffold template rejects unplanned template files', () => {
+  const root = createFixture('unplanned-template-file');
+  writePlan(root);
+  writeText(
+    root,
+    'templates/tauri-scaffold/src-tauri/tauri.conf.json',
+    JSON.stringify(
+      {
+        productName: 'Topos',
+        build: {
+          beforeDevCommand: 'npm run dev',
+          beforeBuildCommand: 'npm run build',
+          devUrl: 'http://127.0.0.1:5173',
+          frontendDist: '../dist',
+        },
+      },
+      null,
+      2,
+    ),
+  );
+  writeText(
+    root,
+    'templates/tauri-scaffold/src-tauri/src/lib.rs',
+    [
+      '#[tauri::command]',
+      'fn topos_read_text_file(path: String) -> Result<String, String> { Ok(path) }',
+      '#[tauri::command]',
+      'fn topos_write_text_file(path: String, contents: String) -> Result<(), String> { let _ = (path, contents); Ok(()) }',
+      '#[tauri::command]',
+      'fn tessera_read_text_file(path: String) -> Result<String, String> { topos_read_text_file(path) }',
+      '#[tauri::command]',
+      'fn tessera_write_text_file(path: String, contents: String) -> Result<(), String> { topos_write_text_file(path, contents) }',
+      'pub fn run() {',
+      '  tauri::Builder::default()',
+      '    .plugin(tauri_plugin_dialog::init())',
+      '    .invoke_handler(tauri::generate_handler![topos_read_text_file, topos_write_text_file, tessera_read_text_file, tessera_write_text_file]);',
+      '}',
+    ].join('\n'),
+  );
+  writeText(
+    root,
+    'templates/tauri-scaffold/src/main.tauri.tsx',
+    [
+      "import { invoke } from '@tauri-apps/api/core';",
+      "import { open, save } from '@tauri-apps/plugin-dialog';",
+      "import { bootstrapToposTauriApp } from './platform/tauriBootstrap';",
+      'bootstrapToposTauriApp({ deps: { commands: { invoke }, dialogs: { open, save } } });',
+    ].join('\n'),
+  );
+  writeText(root, 'templates/tauri-scaffold/.DS_Store', 'junk');
+
+  const result = runTemplate(['--plan', 'TAURI_SCAFFOLD_PLAN.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('unplanned Tauri scaffold template file: templates/tauri-scaffold/.DS_Store'));
+});
+
 test('Tauri scaffold template rejects Rust and frontend entry drift', () => {
   const root = createFixture('template-drift');
   writePlan(root);
