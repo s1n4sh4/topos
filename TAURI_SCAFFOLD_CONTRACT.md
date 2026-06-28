@@ -5,6 +5,9 @@ written before adding Tauri dependencies so the scaffold can be reviewed as a
 small, auditable change. `TAURI_SCAFFOLD_PLAN.json` is the machine-readable
 dry-run version of this contract, and `npm run tauri:scaffold:plan` validates
 that the plan, this file, `TAURI_PLAN.md`, and `package.json` stay aligned.
+`npm run tauri:readiness` reads planned Tauri package entries, package scripts,
+scaffold files, and scaffold file `requiredTokens` from the same plan so the
+readiness gate does not maintain a separate scaffold inventory.
 `templates/tauri-scaffold/` contains the planned file templates, and
 `npm run tauri:scaffold:template` validates that those templates match
 `TAURI_SCAFFOLD_PLAN.json` before scaffold approval. The template root must not

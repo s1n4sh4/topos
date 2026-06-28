@@ -9,6 +9,7 @@ const skipEnvironment = process.argv.includes('--skip-environment');
 const shouldListGate = process.argv.includes('--list-gate');
 const packageJsonPath = 'package.json';
 const packageLockPath = 'package-lock.json';
+const scaffoldPlanPath = 'TAURI_SCAFFOLD_PLAN.json';
 const scaffoldDir = 'src-tauri';
 
 const requiredFrontendFiles = [
@@ -48,54 +49,6 @@ const frontendTokenChecks = [
   },
 ];
 
-const tauriPackageDeps = [
-  { section: 'dependencies', name: '@tauri-apps/api' },
-  { section: 'dependencies', name: '@tauri-apps/plugin-dialog' },
-  { section: 'devDependencies', name: '@tauri-apps/cli' },
-];
-
-const scaffoldFiles = [
-  'src-tauri/Cargo.toml',
-  'src-tauri/tauri.conf.json',
-  'src-tauri/src/lib.rs',
-  'src/main.tauri.tsx',
-];
-
-const scaffoldTokenChecks = [
-  {
-    file: 'src-tauri/Cargo.toml',
-    tokens: ['tauri', 'tauri-plugin-dialog', 'serde', 'serde_json'],
-  },
-  {
-    file: 'src-tauri/src/lib.rs',
-    tokens: [
-      '#[tauri::command]',
-      'topos_read_text_file',
-      'topos_write_text_file',
-      'tessera_read_text_file',
-      'tessera_write_text_file',
-      'tauri_plugin_dialog::init()',
-      'tauri::generate_handler!',
-    ],
-  },
-  {
-    file: 'src/main.tauri.tsx',
-    tokens: [
-      './index.css',
-      'katex/dist/katex.min.css',
-      '@tauri-apps/api/core',
-      '@tauri-apps/plugin-dialog',
-      'bootstrapToposTauriApp',
-      'deps',
-      'commands',
-      'dialogs',
-      'invoke',
-      'open',
-      'save',
-    ],
-  },
-];
-
 const promotionGateCommands = [
   ['npm', ['run', 'issues:gate']],
   ['npm', ['run', 'browser:smoke:manifest']],
@@ -117,6 +70,10 @@ const promotionGateCommands = [
 const failures = [];
 const warnings = [];
 const passes = [];
+let plannedPackageDeps = [];
+let plannedTauriScripts = [];
+let plannedScaffoldFiles = [];
+let plannedScaffoldTokenChecks = [];
 
 function pass(message) {
   passes.push(message);
@@ -274,7 +231,7 @@ function checkPackage(packageJson) {
   }
 
   const hasScaffold = dirExists(scaffoldDir);
-  const presentTauriDeps = tauriPackageDeps.filter(({ section, name }) => {
+  const presentTauriDeps = plannedPackageDeps.filter(({ section, name }) => {
     return typeof packageJson[section]?.[name] === 'string';
   });
 
@@ -283,7 +240,7 @@ function checkPackage(packageJson) {
   }
 
   if (hasScaffold) {
-    for (const { section, name } of tauriPackageDeps) {
+    for (const { section, name } of plannedPackageDeps) {
       if (typeof packageJson[section]?.[name] === 'string') {
         pass(`${section}: ${name}`);
       } else {
@@ -291,16 +248,17 @@ function checkPackage(packageJson) {
       }
     }
 
-    for (const script of ['tauri:dev', 'tauri:build']) {
-      if (typeof packageJson.scripts?.[script] === 'string') {
-        pass(`package script: ${script}`);
+    for (const { name } of plannedTauriScripts) {
+      if (typeof packageJson.scripts?.[name] === 'string') {
+        pass(`package script: ${name}`);
       } else {
-        fail(`package.json must define script: ${script} once ${scaffoldDir}/ exists`);
+        fail(`package.json must define script: ${name} once ${scaffoldDir}/ exists`);
       }
     }
 
-    checkPackageScriptContains(packageJson, 'tauri:dev', 'tauri dev');
-    checkPackageScriptContains(packageJson, 'tauri:build', 'tauri build');
+    for (const { name, command } of plannedTauriScripts) {
+      checkPackageScriptContains(packageJson, name, command);
+    }
   }
 }
 
@@ -335,7 +293,7 @@ function checkPackageLock(packageJson) {
     return;
   }
 
-  for (const { section, name } of tauriPackageDeps) {
+  for (const { section, name } of plannedPackageDeps) {
     if (typeof packageJson?.[section]?.[name] !== 'string') {
       continue;
     }
@@ -356,7 +314,7 @@ function checkPackageLock(packageJson) {
 
 function collectLockTauriEntries(rootPackage, lockPackages) {
   const entries = [];
-  for (const { section, name } of tauriPackageDeps) {
+  for (const { section, name } of plannedPackageDeps) {
     if (typeof rootPackage[section]?.[name] === 'string') {
       entries.push(`${section}:${name}`);
     }
@@ -377,8 +335,8 @@ function checkScaffoldConfig() {
     return;
   }
 
-  checkRequiredFiles(scaffoldFiles, 'Tauri scaffold file');
-  checkTokens(scaffoldTokenChecks);
+  checkRequiredFiles(plannedScaffoldFiles, 'Tauri scaffold file');
+  checkTokens(plannedScaffoldTokenChecks);
   checkScaffoldRustCommands();
   checkScaffoldFrontendEntry();
 
@@ -429,6 +387,107 @@ function checkPackageScriptContains(packageJson, script, requiredText) {
   } else {
     fail(`package script ${script} must run ${requiredText}`);
   }
+}
+
+function collectScaffoldPlanTargets(plan) {
+  const packageChanges = isRecord(plan?.packageChanges) ? plan.packageChanges : null;
+  const packageDeps = [];
+  const tauriScripts = [];
+  const scaffoldFiles = [];
+  const tokenChecks = [];
+
+  if (packageChanges) {
+    for (const section of ['dependencies', 'devDependencies']) {
+      const entries = packageChanges[section];
+      if (!isRecord(entries)) {
+        continue;
+      }
+
+      for (const name of Object.keys(entries)) {
+        packageDeps.push({ section, name });
+      }
+    }
+
+    if (isRecord(packageChanges.scripts)) {
+      for (const [name, command] of Object.entries(packageChanges.scripts)) {
+        if (typeof command === 'string') {
+          tauriScripts.push({ name, command });
+        }
+      }
+    }
+  }
+
+  if (Array.isArray(plan?.scaffoldFiles)) {
+    for (const file of plan.scaffoldFiles) {
+      if (!isRecord(file) || typeof file.path !== 'string') {
+        continue;
+      }
+
+      scaffoldFiles.push(file.path);
+      tokenChecks.push({
+        file: file.path,
+        tokens: Array.isArray(file.requiredTokens)
+          ? file.requiredTokens.filter((token) => typeof token === 'string')
+          : [],
+      });
+    }
+  }
+
+  return {
+    packageDeps,
+    tauriScripts,
+    scaffoldFiles,
+    tokenChecks,
+  };
+}
+
+function checkScaffoldPlanTargets(plan, targets) {
+  if (!isRecord(plan)) {
+    fail(`${scaffoldPlanPath} must be a JSON object`);
+    return;
+  }
+
+  if (targets.packageDeps.length > 0) {
+    pass(`${scaffoldPlanPath} planned package entries: ${targets.packageDeps.length}`);
+  } else {
+    fail(`${scaffoldPlanPath} must declare planned dependency package changes`);
+  }
+
+  if (targets.tauriScripts.length > 0) {
+    pass(`${scaffoldPlanPath} planned Tauri scripts: ${targets.tauriScripts.map((script) => script.name).join(', ')}`);
+  } else {
+    fail(`${scaffoldPlanPath} must declare planned Tauri package scripts`);
+  }
+
+  if (targets.scaffoldFiles.length > 0) {
+    pass(`${scaffoldPlanPath} planned scaffold files: ${targets.scaffoldFiles.length}`);
+  } else {
+    fail(`${scaffoldPlanPath} must declare planned scaffold files`);
+  }
+
+  for (const path of targets.scaffoldFiles) {
+    if (isSafeRelativeSlashPath(path)) {
+      pass(`${scaffoldPlanPath} scaffold path is safe: ${path}`);
+    } else {
+      fail(`${scaffoldPlanPath} scaffold path must be a safe relative slash path: ${path}`);
+    }
+  }
+
+  for (const check of targets.tokenChecks) {
+    if (check.tokens.length > 0) {
+      pass(`${scaffoldPlanPath} required tokens for ${check.file}: ${check.tokens.length}`);
+    } else {
+      fail(`${scaffoldPlanPath} scaffold file must declare requiredTokens: ${check.file}`);
+    }
+  }
+}
+
+function isSafeRelativeSlashPath(path) {
+  if (path.length === 0 || path.startsWith('/') || path.includes('\\')) {
+    return false;
+  }
+
+  return path.split('/').every((part) => part.length > 0 && part !== '.' && part !== '..');
 }
 
 function checkScaffoldRustCommands() {
@@ -547,12 +606,19 @@ if (shouldListGate) {
 }
 
 const packageJson = readJson(packageJsonPath);
+const scaffoldPlan = readJson(scaffoldPlanPath);
+const scaffoldPlanTargets = collectScaffoldPlanTargets(scaffoldPlan);
+plannedPackageDeps = scaffoldPlanTargets.packageDeps;
+plannedTauriScripts = scaffoldPlanTargets.tauriScripts;
+plannedScaffoldFiles = scaffoldPlanTargets.scaffoldFiles;
+plannedScaffoldTokenChecks = scaffoldPlanTargets.tokenChecks;
 if (skipEnvironment) {
   pass('environment checks skipped');
 } else {
   checkEnvironment();
 }
 checkRequiredFiles(requiredFrontendFiles, 'frontend contract file');
+checkScaffoldPlanTargets(scaffoldPlan, scaffoldPlanTargets);
 checkTokens(frontendTokenChecks);
 checkPackage(packageJson);
 checkPackageLock(packageJson);

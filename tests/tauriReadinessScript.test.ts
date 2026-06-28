@@ -13,12 +13,70 @@ interface FixtureOptions {
   includeScaffold?: boolean;
   includePackageLock?: boolean;
   includeTauriLockEntries?: boolean;
+  planOverrides?: Record<string, unknown>;
 }
 
 interface GateCommand {
   command: string;
   args: string[];
 }
+
+const plannedPackageChanges = {
+  dependencies: {
+    '@tauri-apps/api': '2',
+    '@tauri-apps/plugin-dialog': '2',
+  },
+  devDependencies: {
+    '@tauri-apps/cli': '2',
+  },
+  scripts: {
+    'tauri:dev': 'tauri dev',
+    'tauri:build': 'tauri build',
+  },
+};
+
+const plannedScaffoldFiles = [
+  {
+    path: 'src-tauri/Cargo.toml',
+    purpose: 'Rust crate manifest for the Tauri shell and plugins.',
+    requiredTokens: ['tauri', 'tauri-plugin-dialog', 'serde', 'serde_json'],
+  },
+  {
+    path: 'src-tauri/tauri.conf.json',
+    purpose: 'Tauri app configuration.',
+    requiredTokens: ['Topos', 'npm run dev', 'npm run build', '5173', '../dist'],
+  },
+  {
+    path: 'src-tauri/src/lib.rs',
+    purpose: 'Rust command boundary for Topos file read/write operations.',
+    requiredTokens: [
+      '#[tauri::command]',
+      'topos_read_text_file',
+      'topos_write_text_file',
+      'tessera_read_text_file',
+      'tessera_write_text_file',
+      'tauri_plugin_dialog::init()',
+      'tauri::generate_handler!',
+    ],
+  },
+  {
+    path: 'src/main.tauri.tsx',
+    purpose: 'Tauri frontend entry that installs native adapters before mounting React.',
+    requiredTokens: [
+      './index.css',
+      'katex/dist/katex.min.css',
+      '@tauri-apps/api/core',
+      '@tauri-apps/plugin-dialog',
+      'bootstrapToposTauriApp',
+      'deps',
+      'commands',
+      'dialogs',
+      'invoke',
+      'open',
+      'save',
+    ],
+  },
+];
 
 function runReadiness(cwd: string) {
   return spawnSync(process.execPath, [readinessScript, '--skip-environment'], {
@@ -43,7 +101,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
   if (options.includePackageLock) {
     writePackageLock(root, options);
   }
-  writeRequiredFrontendFiles(root);
+  writeRequiredFrontendFiles(root, options.planOverrides ?? {});
 
   if (options.includeScaffold) {
     writeCompleteScaffold(root);
@@ -151,10 +209,10 @@ function writePackageLock(root: string, options: FixtureOptions): void {
   );
 }
 
-function writeRequiredFrontendFiles(root: string): void {
+function writeRequiredFrontendFiles(root: string, planOverrides: Record<string, unknown>): void {
   writeText(root, 'TAURI_PLAN.md', '# Tauri Plan\n');
   writeText(root, 'TAURI_SCAFFOLD_CONTRACT.md', '# Tauri Scaffold Contract\n');
-  writeText(root, 'TAURI_SCAFFOLD_PLAN.json', '{"schemaVersion":1}\n');
+  writeScaffoldPlan(root, planOverrides);
   writeText(root, 'TAURI_SCAFFOLD_APPROVAL.md', '# Tauri Scaffold Approval\n');
   writeText(root, 'src/model/documentFile.ts', 'export const documentFile = true;\n');
   writeText(root, 'src/model/documentRepository.ts', 'export const documentRepository = true;\n');
@@ -196,6 +254,36 @@ function writeRequiredFrontendFiles(root: string): void {
     ].join('\n'),
   );
   writeText(root, 'src/ui/mountApp.tsx', 'export function mountToposApp() {}\nexport const mountTesseraApp = mountToposApp;\n');
+}
+
+function writeScaffoldPlan(root: string, overrides: Record<string, unknown>): void {
+  writeText(
+    root,
+    'TAURI_SCAFFOLD_PLAN.json',
+    JSON.stringify(
+      {
+        schemaVersion: 1,
+        approvalRequired: true,
+        approvalChecklist: 'TAURI_SCAFFOLD_APPROVAL.md',
+        approvalDecisionCommand: 'npm run tauri:approval:decision',
+        applyBranchName: 'codex/tauri-scaffold-real-materialization',
+        preApprovalGates: ['npm run tauri:readiness', 'npm run tauri:gate'],
+        postApprovalRunbook: [
+          'npm run tauri:approval:ready',
+          'npm run tauri:scaffold:apply-preflight',
+          'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
+          'npm install',
+          'npm run tauri:readiness',
+          'npm run tauri:gate',
+        ],
+        packageChanges: plannedPackageChanges,
+        scaffoldFiles: plannedScaffoldFiles,
+        ...overrides,
+      },
+      null,
+      2,
+    ),
+  );
 }
 
 function writeCompleteScaffold(root: string): void {
@@ -335,6 +423,52 @@ test('Tauri readiness passes when scaffold contract is complete', () => {
   assert.ok(result.stdout.includes('devDependencies: @tauri-apps/cli'));
   assert.ok(result.stdout.includes('package-lock.json package entry: node_modules/@tauri-apps/api'));
   assert.ok(result.stdout.includes('tauri.conf.json productName is Topos'));
+});
+
+test('Tauri readiness uses scaffold plan package changes after scaffold exists', () => {
+  const root = createFixture('plan-package-source', {
+    includeTauriPackages: true,
+    includeTauriScripts: true,
+    includeScaffold: true,
+    planOverrides: {
+      packageChanges: {
+        dependencies: {
+          ...plannedPackageChanges.dependencies,
+          '@tauri-apps/plugin-fs': '2',
+        },
+        devDependencies: plannedPackageChanges.devDependencies,
+        scripts: plannedPackageChanges.scripts,
+      },
+    },
+  });
+  const result = runReadiness(root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('dependencies must include @tauri-apps/plugin-fs once src-tauri/ exists'));
+});
+
+test('Tauri readiness uses scaffold plan file list after scaffold exists', () => {
+  const root = createFixture('plan-file-source', {
+    includeTauriPackages: true,
+    includeTauriScripts: true,
+    includeScaffold: true,
+    planOverrides: {
+      scaffoldFiles: [
+        ...plannedScaffoldFiles,
+        {
+          path: 'src-tauri/src/main.rs',
+          purpose: 'Fixture-only planned Rust entry.',
+          requiredTokens: ['fn main'],
+        },
+      ],
+    },
+  });
+  const result = runReadiness(root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('Tauri scaffold file missing: src-tauri/src/main.rs'));
 });
 
 test('Tauri readiness rejects scaffold package-lock drift', () => {
