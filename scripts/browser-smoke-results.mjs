@@ -83,6 +83,7 @@ function flattenScenarios(manifest) {
 
     requireString(suite.id, `${suiteLabel}.id`);
     requireString(suite.phase, `${suiteLabel}.phase`);
+    requireString(suite.sourceDocument, `${suiteLabel}.sourceDocument`);
 
     if (!Array.isArray(suite.scenarios) || suite.scenarios.length === 0) {
       fail(`${suiteLabel}.scenarios must be a non-empty array`);
@@ -108,6 +109,7 @@ function flattenScenarios(manifest) {
         id: scenario.id,
         suiteId: suite.id,
         phase: suite.phase,
+        sourceDocument: suite.sourceDocument,
         title: scenario.title,
         assertions: scenario.assertions,
         requiredEvidenceTokens: scenario.requiredEvidenceTokens,
@@ -178,6 +180,7 @@ function validateScenarioCoverage(requiredScenarios, result) {
   if (!result || !Array.isArray(result.results)) return;
 
   const requiredById = new Map(requiredScenarios.map((scenario) => [scenario.id, scenario]));
+  const sourceTextByDocument = new Map();
   const seen = new Set();
 
   for (const entry of result.results) {
@@ -200,6 +203,12 @@ function validateScenarioCoverage(requiredScenarios, result) {
     if (!required) {
       fail(`Unknown smoke result: ${entry.id}`);
       continue;
+    }
+
+    if (entry.sourceDocument === required.sourceDocument) {
+      pass(`source document matched: ${entry.id}`);
+    } else {
+      fail(`Smoke result sourceDocument must be ${required.sourceDocument}: ${entry.id}`);
     }
 
     if (entry.status === 'passed') {
@@ -225,12 +234,35 @@ function validateScenarioCoverage(requiredScenarios, result) {
     } else {
       fail(`Smoke result evidence must include manifest evidence tokens: ${entry.id}`);
     }
+
+    validateSourceEvidenceTokens(required, sourceTextByDocument);
   }
 
   for (const required of requiredScenarios) {
     if (!seen.has(required.id)) {
       fail(`Missing smoke result: ${required.id}`);
     }
+  }
+}
+
+function validateSourceEvidenceTokens(required, sourceTextByDocument) {
+  if (!requireString(required.sourceDocument, `manifest sourceDocument for ${required.id}`)) return;
+  let sourceText = sourceTextByDocument.get(required.sourceDocument);
+
+  if (sourceText === undefined && !fileExists(required.sourceDocument)) {
+    fail(`Smoke result source document missing: ${required.sourceDocument}`);
+    return;
+  }
+
+  if (sourceText === undefined) {
+    sourceText = readText(required.sourceDocument);
+    sourceTextByDocument.set(required.sourceDocument, sourceText);
+  }
+
+  if (coversEvidenceTokens(required.requiredEvidenceTokens, [sourceText])) {
+    pass(`source evidence tokens covered: ${required.id}`);
+  } else {
+    fail(`Smoke result source document must include manifest evidence tokens: ${required.id}`);
   }
 }
 
@@ -263,6 +295,7 @@ function createResultTemplate(manifest, requiredScenarios) {
     results: requiredScenarios.map((scenario) => ({
       id: scenario.id,
       status: 'pending',
+      sourceDocument: typeof scenario.sourceDocument === 'string' ? scenario.sourceDocument : '<source document>',
       assertions: isStringArray(scenario.assertions) ? scenario.assertions : [],
       requiredEvidenceTokens: isStringArray(scenario.requiredEvidenceTokens) ? scenario.requiredEvidenceTokens : [],
       evidence: ['TODO replace with observed browser evidence before setting status to passed'],

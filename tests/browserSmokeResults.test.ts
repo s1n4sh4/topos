@@ -34,6 +34,11 @@ function writeText(root: string, path: string, text: string): void {
 }
 
 function writeManifest(root: string, scenarios: RequiredScenario[], displayName?: string): void {
+  const sourceText = scenarios
+    .flatMap((scenario) => scenario.requiredEvidenceTokens ?? [`evidence ${scenario.id}`])
+    .join('\n');
+  writeText(root, 'PHASE.md', sourceText);
+
   const manifest = {
     schemaVersion: 1,
     ...(displayName ? { displayName } : {}),
@@ -72,6 +77,7 @@ function writeResult(
   results: Array<{
     id: string;
     status?: string;
+    sourceDocument?: string;
     assertions?: string[];
     evidence?: string[];
   }>,
@@ -88,7 +94,10 @@ function writeResult(
           devServerUrl: 'http://127.0.0.1:5173/',
           commit: 'abcdef0',
         },
-        results,
+        results: results.map((result) => ({
+          sourceDocument: 'PHASE.md',
+          ...result,
+        })),
       },
       null,
       2,
@@ -160,9 +169,11 @@ test('browser smoke results validates the committed observed result file', () =>
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.ok(result.stdout.includes('result: BROWSER_SMOKE_RESULTS.json'));
+  assert.ok(result.stdout.includes('source document matched: phase1-marquee-multiselect-group-drag'));
   assert.ok(result.stdout.includes('smoke passed: phase1-marquee-multiselect-group-drag'));
   assert.ok(result.stdout.includes('smoke passed: tauri-web-fallback-save-open-disabled'));
   assert.ok(result.stdout.includes('evidence tokens covered: tauri-web-fallback-save-open-disabled'));
+  assert.ok(result.stdout.includes('source evidence tokens covered: tauri-web-fallback-save-open-disabled'));
 });
 
 test('Tauri desktop smoke results lists and templates required desktop scenarios', () => {
@@ -263,6 +274,7 @@ test('browser smoke results writes a pending template that cannot pass validatio
     {
       id: 'first',
       status: 'pending',
+      sourceDocument: 'PHASE.md',
       assertions: ['a'],
       requiredEvidenceTokens: ['specific evidence'],
       evidence: ['TODO replace with observed browser evidence before setting status to passed'],
@@ -316,6 +328,68 @@ test('browser smoke results accepts a complete passing result file', () => {
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.ok(result.stdout.includes('smoke passed: first'));
   assert.ok(result.stdout.includes('assertions covered: second'));
+});
+
+test('browser smoke results rejects source document mismatches', () => {
+  const root = createFixture('source-mismatch');
+  writeManifest(root, [{ id: 'first', assertions: ['a'], requiredEvidenceTokens: ['trace one'] }]);
+  writeResult(root, [
+    { id: 'first', status: 'passed', sourceDocument: 'OTHER.md', assertions: ['a'], evidence: ['trace one'] },
+  ]);
+
+  const result = runResults(['--manifest', 'BROWSER_SMOKE_MANIFEST.json', '--result', 'smoke-results.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('Smoke result sourceDocument must be PHASE.md: first'));
+});
+
+test('browser smoke results rejects missing source evidence documents', () => {
+  const root = createFixture('missing-source-document');
+  writeRawManifest(root, {
+    schemaVersion: 1,
+    runtime: {
+      devServerUrl: 'http://127.0.0.1:5173/',
+      resetState: 'clear IndexedDB',
+    },
+    suites: [
+      {
+        id: 'fixture-suite',
+        phase: 'Phase 1',
+        sourceDocument: 'MISSING.md',
+        scenarios: [
+          {
+            id: 'first',
+            title: 'first',
+            assertions: ['a'],
+            requiredEvidenceTokens: ['trace one'],
+          },
+        ],
+      },
+    ],
+  });
+  writeResult(root, [
+    { id: 'first', status: 'passed', sourceDocument: 'MISSING.md', assertions: ['a'], evidence: ['trace one'] },
+  ]);
+
+  const result = runResults(['--manifest', 'BROWSER_SMOKE_MANIFEST.json', '--result', 'smoke-results.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('Smoke result source document missing: MISSING.md'));
+});
+
+test('browser smoke results rejects source documents missing required evidence tokens', () => {
+  const root = createFixture('source-missing-token');
+  writeManifest(root, [{ id: 'first', assertions: ['a'], requiredEvidenceTokens: ['trace one'] }]);
+  writeText(root, 'PHASE.md', 'unrelated verification prose');
+  writeResult(root, [{ id: 'first', status: 'passed', assertions: ['a'], evidence: ['trace one'] }]);
+
+  const result = runResults(['--manifest', 'BROWSER_SMOKE_MANIFEST.json', '--result', 'smoke-results.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('Smoke result source document must include manifest evidence tokens: first'));
 });
 
 test('browser smoke results accepts evidence tokens across result line wraps', () => {

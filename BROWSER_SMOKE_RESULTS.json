@@ -10,6 +10,7 @@
     {
       "id": "phase1-marquee-multiselect-group-drag",
       "status": "passed",
+      "sourceDocument": "PHASE1_VERIFICATION.md",
       "assertions": [
         "marquee selects intersecting objects",
         "dragging one selected object moves the full selection",
@@ -24,6 +25,7 @@
     {
       "id": "phase1-camera-zoom-anchor",
       "status": "passed",
+      "sourceDocument": "PHASE1_VERIFICATION.md",
       "assertions": [
         "zoom keeps the world point under the cursor fixed",
         "wheel hot path updates the world transform before React commit",
@@ -36,6 +38,7 @@
     {
       "id": "phase1-command-undo-granularity",
       "status": "passed",
+      "sourceDocument": "PHASE1_VERIFICATION.md",
       "assertions": [
         "create, move, and delete are separate undo steps",
         "move uses transform-only updates before pointerup",
@@ -48,6 +51,7 @@
     {
       "id": "phase2-line-arrow-body-drag-endpoint-resize",
       "status": "passed",
+      "sourceDocument": "PHASE2_VERIFICATION.md",
       "assertions": [
         "seed arrows can be dragged by body",
         "toolbar-created lines can be dragged by body",
@@ -63,6 +67,7 @@
     {
       "id": "phase2-inline-math-static-render",
       "status": "passed",
+      "sourceDocument": "PHASE2_VERIFICATION.md",
       "assertions": [
         "inline math renders before selection",
         "inline math remains rendered while selected",
@@ -76,6 +81,7 @@
     {
       "id": "phase2-formula-double-click-edit",
       "status": "passed",
+      "sourceDocument": "PHASE2_VERIFICATION.md",
       "assertions": [
         "formula double-click enters formula editing",
         "formula double-click does not create a text object",
@@ -88,6 +94,7 @@
     {
       "id": "phase2-object-clipboard",
       "status": "passed",
+      "sourceDocument": "PHASE2_VERIFICATION.md",
       "assertions": [
         "object selection does not create browser text selection",
         "copy writes the Tessera object MIME payload",
@@ -102,6 +109,7 @@
     {
       "id": "tauri-web-fallback-save-open-disabled",
       "status": "passed",
+      "sourceDocument": "TAURI_PRE_SCAFFOLD_VERIFICATION.md",
       "assertions": [
         "web fallback has no native open picker and keeps Open disabled",
         "model mutation marks the document dirty and enables Save",

@@ -53,7 +53,9 @@ runner against `BROWSER_SMOKE_MANIFEST.json`, so a result cannot claim success
 unless every required scenario is present, passed, and covers the manifest
 evidence tokens. `foundation:gate` runs the no-result `--list-required` contract
 check and `browser:smoke:verified` so the committed observed result stays wired
-to the manifest before a real browser runner is added.
+to the manifest before a real browser runner is added. Smoke result entries also
+name their source document; validation checks that the named source matches the
+manifest and still contains the required evidence tokens.
 
 `tauri:scaffold:materialize` is dry-run by default. It lists the scaffold files
 that would be copied from `templates/tauri-scaffold/` and the `package.json`
