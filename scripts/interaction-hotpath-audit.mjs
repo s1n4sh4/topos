@@ -2,8 +2,10 @@
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
 
-const file = argValue('--file') ?? 'src/interaction/useInteraction.ts';
-const source = readFileSync(file, 'utf8');
+const explicitFile = argValue('--file');
+const interactionFile = explicitFile ?? 'src/interaction/useInteraction.ts';
+const transformFile = argValue('--transform-file') ?? (explicitFile ? interactionFile : 'src/interaction/transformGeometry.ts');
+const sources = new Map();
 
 const checks = [
   {
@@ -114,8 +116,9 @@ const checks = [
   },
   {
     name: 'dragTransformForElement',
+    file: transformFile,
     start: 'function dragTransformForElement(',
-    end: 'function setDragWillChange(',
+    end: explicitFile ? 'function setDragWillChange(' : 'export function lineEndpointGeometry(',
     required: [
       "data-drag-transform",
       "el.hasAttribute('data-adornment-for')",
@@ -129,7 +132,7 @@ const checks = [
 const failures = [];
 
 for (const check of checks) {
-  const region = extractRegion(check.start, check.end);
+  const region = extractRegion(check.start, check.end, check.file);
 
   for (const token of check.required) {
     if (!region.text.includes(token)) {
@@ -139,7 +142,7 @@ for (const check of checks) {
 
   for (const forbidden of check.forbidden) {
     for (const match of region.text.matchAll(forbidden.pattern)) {
-      failures.push(`${check.name}:${lineFor(region.offset + (match.index ?? 0))} ${forbidden.message}: ${match[0]}`);
+      failures.push(`${check.name}:${lineFor(region.source, region.offset + (match.index ?? 0))} ${forbidden.message}: ${match[0]}`);
     }
   }
 
@@ -168,7 +171,7 @@ for (const check of checks) {
     for (const match of commits) {
       const index = match.index ?? 0;
       if (scopeStart === -1 || scopeEnd === -1 || index < scopeStart || index > scopeEnd) {
-        failures.push(`${check.name}:${lineFor(region.offset + index)} ${check.scopedCommit.message}: ${match[0]}`);
+        failures.push(`${check.name}:${lineFor(region.source, region.offset + index)} ${check.scopedCommit.message}: ${match[0]}`);
       }
     }
   }
@@ -183,23 +186,32 @@ if (failures.length > 0) {
 console.log('Interaction hot-path audit passed');
 for (const check of checks) console.log(`ok ${check.name}`);
 
-function extractRegion(startMarker, endMarker) {
+function extractRegion(startMarker, endMarker, checkFile = interactionFile) {
+  const source = sourceFor(checkFile);
   const start = source.indexOf(startMarker);
   if (start === -1) {
-    failures.push(`Missing marker: ${startMarker}`);
-    return { text: '', offset: 0 };
+    failures.push(`Missing marker in ${checkFile}: ${startMarker}`);
+    return { text: '', offset: 0, source };
   }
 
   const end = source.indexOf(endMarker, start + startMarker.length);
   if (end === -1) {
-    failures.push(`Missing marker after ${startMarker}: ${endMarker}`);
-    return { text: source.slice(start), offset: start };
+    failures.push(`Missing marker after ${startMarker} in ${checkFile}: ${endMarker}`);
+    return { text: source.slice(start), offset: start, source };
   }
 
-  return { text: source.slice(start, end), offset: start };
+  return { text: source.slice(start, end), offset: start, source };
 }
 
-function lineFor(index) {
+function sourceFor(file) {
+  const cached = sources.get(file);
+  if (cached) return cached;
+  const source = readFileSync(file, 'utf8');
+  sources.set(file, source);
+  return source;
+}
+
+function lineFor(source, index) {
   return source.slice(0, index).split('\n').length;
 }
 

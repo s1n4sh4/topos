@@ -27,12 +27,19 @@ import {
   type ResizeHandle,
   type TransformableElement,
 } from './state-machine';
+import {
+  dragTransformForElement,
+  lineDomGeometry,
+  lineEndpointGeometry,
+  resizeGeometry,
+  resizeHandlePoint,
+  sameBox,
+} from './transformGeometry';
 
 const DRAG_THRESHOLD = 3; // world px — a click smaller than this is not a drag
 const MARQUEE_CLICK_THRESHOLD = 3; // screen px — empty click, not box-select
 const WHEEL_COMMIT_DELAY = 100; // ms — collapse a wheel burst into one React commit
 const RESIZE_THRESHOLD = 0.5; // world px — a click on a handle is not a resize
-const MIN_BOX_SIZE = 20; // world px
 const PASTE_TEXT_WIDTH = 300;
 
 interface UseInteractionArgs {
@@ -803,17 +810,6 @@ function setWorldWillChange(world: HTMLElement | null, active: boolean): void {
   if (world) world.style.willChange = active ? 'transform' : '';
 }
 
-export function dragTransformForElement(
-  el: { hasAttribute(name: string): boolean; getAttribute?(name: string): string | null },
-  dx: number,
-  dy: number,
-): string {
-  const baseTransform = el.getAttribute?.('data-drag-transform');
-  if (baseTransform) return `${baseTransform} translate(${dx}px, ${dy}px)`;
-  if (el.hasAttribute('data-adornment-for')) return `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
-  return `translate(${dx}px, ${dy}px)`;
-}
-
 function setDragWillChange(els: TransformableElement[], active: boolean): void {
   for (const el of els) el.style.willChange = active ? 'transform' : '';
 }
@@ -833,37 +829,20 @@ function hasDragAdornments(obj: Obj): boolean {
   return obj.type === 'line' || obj.type === 'arrow' || obj.type === 'rect' || obj.type === 'ellipse';
 }
 
-function lineEndpointGeometry(
-  mode: { endpoint: LineEndpoint; start: LineGeometry },
-  dx: number,
-  dy: number,
-): LineGeometry {
-  return mode.endpoint === 'start'
-    ? { ...mode.start, x1: mode.start.x1 + dx, y1: mode.start.y1 + dy }
-    : { ...mode.start, x2: mode.start.x2 + dx, y2: mode.start.y2 + dy };
-}
-
 function applyLineGeometry(el: SVGSVGElement, lineEls: readonly SVGLineElement[], g: LineGeometry): void {
-  const minX = Math.min(g.x1, g.x2);
-  const minY = Math.min(g.y1, g.y2);
-  const w = Math.max(1, Math.abs(g.x2 - g.x1));
-  const h = Math.max(1, Math.abs(g.y2 - g.y1));
-  const lx1 = g.x1 - minX;
-  const ly1 = g.y1 - minY;
-  const lx2 = g.x2 - minX;
-  const ly2 = g.y2 - minY;
-  el.style.left = `${minX}px`;
-  el.style.top = `${minY}px`;
-  el.style.width = `${w}px`;
-  el.style.height = `${h}px`;
-  el.setAttribute('width', String(w));
-  el.setAttribute('height', String(h));
-  el.setAttribute('viewBox', `0 0 ${w} ${h}`);
+  const dom = lineDomGeometry(g);
+  el.style.left = `${dom.x}px`;
+  el.style.top = `${dom.y}px`;
+  el.style.width = `${dom.w}px`;
+  el.style.height = `${dom.h}px`;
+  el.setAttribute('width', String(dom.w));
+  el.setAttribute('height', String(dom.h));
+  el.setAttribute('viewBox', `0 0 ${dom.w} ${dom.h}`);
   for (const line of lineEls) {
-    line.setAttribute('x1', String(lx1));
-    line.setAttribute('y1', String(ly1));
-    line.setAttribute('x2', String(lx2));
-    line.setAttribute('y2', String(ly2));
+    line.setAttribute('x1', String(dom.lx1));
+    line.setAttribute('y1', String(dom.ly1));
+    line.setAttribute('x2', String(dom.lx2));
+    line.setAttribute('y2', String(dom.ly2));
   }
 }
 
@@ -877,31 +856,6 @@ function moveLineEndpointHandle(
   const y = endpoint === 'start' ? g.y1 : g.y2;
   el.style.left = `${x}px`;
   el.style.top = `${y}px`;
-}
-
-function resizeGeometry(start: BoxGeometry, handle: ResizeHandle, dx: number, dy: number): BoxGeometry {
-  const right = start.x + start.w;
-  const bottom = start.y + start.h;
-  let x = start.x;
-  let y = start.y;
-  let w = start.w;
-  let h = start.h;
-
-  if (handle === 'nw' || handle === 'sw') {
-    x = Math.min(start.x + dx, right - MIN_BOX_SIZE);
-    w = right - x;
-  } else {
-    w = Math.max(MIN_BOX_SIZE, start.w + dx);
-  }
-
-  if (handle === 'nw' || handle === 'ne') {
-    y = Math.min(start.y + dy, bottom - MIN_BOX_SIZE);
-    h = bottom - y;
-  } else {
-    h = Math.max(MIN_BOX_SIZE, start.h + dy);
-  }
-
-  return { x, y, w, h };
 }
 
 function applyBoxGeometry(el: HTMLElement, g: BoxGeometry): void {
@@ -919,32 +873,6 @@ function applyResizeHandlesGeometry(els: readonly HTMLElement[], g: BoxGeometry)
     el.style.left = `${point.x}px`;
     el.style.top = `${point.y}px`;
   }
-}
-
-function resizeHandlePoint(g: BoxGeometry, handle: string | null): { x: number; y: number } | null {
-  const right = g.x + g.w;
-  const bottom = g.y + g.h;
-  switch (handle) {
-    case 'nw':
-      return { x: g.x, y: g.y };
-    case 'ne':
-      return { x: right, y: g.y };
-    case 'sw':
-      return { x: g.x, y: bottom };
-    case 'se':
-      return { x: right, y: bottom };
-    default:
-      return null;
-  }
-}
-
-function sameBox(a: BoxGeometry, b: BoxGeometry, epsilon: number): boolean {
-  return (
-    Math.abs(a.x - b.x) < epsilon &&
-    Math.abs(a.y - b.y) < epsilon &&
-    Math.abs(a.w - b.w) < epsilon &&
-    Math.abs(a.h - b.h) < epsilon
-  );
 }
 
 function isTransformableElement(el: Element): el is TransformableElement {
