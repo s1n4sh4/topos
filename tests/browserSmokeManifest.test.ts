@@ -102,7 +102,11 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
   assert.ok(lineArrow.requiredEvidenceTokens.includes('Fresh direct body drag'));
   assert.ok(lineArrow.requiredEvidenceTokens.includes('handles hidden or absent during fresh drag'));
   assert.ok(lineArrow.requiredEvidenceTokens.includes('Adornment follow body drag'));
-  assert.ok(lineArrow.requiredEvidenceTokens.includes('handleTransforms=[translate(70px, 35px), translate(70px, 35px)]'));
+  assert.ok(
+    lineArrow.requiredEvidenceTokens.includes(
+      'handleTransforms=[translate(calc(-50% + 70px), calc(-50% + 35px)), translate(calc(-50% + 70px), calc(-50% + 35px))]',
+    ),
+  );
   const textMenu = scenarios.find((scenario) => scenario.id === 'phase2-text-floating-menu-removed');
   assert.ok(textMenu);
   assert.ok(textMenu.assertions.includes('text edit mode does not render a per-object floating format menu'));
@@ -217,12 +221,18 @@ test('browser smoke manifest rejects missing evidence and issue links', () => {
 
 test('browser smoke manifest accepts evidence tokens across Markdown line wraps', () => {
   const root = createFixture('wrapped-evidence');
-  writeText(root, 'PHASE.md', 'alpha evidence\nhandleTransforms=[translate(70px, 35px),\n  translate(70px, 35px)]\n');
+  writeText(
+    root,
+    'PHASE.md',
+    'alpha evidence\nhandleTransforms=[translate(calc(-50% + 70px), calc(-50% + 35px)),\n  translate(calc(-50% + 70px), calc(-50% + 35px))]\n',
+  );
   writeManifest(root, [
     {
       id: 'wrapped-evidence',
       title: 'Wrapped evidence',
-      requiredEvidenceTokens: ['handleTransforms=[translate(70px, 35px), translate(70px, 35px)]'],
+      requiredEvidenceTokens: [
+        'handleTransforms=[translate(calc(-50% + 70px), calc(-50% + 35px)), translate(calc(-50% + 70px), calc(-50% + 35px))]',
+      ],
       assertions: ['assertion'],
     },
   ]);
@@ -232,7 +242,7 @@ test('browser smoke manifest accepts evidence tokens across Markdown line wraps'
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.ok(
     result.stdout.includes(
-      'wrapped-evidence evidence token: handleTransforms=[translate(70px, 35px), translate(70px, 35px)]',
+      'wrapped-evidence evidence token: handleTransforms=[translate(calc(-50% + 70px), calc(-50% + 35px)), translate(calc(-50% + 70px), calc(-50% + 35px))]',
     ),
   );
 });

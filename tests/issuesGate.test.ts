@@ -62,7 +62,8 @@ test('issue registry gate accepts the current issue list and browser smoke manif
   assert.ok(result.stdout.includes('TESS-013 covered by browser smoke manifest'));
   assert.ok(result.stdout.includes('browser smoke scenario links done issue: phase2-text-content-hit-target -> TESS-013'));
   assert.ok(result.stdout.includes('TESS-014 remains open'));
-  assert.ok(result.stdout.includes('next candidate branch not already registered: codex/phase1-line-arrow-regression-gate'));
+  assert.ok(result.stdout.includes('next candidate branch not already registered: codex/tauri-scaffold-real-materialization'));
+  assert.ok(result.stdout.includes('next candidate branch not already registered: codex/phase3-resize-handle-admission'));
 });
 
 test('issue registry gate rejects done Phase 2 issues missing browser smoke coverage', () => {

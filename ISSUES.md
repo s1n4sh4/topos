@@ -141,15 +141,19 @@
   same imperative `transform` to the object and its handles.
   `codex/phase1-line-arrow-live-hardening` covers fresh direct body drag by
   hiding endpoint handles until pointerup when the object was not already
-  selected. `codex/phase1-adornment-smoke-contract` and
+  selected. `codex/phase1-line-arrow-regression-gate` preserves each endpoint
+  handle's center offset while it follows selected body-drag transforms.
+  `codex/phase1-adornment-smoke-contract` and
   `codex/phase1-adornment-issue-closure` keep that behavior registered in the
   issue/smoke gates.
 - Verification: `npm run interaction:hotpath` rejects drag collection without
   adornments. Playwright evidence in `PHASE2_VERIFICATION.md` verifies selected
-  line/arrow handles follow body-drag transforms with
-  `handleTransforms=[translate(70px, 35px), translate(70px, 35px)]`, while
-  fresh direct line/arrow drags keep handles hidden or absent during drag and
-  restore them at the moved endpoints after pointerup.
+  line/arrow handles follow body-drag transforms, while fresh direct line/arrow
+  drags keep handles hidden or absent during drag and restore them at the moved
+  endpoints after pointerup. `codex/phase1-line-arrow-regression-gate` further
+  hardens the selected body-drag path so endpoint handles preserve their center
+  offset with
+  `handleTransforms=[translate(calc(-50% + 70px), calc(-50% + 35px)), translate(calc(-50% + 70px), calc(-50% + 35px))]`.
 - Current re-verification: `BROWSER_SMOKE_MANIFEST.json` links TESS-001 to the
   line/arrow body-drag and endpoint-resize scenario, and
   `BROWSER_SMOKE_RESULTS.json` records the current passing evidence.

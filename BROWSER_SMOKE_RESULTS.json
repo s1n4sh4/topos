@@ -61,7 +61,7 @@
         "endpoint resize is one undo step"
       ],
       "evidence": [
-        "PHASE2_VERIFICATION.md records Line + Arrow Body Drag And Endpoint Resize for the Seed Arrow and Toolbar-created Line, including Body drag, Fresh direct body drag, handles hidden or absent during fresh drag, Adornment follow body drag, handleTransforms=[translate(70px, 35px), translate(70px, 35px)], End handle resize, and one-step undo for endpoint edits."
+        "PHASE2_VERIFICATION.md records Line + Arrow Body Drag And Endpoint Resize for the Seed Arrow and Toolbar-created Line, including Body drag, Fresh direct body drag, handles hidden or absent during fresh drag, Adornment follow body drag, the current centered-adornment regression gate handleTransforms=[translate(calc(-50% + 70px), calc(-50% + 35px)), translate(calc(-50% + 70px), calc(-50% + 35px))], End handle resize, and one-step undo for endpoint edits."
       ]
     },
     {

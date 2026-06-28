@@ -92,6 +92,10 @@ older broad Phase 2/3 prototype branch.
   `codex/phase1-adornment-drag-hotpath`
 - Current Phase 1 line/arrow live hardening:
   `codex/phase1-line-arrow-live-hardening`
+- Current Phase 1 line/arrow regression integration:
+  `codex/phase1-line-arrow-regression-integration`
+- Source Phase 1 line/arrow regression gate:
+  `codex/phase1-line-arrow-regression-gate`
 - Current Phase 1/2 adornment smoke contract:
   `codex/phase1-adornment-smoke-contract`
 - Current Phase 1/2 adornment issue closure:
@@ -143,6 +147,8 @@ older broad Phase 2/3 prototype branch.
 | `codex/phase1-object-view-memo` | verified separately | Memoizes individual rendered objects with `ObjectView`, so selection changes still rebuild the object list but React can skip object subtrees whose object reference and selected state did not change. Extends `npm run render:performance` to reject inline non-memoized object rendering. Verified with `npm run render:performance`, `npm run typecheck`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. |
 | `codex/phase1-adornment-drag-hotpath` | verified separately | Tags line/arrow endpoint handles with `data-adornment-for` and collects selected objects plus their adornments once at drag start, so body-drag keeps handles visually attached through the existing imperative transform hot path. Extends `npm run interaction:hotpath` to require adornment collection and reject regressions. Verified with `npm run interaction:hotpath`, `npm run typecheck`, `npm run test`, `npm run issues:gate`, `npm run foundation:gate`, and `npm run tauri:gate`. |
 | `codex/phase1-line-arrow-live-hardening` | verified separately | Hides line/arrow endpoint handles during fresh direct body drag when the object was not already selected, then restores handles at the moved endpoints on pointerup; already-selected line/arrow drags still transform object and handles together. Extends the browser smoke manifest and `npm run interaction:hotpath` to cover the fresh-drag path. Verified with `npm run interaction:hotpath`, `npm run typecheck`, and Playwright seed arrow + toolbar-created line fresh drag, selected drag, endpoint resize, and Undo. |
+| `codex/phase1-line-arrow-regression-integration` | verified separately | Carries `codex/phase1-line-arrow-regression-gate` onto the current Phase 2/Tauri pre-scaffold integration baseline without stacking on that source branch. Verified with `npm run interaction:hotpath`, `npm run typecheck`, `npm run browser:smoke:manifest`, `npm run browser:smoke:verified`, `npm run issues:gate`, `npm run test`, `git diff --check`, `npm run foundation:gate`, and `npm run tauri:gate`. |
+| `codex/phase1-line-arrow-regression-gate` | verified separately | Preserves endpoint-handle centering during selected line/arrow body-drag by composing the handle's `translate(-50%, -50%)` offset with the drag delta, and hardens `npm run interaction:hotpath` plus unit tests so future body-drag changes cannot drop that adornment contract. Verified with `npm run interaction:hotpath`, `npm run typecheck`, `npm run browser:smoke:manifest`, `npm run test`, `npm run browser:smoke:verified`, `npm run issues:gate`, `git diff --check`, `npm run foundation:gate`, and `npm run tauri:gate`. Fresh Playwright re-smoke was not rerun on this slice because the browser automation escalation was rejected by the usage-limit gate. |
 | `codex/phase1-adornment-smoke-contract` | verified separately | Extends the line/arrow browser smoke contract with endpoint-adornment follow evidence, so future browser and Tauri promotion smoke results must prove selected line/arrow handles carry `data-adornment-for` and follow body-drag transforms. Verified with `npm run browser:smoke:manifest`, `npm run browser:smoke:template`, `npm run test`, `npm run issues:gate`, `npm run foundation:gate`, and `npm run tauri:gate`. |
 | `codex/phase1-adornment-issue-closure` | verified separately | Closes the current Phase 1/2 scope of `TESS-001` by linking it to the existing line/arrow adornment browser smoke contract, while splitting future Phase 3 four-corner resize handles into `TESS-014`. Verified with `npm run issues:gate`, `npm run browser:smoke:manifest`, `npm run browser:smoke:verified`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. |
 | `codex/smoke-evidence-token-normalization` | verified separately | Hardens browser and Tauri smoke evidence validation so required evidence tokens still match when Markdown or result JSON wraps whitespace across lines, while exact token semantics and missing-token failures remain enforced. Verified with `npm run browser:smoke:manifest`, `npm run browser:smoke:template`, `npm run tauri:smoke:manifest`, `npm run tauri:smoke:required`, `npm run test`, `npm run issues:gate`, `npm run foundation:gate`, and `npm run tauri:gate`. |
@@ -208,21 +214,21 @@ older broad Phase 2/3 prototype branch.
 | `codex/phase1-2-foundation-gates` | current foundation integration | Merges `codex/phase1-strict-boundary-gate`, `codex/phase2-hotpath-hardening`, and `codex/tauri-readiness-gate` onto `codex/phase2-interaction-regression-verification`. `npm run foundation:gate` runs strict boundary audit, interaction hot-path audit, browser smoke manifest validation, browser smoke result contract validation, browser smoke template source-evidence validation, committed browser smoke result and provenance validation, Tauri scaffold dry-run plan validation, Tauri scaffold template validation, Tauri scaffold materialize dry-run, Tauri scaffold approval status, Tauri desktop smoke manifest validation, Tauri desktop smoke result contract validation, Tauri desktop smoke template source-evidence validation, typecheck, tests, build, and Tauri readiness; `npm run tauri:gate` remains the scaffold promotion gate. |
 | `codex/phase-issue-registry-gate` | verified separately | Adds `npm run issues:gate` and wires it into `npm run foundation:gate` so `ISSUES.md`, `BROWSER_SMOKE_MANIFEST.json`, and `PHASE_INTEGRATION.md` cannot drift: Done/Open sections must match statuses, required issue fields must be present, Phase 2 done issues must be covered by browser smoke scenarios, Open issues cannot be claimed by smoke scenarios, and referenced `codex/*` branches must be registered. Verified with `npm run issues:gate`, `npm run test`, and `npm run foundation:gate`. |
 | `codex/phase-integration-candidate-gate` | verified separately | Extends `npm run issues:gate` so `PHASE_INTEGRATION.md` cannot list a branch under Next Candidate Slices after that branch is already registered earlier as Current or verified. This keeps the next-step handoff focused on actual remaining work. Verified with `npm run issues:gate`, `npm run test`, `git diff --check`, `npm run foundation:gate`, and `npm run tauri:gate`. |
-| `codex/phase2-tauri-pre-scaffold-integration` | current pre-scaffold integration | Integrates `codex/phase2-popout-split-text-blocks` and `codex/tauri-fake-native-browser-smoke` on top of `codex/phase2-doc-canvas-entry`, so the browser smoke registry contains both `phase2-text-block-popout-split` for `TESS-012` and `tauri-fake-native-open-save` for the pre-scaffold native bridge path. Verified with `npm run typecheck`, `npm run browser:smoke:manifest`, `npm run browser:smoke:verified`, `npm run issues:gate`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. |
+| `codex/phase2-tauri-pre-scaffold-integration` | current pre-scaffold integration | Integrates `codex/phase2-popout-split-text-blocks`, `codex/tauri-fake-native-browser-smoke`, `codex/phase-integration-candidate-gate`, and `codex/phase1-line-arrow-regression-integration` on top of `codex/phase2-doc-canvas-entry`, so the browser smoke registry contains `phase2-text-block-popout-split`, `tauri-fake-native-open-save`, and the centered endpoint-handle body-drag regression evidence. Verified on the merged head with `npm run issues:gate`, `npm run test`, `npm run foundation:gate`, `npm run tauri:gate`, and `git diff --check`. |
 
 ## Next Candidate Slices
 
 Merge only one verified capability at a time:
 
-- `codex/phase1-line-arrow-regression-gate`, after its centered endpoint-handle
-  body-drag regression gate is reviewed for integration into the current
-  Phase 2/Tauri pre-scaffold line.
-- Phase 3 resize-handle admission slice for `TESS-014`, only when Phase 3
-  selection/resize handles return; the slice must reuse the existing
+- `codex/tauri-scaffold-real-materialization`, after explicitly approving
+  `TAURI_SCAFFOLD_APPROVAL.md`. This is the first slice expected to run
+  `npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD`,
+  `npm install`, `npm run tauri:readiness`, `npm run tauri:gate`,
+  `npm run tauri:dev`, and desktop smoke result validation; it is expected to
+  add `@tauri-apps/*` packages and `src-tauri/`.
+- `codex/phase3-resize-handle-admission`, only when Phase 3 selection/resize
+  handles return for `TESS-014`; the slice must reuse the existing
   `data-adornment-for` hot path and add browser smoke evidence before merge.
-- Real Tauri scaffold slice, after explicitly approving the dependency boundary
-  in `TAURI_SCAFFOLD_CONTRACT.md`. This is the first step expected to add
-  `@tauri-apps/*` packages and `src-tauri/`.
 
 ## Gates
 

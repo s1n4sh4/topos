@@ -162,7 +162,11 @@ test('browser smoke results prints a pending result template from the real manif
   assert.ok(lineArrow);
   assert.ok(lineArrow.assertions.includes('line and arrow endpoint handles follow body-drag transforms'));
   assert.ok(lineArrow.requiredEvidenceTokens.includes('Adornment follow body drag'));
-  assert.ok(lineArrow.requiredEvidenceTokens.includes('handleTransforms=[translate(70px, 35px), translate(70px, 35px)]'));
+  assert.ok(
+    lineArrow.requiredEvidenceTokens.includes(
+      'handleTransforms=[translate(calc(-50% + 70px), calc(-50% + 35px)), translate(calc(-50% + 70px), calc(-50% + 35px))]',
+    ),
+  );
   const textMenu = template.results.find((result) => result.id === 'phase2-text-floating-menu-removed');
   assert.ok(textMenu);
   assert.ok(textMenu.assertions.includes('text edit mode does not render a per-object floating format menu'));
@@ -472,7 +476,9 @@ test('browser smoke results accepts evidence tokens across result line wraps', (
     {
       id: 'first',
       assertions: ['a'],
-      requiredEvidenceTokens: ['handleTransforms=[translate(70px, 35px), translate(70px, 35px)]'],
+      requiredEvidenceTokens: [
+        'handleTransforms=[translate(calc(-50% + 70px), calc(-50% + 35px)), translate(calc(-50% + 70px), calc(-50% + 35px))]',
+      ],
     },
   ]);
   writeResult(root, [
@@ -480,7 +486,10 @@ test('browser smoke results accepts evidence tokens across result line wraps', (
       id: 'first',
       status: 'passed',
       assertions: ['a'],
-      evidence: ['handleTransforms=[translate(70px, 35px),', '  translate(70px, 35px)]'],
+      evidence: [
+        'handleTransforms=[translate(calc(-50% + 70px), calc(-50% + 35px)),',
+        '  translate(calc(-50% + 70px), calc(-50% + 35px))]',
+      ],
     },
   ]);
 
