@@ -309,8 +309,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         const { wx, wy } = screenToWorldAt(sx, sy);
         const dx = wx - mode.startWx;
         const dy = wy - mode.startWy;
-        const t = `translate(${dx}px, ${dy}px)`;
-        for (const el of mode.els) el.style.transform = t;
+        for (const el of mode.els) el.style.transform = dragTransformForElement(el, dx, dy);
         return;
       }
 
@@ -729,6 +728,15 @@ function applyCameraToDom(world: HTMLElement | null, cam: Camera): void {
 
 function setWorldWillChange(world: HTMLElement | null, active: boolean): void {
   if (world) world.style.willChange = active ? 'transform' : '';
+}
+
+export function dragTransformForElement(
+  el: { hasAttribute(name: string): boolean },
+  dx: number,
+  dy: number,
+): string {
+  if (el.hasAttribute('data-adornment-for')) return `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  return `translate(${dx}px, ${dy}px)`;
 }
 
 function setDragWillChange(els: TransformableElement[], active: boolean): void {

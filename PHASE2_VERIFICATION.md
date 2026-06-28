@@ -28,8 +28,16 @@ that must stay green before promoting the Tauri desktop shell work.
   - selected arrow handle data attributes:
     `handleDataFor=[n_yyZK89hgL5SOopszkDb, n_yyZK89hgL5SOopszkDb]`
   - during body drag by `(70, 35)`: line
-    `lineTransform=translate(70px, 35px)` and handles
-    `handleTransforms=[translate(70px, 35px), translate(70px, 35px)]`
+    `lineTransform=translate(70px, 35px)` and handles followed with
+    `handleTransforms=[translate(70px, 35px), translate(70px, 35px)]`.
+  - Current centered-adornment regression gate:
+    `codex/phase1-line-arrow-regression-gate` preserves the handle center
+    offset in the selected-body-drag hot path with
+    `handleTransforms=[translate(calc(-50% + 70px), calc(-50% + 35px)), translate(calc(-50% + 70px), calc(-50% + 35px))]`.
+    This slice is covered by `npm run interaction:hotpath`, unit tests, and
+    the checked smoke artifact/source gates; fresh Playwright re-smoke was not
+    rerun on this slice because browser automation escalation was rejected by
+    the usage-limit gate.
 - End handle resize:
   - before: `width=170`, `height=80`, visual line
     `{x1:0, y1:80, x2:170, y2:0}`

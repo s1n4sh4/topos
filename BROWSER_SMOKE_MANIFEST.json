@@ -78,7 +78,7 @@
             "Fresh direct body drag",
             "handles hidden or absent during fresh drag",
             "Adornment follow body drag",
-            "handleTransforms=[translate(70px, 35px), translate(70px, 35px)]",
+            "handleTransforms=[translate(calc(-50% + 70px), calc(-50% + 35px)), translate(calc(-50% + 70px), calc(-50% + 35px))]",
             "End handle resize",
             "one-step undo for endpoint edits"
           ],
