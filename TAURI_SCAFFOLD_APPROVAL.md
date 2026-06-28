@@ -79,8 +79,9 @@ The optional `--list` inventory mode is read-only and must not be combined with
 `gate command: npm run tauri:gate`, and `explicit approval required: yes` before
 any scaffold apply command is run. It must also print the required apply branch,
 current branch, branch-match result, clean-worktree state, scaffold-directory
-presence, and apply-readiness note so a non-apply branch cannot be mistaken for
-a scaffold write target.
+presence, local apply-branch existence/commit, current commit, apply-branch
+containment relative to current HEAD, and apply-readiness note so a non-apply or
+stale apply branch cannot be mistaken for a scaffold write target.
 `npm run tauri:approval:decision` must pass from
 `codex/tauri-scaffold-real-materialization` before approval is granted, and its
 read-only guard must report unchanged `git status`, `TAURI_SCAFFOLD_PLAN.json`,

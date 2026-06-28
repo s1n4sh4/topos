@@ -38,6 +38,10 @@ Once scaffold files or planned package entries exist, the dry-run also verifies
 that they still match the templates and planned package values.
 `npm run tauri:approval:status` reports the current next step so the repo cannot
 silently cross from pre-scaffold review into real Tauri package/file writes.
+It also prints local apply-branch lineage: whether the configured apply branch
+exists, its commit, current HEAD, and whether either side contains the other, so
+reviewers can see when `codex/tauri-scaffold-real-materialization` is stale
+before approving scaffold writes.
 It also validates the approval plan shape directly: planned scaffold paths must
 be safe relative slash paths, planned scaffold files must declare
 `requiredTokens` and `purpose`, planned package/script values must be non-empty

@@ -238,6 +238,13 @@ test('Tauri approval status reports the current repo is waiting for explicit sca
       branchMatchesRequired: boolean | null;
       worktreeClean: boolean | null;
       hasScaffold: boolean;
+      applyBranchState: {
+        applyBranchExists: boolean | null;
+        applyBranchCommit: string | null;
+        currentCommit: string | null;
+        applyBranchContainsCurrentHead: boolean | null;
+        currentHeadContainsApplyBranch: boolean | null;
+      };
     };
     applyBranchName: string | null;
     nextStep: {
@@ -259,6 +266,8 @@ test('Tauri approval status reports the current repo is waiting for explicit sca
   assert.equal(status.applyReadiness.preflightCommand, 'npm run tauri:scaffold:apply-preflight');
   assert.equal(status.applyReadiness.requiredBranch, 'codex/tauri-scaffold-real-materialization');
   assert.equal(typeof status.applyReadiness.hasScaffold, 'boolean');
+  assert.equal(typeof status.applyReadiness.applyBranchState, 'object');
+  assert.equal(typeof status.applyReadiness.applyBranchState.currentCommit === 'string' || status.applyReadiness.applyBranchState.currentCommit === null, true);
   assert.ok(status.nextStep.action.includes('explicit approval'));
   assert.equal(
     status.approvalCommand,
@@ -289,6 +298,11 @@ test('Tauri approval packet prints the scoped scaffold handoff', () => {
   assert.ok(result.stdout.includes('- Required apply branch: codex/tauri-scaffold-real-materialization'));
   assert.ok(result.stdout.includes('- Git worktree clean:'));
   assert.ok(result.stdout.includes('- Scaffold directory present: no'));
+  assert.ok(result.stdout.includes('- Apply branch exists:'));
+  assert.ok(result.stdout.includes('- Apply branch commit:'));
+  assert.ok(result.stdout.includes('- Current commit:'));
+  assert.ok(result.stdout.includes('- Apply branch contains current HEAD:'));
+  assert.ok(result.stdout.includes('- Current HEAD contains apply branch:'));
   assert.ok(result.stdout.includes('- Approval command remains gated by explicit approval token: yes'));
   assert.ok(result.stdout.includes('npm run tauri:scaffold:apply-preflight'));
   assert.ok(result.stdout.includes('npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD'));
@@ -325,6 +339,11 @@ test('Tauri approval status accepts a clean pre-scaffold approval fixture', () =
   assert.ok(result.stdout.includes('branch matches required apply branch: unknown'));
   assert.ok(result.stdout.includes('git worktree clean: unknown'));
   assert.ok(result.stdout.includes('scaffold directory present: no'));
+  assert.ok(result.stdout.includes('apply branch exists: unknown'));
+  assert.ok(result.stdout.includes('apply branch commit: unknown'));
+  assert.ok(result.stdout.includes('current commit: unknown'));
+  assert.ok(result.stdout.includes('apply branch contains current HEAD: unknown'));
+  assert.ok(result.stdout.includes('current HEAD contains apply branch: unknown'));
   assert.ok(
     result.stdout.includes(
       'apply readiness note: Target is not a git worktree; branch and clean-worktree checks are skipped by apply preflight.',
@@ -373,11 +392,33 @@ test('Tauri approval status shows why a non-apply branch is not ready for scaffo
   assert.ok(result.stdout.includes('branch matches required apply branch: no'));
   assert.ok(result.stdout.includes('git worktree clean: yes'));
   assert.ok(result.stdout.includes('scaffold directory present: no'));
+  assert.ok(result.stdout.includes('apply branch exists: no'));
+  assert.ok(result.stdout.includes('apply branch commit: unknown'));
+  assert.ok(result.stdout.includes('apply branch contains current HEAD: unknown'));
+  assert.ok(result.stdout.includes('current HEAD contains apply branch: unknown'));
   assert.ok(
     result.stdout.includes(
       'apply readiness note: Current branch does not match the required apply branch; apply preflight will reject scaffold writes.',
     ),
   );
+});
+
+test('Tauri approval status reports when the apply branch does not contain the current pre-scaffold HEAD', () => {
+  const root = createFixture('approval-status-stale-apply-branch');
+  commitFixture(root);
+  runGit(root, ['switch', '-c', 'codex/current-pre-scaffold']);
+  writeText(root, 'notes.txt', 'new pre-scaffold check\n');
+  runGit(root, ['add', 'notes.txt']);
+  runGit(root, ['-c', 'user.name=Topos Test', '-c', 'user.email=topos@example.test', 'commit', '-m', 'advance pre-scaffold']);
+
+  const result = runStatus([], root);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(result.stdout.includes('current branch: codex/current-pre-scaffold'));
+  assert.ok(result.stdout.includes('branch matches required apply branch: no'));
+  assert.ok(result.stdout.includes('apply branch exists: yes'));
+  assert.ok(result.stdout.includes('apply branch contains current HEAD: no'));
+  assert.ok(result.stdout.includes('current HEAD contains apply branch: yes'));
 });
 
 test('Tauri approval ready rejects a dirty apply worktree', () => {

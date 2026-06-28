@@ -462,6 +462,7 @@ function printResults() {
   console.log(`branch matches required apply branch: ${formatBoolean(applyReadiness.branchMatchesRequired)}`);
   console.log(`git worktree clean: ${formatBoolean(applyReadiness.worktreeClean)}`);
   console.log(`scaffold directory present: ${hasScaffold ? 'yes' : 'no'}`);
+  printApplyBranchStateLines(applyReadiness.applyBranchState);
   if (applyReadiness.note) {
     console.log(`apply readiness note: ${applyReadiness.note}`);
   }
@@ -538,10 +539,27 @@ function printApplyReadiness() {
   console.log(`- Branch matches required apply branch: ${formatBoolean(applyReadiness.branchMatchesRequired)}`);
   console.log(`- Git worktree clean: ${formatBoolean(applyReadiness.worktreeClean)}`);
   console.log(`- Scaffold directory present: ${hasScaffold ? 'yes' : 'no'}`);
+  printApplyBranchStateList(applyReadiness.applyBranchState);
   console.log('- Approval command remains gated by explicit approval token: yes');
   if (applyReadiness.note) {
     console.log(`- Note: ${applyReadiness.note}`);
   }
+}
+
+function printApplyBranchStateLines(state) {
+  console.log(`apply branch exists: ${formatBoolean(state.applyBranchExists)}`);
+  console.log(`apply branch commit: ${formatNullable(state.applyBranchCommit)}`);
+  console.log(`current commit: ${formatNullable(state.currentCommit)}`);
+  console.log(`apply branch contains current HEAD: ${formatBoolean(state.applyBranchContainsCurrentHead)}`);
+  console.log(`current HEAD contains apply branch: ${formatBoolean(state.currentHeadContainsApplyBranch)}`);
+}
+
+function printApplyBranchStateList(state) {
+  console.log(`- Apply branch exists: ${formatBoolean(state.applyBranchExists)}`);
+  console.log(`- Apply branch commit: ${formatNullable(state.applyBranchCommit)}`);
+  console.log(`- Current commit: ${formatNullable(state.currentCommit)}`);
+  console.log(`- Apply branch contains current HEAD: ${formatBoolean(state.applyBranchContainsCurrentHead)}`);
+  console.log(`- Current HEAD contains apply branch: ${formatBoolean(state.currentHeadContainsApplyBranch)}`);
 }
 
 function approvalChecklistName() {
@@ -614,6 +632,7 @@ function getApplyReadiness(value, git) {
   const branchMatchesRequired = requiredBranch && currentBranch
     ? currentBranch === requiredBranch
     : null;
+  const applyBranchState = inspectApplyBranchState(requiredBranch, git);
 
   let note = null;
   if (!git.insideWorktree) {
@@ -634,8 +653,56 @@ function getApplyReadiness(value, git) {
     worktreeClean: git.worktreeClean,
     scaffoldDir,
     hasScaffold,
+    applyBranchState,
     note,
   };
+}
+
+function inspectApplyBranchState(requiredBranch, git) {
+  const unknown = {
+    applyBranchExists: null,
+    applyBranchCommit: null,
+    currentCommit: null,
+    applyBranchContainsCurrentHead: null,
+    currentHeadContainsApplyBranch: null,
+  };
+
+  if (!git.insideWorktree || !requiredBranch) {
+    return unknown;
+  }
+
+  const currentCommitResult = runGit(['rev-parse', 'HEAD']);
+  const currentCommit = currentCommitResult.status === 0
+    ? currentCommitResult.stdout.trim() || null
+    : null;
+  const applyBranchResult = runGit(['rev-parse', '--verify', `refs/heads/${requiredBranch}`]);
+  const applyBranchCommit = applyBranchResult.status === 0
+    ? applyBranchResult.stdout.trim() || null
+    : null;
+
+  if (!currentCommit || !applyBranchCommit) {
+    return {
+      ...unknown,
+      applyBranchExists: Boolean(applyBranchCommit),
+      applyBranchCommit,
+      currentCommit,
+    };
+  }
+
+  return {
+    applyBranchExists: true,
+    applyBranchCommit,
+    currentCommit,
+    applyBranchContainsCurrentHead: isAncestor(currentCommit, applyBranchCommit),
+    currentHeadContainsApplyBranch: isAncestor(applyBranchCommit, currentCommit),
+  };
+}
+
+function isAncestor(ancestorCommit, descendantCommit) {
+  const result = runGit(['merge-base', '--is-ancestor', ancestorCommit, descendantCommit]);
+  if (result.status === 0) return true;
+  if (result.status === 1) return false;
+  return null;
 }
 
 function inspectGitState() {
