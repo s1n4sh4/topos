@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -79,6 +79,27 @@ function writeTemplates(root: string): void {
   );
 }
 
+function writePackage(root: string, overrides: Record<string, unknown> = {}): void {
+  writeText(
+    root,
+    'out/package.json',
+    JSON.stringify(
+      {
+        type: 'module',
+        scripts: {
+          dev: 'vite',
+        },
+        dependencies: {
+          react: '19',
+        },
+        ...overrides,
+      },
+      null,
+      2,
+    ),
+  );
+}
+
 test('Tauri scaffold materialize lists real planned destinations without writing', () => {
   const result = runMaterialize(['--list']);
 
@@ -101,6 +122,7 @@ test('Tauri scaffold materialize refuses to apply without the approval token', (
   const root = createFixture('missing-token');
   writePlan(root);
   writeTemplates(root);
+  writePackage(root);
 
   const result = runMaterialize(['--target', 'out', '--apply'], root);
   const output = result.stdout + result.stderr;
@@ -113,6 +135,7 @@ test('Tauri scaffold materialize applies templates to an approved target', () =>
   const root = createFixture('apply');
   writePlan(root);
   writeTemplates(root);
+  writePackage(root);
 
   const result = runMaterialize(
     ['--target', 'out', '--apply', '--approval-token', 'APPLY_TAURI_SCAFFOLD'],
@@ -125,12 +148,23 @@ test('Tauri scaffold materialize applies templates to an approved target', () =>
     readFileSync(join(root, 'out/src/main.tauri.tsx'), 'utf8'),
     'bootstrapTesseraTauriApp({ deps: {} });\n',
   );
+  const packageJson = JSON.parse(readFileSync(join(root, 'out/package.json'), 'utf8')) as {
+    dependencies: Record<string, string>;
+    devDependencies: Record<string, string>;
+    scripts: Record<string, string>;
+  };
+  assert.equal(packageJson.dependencies.react, '19');
+  assert.equal(packageJson.dependencies['@tauri-apps/api'], '2');
+  assert.equal(packageJson.devDependencies['@tauri-apps/cli'], '2');
+  assert.equal(packageJson.scripts.dev, 'vite');
+  assert.equal(packageJson.scripts['tauri:dev'], 'tauri dev');
 });
 
 test('Tauri scaffold materialize refuses to overwrite existing target files', () => {
   const root = createFixture('overwrite');
   writePlan(root);
   writeTemplates(root);
+  writePackage(root);
   writeText(root, 'out/src-tauri/Cargo.toml', 'existing\n');
 
   const result = runMaterialize(
@@ -141,4 +175,41 @@ test('Tauri scaffold materialize refuses to overwrite existing target files', ()
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('destination already exists: out/src-tauri/Cargo.toml'));
+});
+
+test('Tauri scaffold materialize requires target package.json before apply', () => {
+  const root = createFixture('missing-package');
+  writePlan(root);
+  writeTemplates(root);
+
+  const result = runMaterialize(
+    ['--target', 'out', '--apply', '--approval-token', 'APPLY_TAURI_SCAFFOLD'],
+    root,
+  );
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('target package.json missing: out/package.json'));
+});
+
+test('Tauri scaffold materialize refuses package conflicts before writing files', () => {
+  const root = createFixture('package-conflict');
+  writePlan(root);
+  writeTemplates(root);
+  writePackage(root, {
+    dependencies: {
+      '@tauri-apps/api': '1',
+    },
+  });
+
+  const result = runMaterialize(
+    ['--target', 'out', '--apply', '--approval-token', 'APPLY_TAURI_SCAFFOLD'],
+    root,
+  );
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('package dependencies.@tauri-apps/api already exists with a different value'));
+  assert.equal(readFileSync(join(root, 'out/package.json'), 'utf8').includes('"@tauri-apps/cli"'), false);
+  assert.equal(existsSync(join(root, 'out/src-tauri/Cargo.toml')), false);
 });

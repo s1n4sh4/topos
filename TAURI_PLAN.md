@@ -110,8 +110,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - `templates/tauri-scaffold/` contains the planned scaffold file templates;
   `npm run tauri:scaffold:template` validates those templates against
   `TAURI_SCAFFOLD_PLAN.json` before they are copied into the real app tree.
-- `npm run tauri:scaffold:materialize` dry-runs that copy plan; actual writes
-  require `--apply --approval-token APPLY_TAURI_SCAFFOLD`.
+- `npm run tauri:scaffold:materialize` dry-runs that copy plan and the planned
+  `package.json` changes; actual writes require
+  `--apply --approval-token APPLY_TAURI_SCAFFOLD`.
 - Add `src-tauri/` and the Tauri frontend packages.
 - Update `package-lock.json` in the same scaffold slice; `npm run
   tauri:readiness` rejects Tauri lockfile entries before scaffold approval and

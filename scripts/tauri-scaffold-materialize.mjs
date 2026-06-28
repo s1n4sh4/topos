@@ -6,6 +6,7 @@ import process from 'node:process';
 const planPath = getArgValue('--plan') ?? 'TAURI_SCAFFOLD_PLAN.json';
 const templateRoot = getArgValue('--template-root') ?? 'templates/tauri-scaffold';
 const targetRoot = getArgValue('--target') ?? '.';
+const packagePath = join(targetRoot, 'package.json');
 const shouldApply = process.argv.includes('--apply');
 const shouldList = process.argv.includes('--list');
 const approvalToken = getArgValue('--approval-token');
@@ -100,9 +101,10 @@ function createMaterializationPlan(plan) {
 function checkPackageChanges(plan) {
   if (!isRecord(plan?.packageChanges)) {
     fail(`${planPath} must include packageChanges`);
-    return;
+    return null;
   }
 
+  const packageRows = [];
   for (const section of ['dependencies', 'devDependencies', 'scripts']) {
     const entries = plan.packageChanges[section];
     if (!isRecord(entries) || Object.keys(entries).length === 0) {
@@ -112,11 +114,52 @@ function checkPackageChanges(plan) {
 
     for (const name of Object.keys(entries)) {
       pass(`package change planned: ${section}.${name}`);
+      packageRows.push({
+        section,
+        name,
+        value: entries[name],
+      });
+    }
+  }
+
+  return packageRows;
+}
+
+function readTargetPackageJson() {
+  if (!fileExists(packagePath)) {
+    fail(`target package.json missing: ${packagePath}`);
+    return null;
+  }
+
+  return readJson(packagePath);
+}
+
+function checkPackageConflicts(packageJson, packageRows) {
+  if (!isRecord(packageJson)) return;
+
+  for (const row of packageRows) {
+    const section = packageJson[row.section];
+    if (isRecord(section) && section[row.name] !== undefined && section[row.name] !== row.value) {
+      fail(`package ${row.section}.${row.name} already exists with a different value`);
     }
   }
 }
 
-function applyRows(rows) {
+function applyPackageChanges(packageJson, packageRows) {
+  if (!isRecord(packageJson)) return;
+
+  for (const row of packageRows) {
+    if (!isRecord(packageJson[row.section])) {
+      packageJson[row.section] = {};
+    }
+    packageJson[row.section][row.name] = row.value;
+    pass(`wrote package change: ${row.section}.${row.name}`);
+  }
+
+  writeFileSync(packagePath, `${JSON.stringify(packageJson, null, 2)}\n`);
+}
+
+function applyRows(rows, packageRows, packageJson) {
   if (approvalToken !== requiredApprovalToken) {
     fail(`--apply requires --approval-token ${requiredApprovalToken}`);
     return;
@@ -130,19 +173,25 @@ function applyRows(rows) {
     return;
   }
 
+  checkPackageConflicts(packageJson, packageRows);
+  if (failures.length > 0) return;
+
   for (const row of rows) {
     if (!row.templateExists) continue;
     mkdirSync(dirname(row.destinationPath), { recursive: true });
     writeFileSync(row.destinationPath, readText(row.templatePath));
     pass(`wrote scaffold file: ${row.destinationPath}`);
   }
+
+  applyPackageChanges(packageJson, packageRows);
 }
 
-function printResults(rows, plan) {
+function printResults(rows, packageRows) {
   console.log('Tessera Tauri scaffold materialize');
   console.log(`plan: ${planPath}`);
   console.log(`template root: ${templateRoot}`);
   console.log(`target root: ${targetRoot}`);
+  console.log(`package: ${packagePath}`);
   console.log(shouldApply ? 'mode: apply' : 'mode: dry-run');
 
   for (const row of rows) {
@@ -152,15 +201,12 @@ function printResults(rows, plan) {
     console.log(`  destination exists: ${row.destinationExists ? 'yes' : 'no'}`);
   }
 
-  const packageChanges = isRecord(plan?.packageChanges) ? plan.packageChanges : {};
-  for (const section of ['dependencies', 'devDependencies', 'scripts']) {
-    for (const [name, value] of Object.entries(packageChanges[section] ?? {})) {
-      console.log(`package ${section}.${name}: ${value}`);
-    }
+  for (const row of packageRows) {
+    console.log(`package ${row.section}.${row.name}: ${row.value}`);
   }
 
   if (!shouldApply) {
-    console.log(`dry-run only; use --apply --approval-token ${requiredApprovalToken} to write scaffold files`);
+    console.log(`dry-run only; use --apply --approval-token ${requiredApprovalToken} to write scaffold files and package.json changes`);
   }
 
   for (const message of passes) {
@@ -174,16 +220,19 @@ function printResults(rows, plan) {
 
 const plan = readJson(planPath);
 const rows = createMaterializationPlan(plan);
-checkPackageChanges(plan);
+const packageRows = checkPackageChanges(plan) ?? [];
 
 if (failures.length === 0 && shouldApply) {
-  applyRows(rows);
+  const packageJson = readTargetPackageJson();
+  if (failures.length === 0) {
+    applyRows(rows, packageRows, packageJson);
+  }
 }
 
 if (failures.length === 0 && shouldList) {
   console.log(JSON.stringify(rows, null, 2));
 } else {
-  printResults(rows, plan);
+  printResults(rows, packageRows);
 }
 
 if (failures.length > 0) {
