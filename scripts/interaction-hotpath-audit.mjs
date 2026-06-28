@@ -12,7 +12,7 @@ const checks = [
     end: 'const onPointerMove = useCallback(',
     required: [
       'if (!sel.has(id))',
-      "obj.type === 'line' || obj.type === 'arrow'",
+      'hasDragAdornments(obj)',
       'hideDragAdornments(id)',
       'setAdornmentVisibility(worldRef.current, id, false)',
       'commitSelection(selectOne(id))',
@@ -46,8 +46,11 @@ const checks = [
       "mode.kind === 'marquee'",
       "mode.kind === 'drag'",
       "mode.kind === 'lineEndpoint'",
+      "mode.kind === 'resize'",
       'applyCameraToDom',
       'applyLineGeometry',
+      'applyBoxGeometry',
+      'applyResizeHandlesGeometry',
       'dragTransformForElement',
       'style.transform',
     ],
@@ -114,6 +117,7 @@ const checks = [
     start: 'function dragTransformForElement(',
     end: 'function setDragWillChange(',
     required: [
+      "data-drag-transform",
       "el.hasAttribute('data-adornment-for')",
       'translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))',
       'translate(${dx}px, ${dy}px)',

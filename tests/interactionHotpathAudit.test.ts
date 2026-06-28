@@ -67,7 +67,7 @@ const onPointerDown = useCallback(
       const ids = sel.has(id) ? [...sel] : [id];
       if (!sel.has(id)) {
         const obj = snapshotRef.current.objects.get(id);
-        if (obj && (obj.type === 'line' || obj.type === 'arrow')) {
+        if (obj && hasDragAdornments(obj)) {
           hideDragAdornments(id);
           setAdornmentVisibility(worldRef.current, id, false);
         }
@@ -97,6 +97,11 @@ if (mode.kind === 'drag') {
 }
 if (mode.kind === 'lineEndpoint') {
   applyLineGeometry(mode.el, mode.lineEls, mode.start);
+  return;
+}
+if (mode.kind === 'resize') {
+  applyBoxGeometry(mode.el, mode.start);
+  applyResizeHandlesGeometry(mode.handleEls, mode.start);
   return;
 }
 `;
@@ -165,10 +170,12 @@ function collectAdornmentEls(world: HTMLElement, escapedId: string, els: Transfo
 
 const validDragTransform = `
 function dragTransformForElement(
-  el: { hasAttribute(name: string): boolean },
+  el: { hasAttribute(name: string): boolean; getAttribute?(name: string): string | null },
   dx: number,
   dy: number,
 ): string {
+  const baseTransform = el.getAttribute?.('data-drag-transform');
+  if (baseTransform) return \`\${baseTransform} translate(\${dx}px, \${dy}px)\`;
   if (el.hasAttribute('data-adornment-for')) return \`translate(calc(-50% + \${dx}px), calc(-50% + \${dy}px))\`;
   return \`translate(\${dx}px, \${dy}px)\`;
 }
@@ -205,7 +212,7 @@ test('interaction hot-path audit rejects missing required interaction modes', ()
   assert.ok(output.includes("missing required hot-path token: mode.kind === 'lineEndpoint'"));
 });
 
-test('interaction hot-path audit rejects collecting drag elements without hiding fresh line adornments', () => {
+test('interaction hot-path audit rejects collecting drag elements without hiding fresh adornments', () => {
   const badPointerDown = `
 const onPointerDown = useCallback(
   (e: React.PointerEvent<HTMLDivElement>) => {

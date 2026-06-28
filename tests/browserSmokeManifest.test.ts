@@ -89,6 +89,7 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
       'phase2-text-block-popout-split',
       'phase2-toolbar-menu-groups',
       'phase2-doc-canvas-workspace-entry',
+      'phase3-resize-handle-admission',
       'tauri-web-fallback-save-open-disabled',
       'tauri-fake-native-open-save',
     ],
@@ -115,6 +116,12 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
   assert.ok(transparentText);
   assert.ok(transparentText.assertions.includes('text edit mode does not force an opaque block background'));
   assert.ok(transparentText.requiredEvidenceTokens.includes('editing background was transparent: `rgba(0, 0, 0, 0)`'));
+  const resizeHandles = scenarios.find((scenario) => scenario.id === 'phase3-resize-handle-admission');
+  assert.ok(resizeHandles);
+  assert.deepEqual(resizeHandles.issues, ['TESS-014']);
+  assert.ok(resizeHandles.assertions.includes('selected rect resize handles carry the shared adornment association'));
+  assert.ok(resizeHandles.requiredEvidenceTokens.includes('data-adornment-for'));
+  assert.ok(resizeHandles.requiredEvidenceTokens.includes('`180x110` to `260x150`'));
   const pairedDelimiters = scenarios.find((scenario) => scenario.id === 'phase2-paired-delimiter-input');
   assert.ok(pairedDelimiters);
   assert.ok(pairedDelimiters.assertions.includes('selected text can be wrapped with inline and display math markers'));

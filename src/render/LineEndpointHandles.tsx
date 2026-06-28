@@ -16,6 +16,7 @@ export function LineEndpointHandles({ obj, zoom, onEndpointStart }: LineEndpoint
       <button
         type="button"
         data-adornment-for={obj.id}
+        data-drag-transform="translate(-50%, -50%)"
         aria-label="Move line start"
         className="line-endpoint-handle"
         style={handleStyle(obj.x1, obj.y1, size)}
@@ -24,6 +25,7 @@ export function LineEndpointHandles({ obj, zoom, onEndpointStart }: LineEndpoint
       <button
         type="button"
         data-adornment-for={obj.id}
+        data-drag-transform="translate(-50%, -50%)"
         aria-label="Move line end"
         className="line-endpoint-handle"
         style={handleStyle(obj.x2, obj.y2, size)}

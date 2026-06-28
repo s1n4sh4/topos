@@ -8,6 +8,7 @@ export type Command =
   | { kind: 'removeObjects'; ids: Id[] }
   | { kind: 'replaceObjectWithObjects'; id: Id; objs: Obj[] }
   | { kind: 'moveObjects'; ids: Id[]; dx: number; dy: number }
+  | { kind: 'resizeObject'; id: Id; x: number; y: number; w: number; h: number }
   | { kind: 'setLineEndpoint'; id: Id; endpoint: 'start' | 'end'; x: number; y: number }
   | { kind: 'setObjectContent'; id: Id; content: TextContent }
   | { kind: 'setFormulaLatex'; id: Id; latex: string }

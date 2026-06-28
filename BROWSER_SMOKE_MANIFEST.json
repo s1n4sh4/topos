@@ -312,6 +312,39 @@
       ]
     },
     {
+      "id": "phase3-interaction-polish",
+      "phase": "Phase 3",
+      "sourceDocument": "PHASE3_VERIFICATION.md",
+      "scenarios": [
+        {
+          "id": "phase3-resize-handle-admission",
+          "title": "Selection resize handles reuse adornment hot path",
+          "issues": ["TESS-014"],
+          "requiredEvidenceTokens": [
+            "Resize Handle Admission",
+            "Fresh rect body drag",
+            "resize handle count `0`",
+            "rectTransform=translate(40px, 18px)",
+            "handleCount=4",
+            "data-adornment-for",
+            "data-drag-transform",
+            "handleTransforms=[translate(-50%, -50%) translate(24px, 12px), translate(50%, -50%) translate(24px, 12px), translate(-50%, 50%) translate(24px, 12px), translate(50%, 50%) translate(24px, 12px)]",
+            "SE resize",
+            "`180x110` to `260x150`",
+            "inlineWidth=260px",
+            "Undo"
+          ],
+          "assertions": [
+            "fresh rect body drags hide resize handles instead of leaving them behind",
+            "selected rect resize handles carry the shared adornment association",
+            "selected rect resize handles preserve their corner offsets while following body drag",
+            "dragging a resize handle updates live geometry without a React hot-path commit",
+            "resize commits as one command-layer undo step"
+          ]
+        }
+      ]
+    },
+    {
       "id": "tauri-pre-scaffold-web-fallback",
       "phase": "Tauri Pre-Scaffold",
       "sourceDocument": "TAURI_PRE_SCAFFOLD_VERIFICATION.md",

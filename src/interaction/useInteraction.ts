@@ -10,15 +10,19 @@ import { isTextContent, textContentFromDoc, textDocFromString } from '../model/t
 import { selectByMarquee, selectOne, toggleSelection } from './selection';
 import {
   IDLE,
+  type BoxGeometry,
   type LineEndpoint,
   type LineGeometry,
   type PointerMode,
+  type ResizeHandle,
   type TransformableElement,
 } from './state-machine';
 
 const DRAG_THRESHOLD = 3; // world px — a click smaller than this is not a drag
 const MARQUEE_CLICK_THRESHOLD = 3; // screen px — empty click, not box-select
 const WHEEL_COMMIT_DELAY = 100; // ms — collapse a wheel burst into one React commit
+const RESIZE_THRESHOLD = 0.5; // world px — a click on a handle is not a resize
+const MIN_BOX_SIZE = 20; // world px
 const PASTE_TEXT_WIDTH = 300;
 const OBJECT_CLIPBOARD_MIME = 'application/x-topos-objects+json';
 const LEGACY_OBJECT_CLIPBOARD_MIME = 'application/x-tessera-objects+json';
@@ -196,6 +200,31 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     [screenToWorldAt],
   );
 
+  const startResize = useCallback(
+    (e: React.PointerEvent<HTMLElement>, id: Id, handle: ResizeHandle): void => {
+      e.stopPropagation();
+      const obj = snapshotRef.current.objects.get(id);
+      if (!obj || (obj.type !== 'rect' && obj.type !== 'ellipse')) return;
+      const el = worldRef.current?.querySelector(`[data-id="${cssEscape(id)}"]`);
+      if (!(el instanceof HTMLElement)) return;
+      const handleEls = collectResizeHandleEls(worldRef.current, id);
+      const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
+      setResizeWillChange([el, ...handleEls], true);
+      viewportRef.current?.setPointerCapture(e.pointerId);
+      modeRef.current = {
+        kind: 'resize',
+        id,
+        handle,
+        startWx: wx,
+        startWy: wy,
+        start: { x: obj.x, y: obj.y, w: obj.w, h: obj.h },
+        el,
+        handleEls,
+      };
+    },
+    [screenToWorldAt],
+  );
+
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       rememberPointerScreen(e.clientX, e.clientY);
@@ -235,8 +264,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         const ids = sel.has(id) ? [...sel] : [id];
         if (!sel.has(id)) {
           const obj = snapshotRef.current.objects.get(id);
-          if (obj && (obj.type === 'line' || obj.type === 'arrow')) {
-            // Fresh line/arrow drags select the object, but hide endpoint
+          if (obj && hasDragAdornments(obj)) {
+            // Fresh drags select the object, but hide newly rendered adornment
             // handles until pointerup so they never appear detached mid-drag.
             hideDragAdornments(id);
             setAdornmentVisibility(worldRef.current, id, false);
@@ -318,6 +347,14 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         const g = lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy);
         applyLineGeometry(mode.el, mode.lineEls, g);
         moveLineEndpointHandle(mode.handleEl, mode.endpoint, g);
+        return;
+      }
+
+      if (mode.kind === 'resize') {
+        const { wx, wy } = screenToWorldAt(sx, sy);
+        const g = resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy);
+        applyBoxGeometry(mode.el, g);
+        applyResizeHandlesGeometry(mode.handleEls, g);
         return;
       }
     },
@@ -413,6 +450,21 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         });
         return;
       }
+
+      if (mode.kind === 'resize') {
+        const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
+        const g = resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy);
+        setResizeWillChange([mode.el, ...mode.handleEls], false);
+        if (sameBox(mode.start, g, RESIZE_THRESHOLD)) {
+          applyBoxGeometry(mode.el, mode.start);
+          applyResizeHandlesGeometry(mode.handleEls, mode.start);
+          return;
+        }
+        flushSync(() => {
+          dispatcher.dispatch({ kind: 'resizeObject', id: mode.id, ...g });
+        });
+        return;
+      }
     },
     [commitCamera, commitSelection, dispatcher, rememberPointerScreen, screenToWorldAt, showDragAdornments],
   );
@@ -433,6 +485,10 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       } else if (mode.kind === 'lineEndpoint') {
         applyLineGeometry(mode.el, mode.lineEls, mode.start);
         moveLineEndpointHandle(mode.handleEl, mode.endpoint, mode.start);
+      } else if (mode.kind === 'resize') {
+        applyBoxGeometry(mode.el, mode.start);
+        applyResizeHandlesGeometry(mode.handleEls, mode.start);
+        setResizeWillChange([mode.el, ...mode.handleEls], false);
       }
       try {
         viewportRef.current?.releasePointerCapture(e.pointerId);
@@ -694,6 +750,14 @@ function setAdornmentVisibility(world: HTMLElement | null, id: Id, visible: bool
   }
 }
 
+function collectResizeHandleEls(world: HTMLElement | null, id: Id): HTMLElement[] {
+  if (!world) return [];
+  const escapedId = cssEscape(id);
+  return Array.from(world.querySelectorAll(`[data-adornment-for="${escapedId}"][data-resize-handle]`)).filter(
+    (el): el is HTMLElement => el instanceof HTMLElement,
+  );
+}
+
 return {
     camera,
     selection,
@@ -719,6 +783,7 @@ return {
     clearSelection,
     selectIds,
     startLineEndpoint,
+    startResize,
   };
 }
 
@@ -731,10 +796,12 @@ function setWorldWillChange(world: HTMLElement | null, active: boolean): void {
 }
 
 export function dragTransformForElement(
-  el: { hasAttribute(name: string): boolean },
+  el: { hasAttribute(name: string): boolean; getAttribute?(name: string): string | null },
   dx: number,
   dy: number,
 ): string {
+  const baseTransform = el.getAttribute?.('data-drag-transform');
+  if (baseTransform) return `${baseTransform} translate(${dx}px, ${dy}px)`;
   if (el.hasAttribute('data-adornment-for')) return `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
   return `translate(${dx}px, ${dy}px)`;
 }
@@ -748,6 +815,14 @@ function clearDragEls(els: TransformableElement[]): void {
     el.style.transform = '';
     el.style.willChange = '';
   }
+}
+
+function setResizeWillChange(els: HTMLElement[], active: boolean): void {
+  for (const el of els) el.style.willChange = active ? 'left, top, width, height' : '';
+}
+
+function hasDragAdornments(obj: Obj): boolean {
+  return obj.type === 'line' || obj.type === 'arrow' || obj.type === 'rect' || obj.type === 'ellipse';
 }
 
 function lineEndpointGeometry(
@@ -794,6 +869,74 @@ function moveLineEndpointHandle(
   const y = endpoint === 'start' ? g.y1 : g.y2;
   el.style.left = `${x}px`;
   el.style.top = `${y}px`;
+}
+
+function resizeGeometry(start: BoxGeometry, handle: ResizeHandle, dx: number, dy: number): BoxGeometry {
+  const right = start.x + start.w;
+  const bottom = start.y + start.h;
+  let x = start.x;
+  let y = start.y;
+  let w = start.w;
+  let h = start.h;
+
+  if (handle === 'nw' || handle === 'sw') {
+    x = Math.min(start.x + dx, right - MIN_BOX_SIZE);
+    w = right - x;
+  } else {
+    w = Math.max(MIN_BOX_SIZE, start.w + dx);
+  }
+
+  if (handle === 'nw' || handle === 'ne') {
+    y = Math.min(start.y + dy, bottom - MIN_BOX_SIZE);
+    h = bottom - y;
+  } else {
+    h = Math.max(MIN_BOX_SIZE, start.h + dy);
+  }
+
+  return { x, y, w, h };
+}
+
+function applyBoxGeometry(el: HTMLElement, g: BoxGeometry): void {
+  el.style.left = `${g.x}px`;
+  el.style.top = `${g.y}px`;
+  el.style.width = `${g.w}px`;
+  el.style.height = `${g.h}px`;
+}
+
+function applyResizeHandlesGeometry(els: readonly HTMLElement[], g: BoxGeometry): void {
+  for (const el of els) {
+    const handle = el.getAttribute('data-resize-handle');
+    const point = resizeHandlePoint(g, handle);
+    if (!point) continue;
+    el.style.left = `${point.x}px`;
+    el.style.top = `${point.y}px`;
+  }
+}
+
+function resizeHandlePoint(g: BoxGeometry, handle: string | null): { x: number; y: number } | null {
+  const right = g.x + g.w;
+  const bottom = g.y + g.h;
+  switch (handle) {
+    case 'nw':
+      return { x: g.x, y: g.y };
+    case 'ne':
+      return { x: right, y: g.y };
+    case 'sw':
+      return { x: g.x, y: bottom };
+    case 'se':
+      return { x: right, y: bottom };
+    default:
+      return null;
+  }
+}
+
+function sameBox(a: BoxGeometry, b: BoxGeometry, epsilon: number): boolean {
+  return (
+    Math.abs(a.x - b.x) < epsilon &&
+    Math.abs(a.y - b.y) < epsilon &&
+    Math.abs(a.w - b.w) < epsilon &&
+    Math.abs(a.h - b.h) < epsilon
+  );
 }
 
 function isTransformableElement(el: Element): el is TransformableElement {

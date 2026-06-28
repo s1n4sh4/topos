@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -61,9 +61,9 @@ test('issue registry gate accepts the current issue list and browser smoke manif
   assert.ok(result.stdout.includes('browser smoke scenario links done issue: phase2-line-arrow-body-drag-endpoint-resize -> TESS-001'));
   assert.ok(result.stdout.includes('TESS-013 covered by browser smoke manifest'));
   assert.ok(result.stdout.includes('browser smoke scenario links done issue: phase2-text-content-hit-target -> TESS-013'));
-  assert.ok(result.stdout.includes('TESS-014 remains open'));
+  assert.ok(result.stdout.includes('browser smoke scenario links done issue: phase3-resize-handle-admission -> TESS-014'));
+  assert.ok(result.stdout.includes('TESS-014 has verification'));
   assert.ok(result.stdout.includes('next candidate branch not already registered: codex/tauri-scaffold-real-materialization'));
-  assert.ok(result.stdout.includes('next candidate branch not already registered: codex/phase3-resize-handle-admission'));
 });
 
 test('issue registry gate rejects done Phase 2 issues missing browser smoke coverage', () => {
@@ -85,10 +85,15 @@ test('issue registry gate rejects done Phase 2 issues missing browser smoke cove
 
 test('issue registry gate rejects browser smoke scenarios linked to open issues', () => {
   const root = tempRoot('open-linked');
-  const manifestPath = writeManifest(root, ['TESS-014']);
+  const issuesPath = join(root, 'ISSUES.md');
+  writeFileSync(
+    issuesPath,
+    `${readFileSync(realIssues, 'utf8')}\n### TESS-999 — Fixture open issue\n\n- Status: open\n- 完成状态: [ ] 未完成\n- Phase: Phase 3\n- Source: fixture\n- Summary: fixture open issue.\n- Expected: fixture expected behavior.\n`,
+  );
+  const manifestPath = writeManifest(root, ['TESS-999']);
   const result = runGate([
     '--issues',
-    realIssues,
+    issuesPath,
     '--phase-integration',
     realPhaseIntegration,
     '--manifest',
@@ -97,7 +102,7 @@ test('issue registry gate rejects browser smoke scenarios linked to open issues'
   const output = result.stdout + result.stderr;
 
   assert.ok(result.status !== 0, output);
-  assert.ok(output.includes('browser smoke scenario references non-done issue: fixture-scenario -> TESS-014'));
+  assert.ok(output.includes('browser smoke scenario references non-done issue: fixture-scenario -> TESS-999'));
 });
 
 test('issue registry gate rejects issue status and section drift', () => {

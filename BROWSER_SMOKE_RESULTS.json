@@ -216,6 +216,21 @@
       ]
     },
     {
+      "id": "phase3-resize-handle-admission",
+      "status": "passed",
+      "sourceDocument": "PHASE3_VERIFICATION.md",
+      "assertions": [
+        "fresh rect body drags hide resize handles instead of leaving them behind",
+        "selected rect resize handles carry the shared adornment association",
+        "selected rect resize handles preserve their corner offsets while following body drag",
+        "dragging a resize handle updates live geometry without a React hot-path commit",
+        "resize commits as one command-layer undo step"
+      ],
+      "evidence": [
+        "PHASE3_VERIFICATION.md records Resize Handle Admission on http://127.0.0.1:5173/: Fresh rect body drag kept resize handle count `0`, visible resize handle count `0`, and rectTransform=translate(40px, 18px); selected rect restored handleCount=4 with data-adornment-for and data-drag-transform; selected body drag recorded handleTransforms=[translate(-50%, -50%) translate(24px, 12px), translate(50%, -50%) translate(24px, 12px), translate(-50%, 50%) translate(24px, 12px), translate(50%, 50%) translate(24px, 12px)]; SE resize changed `180x110` to `260x150` with inlineWidth=260px and inlineHeight=150px; Undo restored `180x110` with handleCount=4."
+      ]
+    },
+    {
       "id": "tauri-web-fallback-save-open-disabled",
       "status": "passed",
       "sourceDocument": "TAURI_PRE_SCAFFOLD_VERIFICATION.md",

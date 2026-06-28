@@ -63,6 +63,8 @@ older broad Phase 2/3 prototype branch.
   `codex/tauri-fake-native-browser-smoke`
 - Current Phase 2/Tauri pre-scaffold integration:
   `codex/phase2-tauri-pre-scaffold-integration`
+- Current Phase 3 resize handle admission:
+  `codex/phase3-resize-handle-admission`
 - Current Phase 1 Tauri-gate verification:
   `codex/phase1-tauri-gate-verification`
 - Current Phase 1 strict-boundary gate:
@@ -218,6 +220,7 @@ older broad Phase 2/3 prototype branch.
 | `codex/phase-issue-registry-gate` | verified separately | Adds `npm run issues:gate` and wires it into `npm run foundation:gate` so `ISSUES.md`, `BROWSER_SMOKE_MANIFEST.json`, and `PHASE_INTEGRATION.md` cannot drift: Done/Open sections must match statuses, required issue fields must be present, Phase 2 done issues must be covered by browser smoke scenarios, Open issues cannot be claimed by smoke scenarios, and referenced `codex/*` branches must be registered. Verified with `npm run issues:gate`, `npm run test`, and `npm run foundation:gate`. |
 | `codex/phase-integration-candidate-gate` | verified separately | Extends `npm run issues:gate` so `PHASE_INTEGRATION.md` cannot list a branch under Next Candidate Slices after that branch is already registered earlier as Current or verified. This keeps the next-step handoff focused on actual remaining work. Verified with `npm run issues:gate`, `npm run test`, `git diff --check`, `npm run foundation:gate`, and `npm run tauri:gate`. |
 | `codex/phase2-tauri-pre-scaffold-integration` | current pre-scaffold integration | Integrates `codex/phase2-popout-split-text-blocks`, `codex/tauri-fake-native-browser-smoke`, `codex/phase-integration-candidate-gate`, and `codex/phase1-line-arrow-regression-integration` on top of `codex/phase2-doc-canvas-entry`, so the browser smoke registry contains `phase2-text-block-popout-split`, `tauri-fake-native-open-save`, and the centered endpoint-handle body-drag regression evidence. Verified on the merged head with `npm run issues:gate`, `npm run test`, `npm run foundation:gate`, `npm run tauri:gate`, and `git diff --check`. |
+| `codex/phase3-resize-handle-admission` | verified separately | Adds Phase 3 rect/ellipse resize handles with `data-adornment-for`, `data-resize-handle`, and per-corner `data-drag-transform`, reusing the existing selected body-drag adornment hot path and fresh-drag hide/restore contract. Resize commits through `resizeObject` as one command-layer undo step. Playwright verified fresh drag, selected body-drag handle follow, SE resize, and Undo on `http://127.0.0.1:5173/`. Verified with `npm run typecheck`, `npm run interaction:hotpath`, `npm run browser:smoke:manifest`, `npm run browser:smoke:verified`, `npm run issues:gate`, `npm run test`, `npm run foundation:gate`, `npm run tauri:gate`, and `git diff --check`. No Tauri dependencies or real `src-tauri/` are added. |
 
 ## Next Candidate Slices
 
@@ -229,9 +232,6 @@ Merge only one verified capability at a time:
   `npm install`, `npm run tauri:readiness`, `npm run tauri:gate`,
   `npm run tauri:dev`, and desktop smoke result validation; it is expected to
   add `@tauri-apps/*` packages and `src-tauri/`.
-- `codex/phase3-resize-handle-admission`, only when Phase 3 selection/resize
-  handles return for `TESS-014`; the slice must reuse the existing
-  `data-adornment-for` hot path and add browser smoke evidence before merge.
 
 ## Gates
 

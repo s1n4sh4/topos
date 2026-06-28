@@ -91,6 +91,34 @@ body {
   transform: translate(-50%, -50%);
 }
 
+.resize-handle {
+  position: absolute;
+  z-index: 4;
+  padding: 0;
+  border: 2px solid #6366f1;
+  background: #fff;
+}
+
+.resize-handle-nw {
+  cursor: nwse-resize;
+  transform: translate(-50%, -50%);
+}
+
+.resize-handle-ne {
+  cursor: nesw-resize;
+  transform: translate(50%, -50%);
+}
+
+.resize-handle-sw {
+  cursor: nesw-resize;
+  transform: translate(-50%, 50%);
+}
+
+.resize-handle-se {
+  cursor: nwse-resize;
+  transform: translate(50%, 50%);
+}
+
 .marquee {
   position: absolute;
   border: 1px solid #6366f1;

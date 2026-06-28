@@ -121,6 +121,28 @@ test('moveObjects moves arrows by both endpoints', () => {
   store.destroy();
 });
 
+test('resizeObject resizes rectangles and is undone as one command', () => {
+  const { store, dispatcher } = createTestStore();
+  dispatcher.dispatch({ kind: 'addObject', obj: rect('box') });
+  dispatcher.dispatch({ kind: 'resizeObject', id: 'box', x: 10, y: 12, w: 140, h: 96 });
+
+  const resized = store.getSnapshot().objects.get('box');
+  ok(resized && resized.type === 'rect');
+  equal(resized.x, 10);
+  equal(resized.y, 12);
+  equal(resized.w, 140);
+  equal(resized.h, 96);
+
+  dispatcher.undo();
+  const restored = store.getSnapshot().objects.get('box');
+  ok(restored && restored.type === 'rect');
+  equal(restored.x, 0);
+  equal(restored.y, 0);
+  equal(restored.w, 100);
+  equal(restored.h, 80);
+  store.destroy();
+});
+
 test('setLineEndpoint is undone separately from object creation', () => {
   const { store, dispatcher } = createTestStore();
   dispatcher.dispatch({

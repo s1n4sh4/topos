@@ -8,11 +8,19 @@ import type { Id } from '../model/types';
 
 export type TransformableElement = HTMLElement | SVGElement;
 export type LineEndpoint = 'start' | 'end';
+export type ResizeHandle = 'nw' | 'ne' | 'sw' | 'se';
 export interface LineGeometry {
   x1: number;
   y1: number;
   x2: number;
   y2: number;
+}
+
+export interface BoxGeometry {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 }
 
 export type PointerMode =
@@ -57,6 +65,19 @@ export type PointerMode =
       el: SVGSVGElement;
       lineEls: SVGLineElement[];
       handleEl: HTMLElement | null;
+    }
+  // Resizing one rectangular object from a corner handle. The object DOM and
+  // resize handle adornments are updated imperatively during pointermove;
+  // pointerup commits one command-layer resize.
+  | {
+      kind: 'resize';
+      id: Id;
+      handle: ResizeHandle;
+      startWx: number;
+      startWy: number;
+      start: BoxGeometry;
+      el: HTMLElement;
+      handleEls: HTMLElement[];
     };
 
 export const IDLE: PointerMode = { kind: 'idle' };

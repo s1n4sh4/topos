@@ -10,6 +10,7 @@ import { useSnapshot } from './useSnapshot';
 import { useDocumentSessionState } from './useDocumentSessionState';
 import { renderObjects } from '../render/render';
 import { LineEndpointHandles } from '../render/LineEndpointHandles';
+import { SelectionResizeHandles } from '../render/SelectionResizeHandles';
 import { TextObjectEditor } from '../render/TextObjectEditor';
 import { FormulaEditor } from '../render/FormulaEditor';
 import { Toolbar } from './Toolbar';
@@ -61,6 +62,7 @@ export function App() {
     clearSelection,
     selectIds,
     startLineEndpoint,
+    startResize,
   } = useInteraction({ dispatcher, snapshot });
 
   const soleId = selection.size === 1 ? [...selection][0] : undefined;
@@ -69,6 +71,12 @@ export function App() {
     soleObj &&
     soleObj.id !== hiddenAdornmentId &&
     (soleObj.type === 'line' || soleObj.type === 'arrow')
+      ? soleObj
+      : undefined;
+  const resizeObj =
+    soleObj &&
+    soleObj.id !== hiddenAdornmentId &&
+    (soleObj.type === 'rect' || soleObj.type === 'ellipse')
       ? soleObj
       : undefined;
   const renderedObjects = useMemo(
@@ -216,6 +224,13 @@ export function App() {
               obj={lineEndpointObj}
               zoom={camera.k}
               onEndpointStart={startLineEndpoint}
+            />
+          )}
+          {resizeObj && (
+            <SelectionResizeHandles
+              obj={resizeObj}
+              zoom={camera.k}
+              onResizeStart={startResize}
             />
           )}
           {editingObj && (

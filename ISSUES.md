@@ -282,14 +282,28 @@
   `BROWSER_SMOKE_MANIFEST.json` and `BROWSER_SMOKE_RESULTS.json` include
   `phase2-text-block-popout-split`.
 
-## Open
-
 ### TESS-014 — Phase 3 四角 resize handles 必须复用 adornment hot path
 
-- Status: open
-- 完成状态: [ ] 未完成
+- Status: done
+- 完成状态: [x] 已完成
 - Phase: Phase 3
 - Source: Follow-up from `TESS-001`
 - Summary: 当前 Phase 1/2 只存在 line/arrow endpoint handles；未来恢复或新增 Phase 3 四角 resize handles 时，不能重新引入“拖动对象但 handles 留在原地”的回归。
 - Expected: 新的四角/边缘 resize handles 必须带稳定的 adornment 关联，例如 `data-adornment-for`，在对象 body-drag hot path 中要么跟随同一命令式 transform，要么在 fresh drag 期间隐藏并在 pointerup 后恢复到新位置；浏览器 smoke 必须覆盖选中后拖动、fresh 直接拖动、resize 和 undo 粒度。
-- Notes: 这个 issue 不阻塞当前 Phase 1/2/Tauri pre-scaffold 基础线；它是未来合并 Phase 3 resize 功能前的准入条件。
+- Fix: `codex/phase3-resize-handle-admission` adds rect/ellipse four-corner
+  resize handles that carry `data-adornment-for`, `data-resize-handle`, and
+  per-corner `data-drag-transform` metadata. Selected body-drag reuses the
+  existing adornment collection hot path, fresh direct drags hide handles until
+  pointerup, and resize commits through the command-layer `resizeObject`
+  command as one Yjs undo step.
+- Verification: Playwright on `http://127.0.0.1:5173/` verified fresh rect body
+  drag kept resize handle count `0` and moved by `(40,18)`; pointerup restored
+  `handleCount=4`; selected body drag moved handles with
+  `handleTransforms=[translate(-50%, -50%) translate(24px, 12px), translate(50%, -50%) translate(24px, 12px), translate(-50%, 50%) translate(24px, 12px), translate(50%, 50%) translate(24px, 12px)]`;
+  southeast resize changed the rect from `180x110` to `260x150`; Undo restored
+  `180x110`. `PHASE3_VERIFICATION.md`, `BROWSER_SMOKE_MANIFEST.json`, and
+  `BROWSER_SMOKE_RESULTS.json` record the smoke evidence.
+
+## Open
+
+No open issues currently registered.
