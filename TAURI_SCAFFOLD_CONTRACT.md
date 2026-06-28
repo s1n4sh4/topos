@@ -12,8 +12,8 @@ tauri:scaffold:materialize` dry-runs the template-to-destination file copy and
 planned `package.json` changes so the approved scaffold can be created
 deterministically. Actual writes require
 `--apply --approval-token APPLY_TAURI_SCAFFOLD` and, when the target is a git
-worktree, a clean git status before any scaffold file or package change is
-written.
+worktree, a clean git status plus a current branch that starts with
+`codex/tauri-scaffold-` before any scaffold file or package change is written.
 `TAURI_SCAFFOLD_APPROVAL.md` is the human review checklist for the same
 dependency boundary, and `npm run tauri:scaffold:plan` verifies that it stays
 aligned with the planned packages, scaffold files, commands, smoke scope,
@@ -142,6 +142,9 @@ Post-approval scaffold runbook:
 - `npm run tauri:dev`
 - `npm run tauri:smoke:template`
 - `npm run tauri:smoke:results -- --result <file>`
+
+Run the apply command from a dedicated `codex/tauri-scaffold-...` branch, not
+from `master`, a Phase integration branch, or another shared branch.
 
 `npm run tauri:gate` remains the promotion gate and must pass before merging
 desktop work back into a stable integration branch. It runs the browser smoke

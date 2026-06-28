@@ -73,6 +73,10 @@ After explicit approval, the scaffold should be created with:
 npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD
 ```
 
+Run that apply command only from a dedicated `codex/tauri-scaffold-...` branch;
+the materialize script rejects `master`, Phase integration branches, detached
+HEAD, and other shared branches.
+
 Then run `npm install` so `package-lock.json` records the approved
 `@tauri-apps/api`, `@tauri-apps/plugin-dialog`, and `@tauri-apps/cli` entries in
 the same scaffold slice.

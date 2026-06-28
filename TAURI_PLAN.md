@@ -150,8 +150,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - `npm run tauri:scaffold:materialize` dry-runs that copy plan and the planned
   `package.json` changes; actual writes require
   `--apply --approval-token APPLY_TAURI_SCAFFOLD` and, when the target is a git
-  worktree, a clean git status before any file is written. Once scaffold files
-  or planned package entries exist, the dry-run also rejects drift from the
+  worktree, a clean git status plus a current branch that starts with
+  `codex/tauri-scaffold-` before any file is written. Once scaffold files or
+  planned package entries exist, the dry-run also rejects drift from the
   templates and planned package values.
 - `npm run tauri:approval:status` reports whether the current tree is still at
   the pre-scaffold approval boundary or already contains the real scaffold. In
@@ -163,7 +164,8 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   `npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD`,
   `npm install`, `npm run tauri:readiness`, `npm run tauri:gate`,
   `npm run tauri:dev`, `npm run tauri:smoke:template`, and
-  `npm run tauri:smoke:results -- --result <file>`.
+  `npm run tauri:smoke:results -- --result <file>`, all from a dedicated
+  `codex/tauri-scaffold-...` branch.
 - `npm run tauri:gate` is the promotion gate. It runs the issue registry gate,
   browser smoke manifest, required scenario, template, and verified-result
   checks, then scaffold approval status, scaffold plan, template, materialize

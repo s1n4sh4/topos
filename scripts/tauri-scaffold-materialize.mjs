@@ -198,7 +198,10 @@ function applyRows(rows, packageRows, packageJson) {
     return;
   }
 
-  checkCleanGitWorktree();
+  const applyBranchPrefix = isNonEmptyString(plan?.applyBranchPrefix)
+    ? plan.applyBranchPrefix
+    : null;
+  checkGitApplyBoundary(applyBranchPrefix);
   if (failures.length > 0) return;
 
   const blocked = rows.filter((row) => row.destinationExists);
@@ -222,17 +225,47 @@ function applyRows(rows, packageRows, packageJson) {
   applyPackageChanges(packageJson, packageRows);
 }
 
-function checkCleanGitWorktree() {
+function checkGitApplyBoundary(applyBranchPrefix) {
   const inside = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], {
     cwd: targetRoot,
     encoding: 'utf8',
   });
 
   if (inside.error || inside.status !== 0 || inside.stdout.trim() !== 'true') {
-    pass('target is not a git worktree; clean-worktree check skipped');
+    pass('target is not a git worktree; clean-worktree and branch checks skipped');
     return;
   }
 
+  checkApplyBranch(applyBranchPrefix);
+  checkCleanGitWorktree();
+}
+
+function checkApplyBranch(applyBranchPrefix) {
+  const branch = spawnSync('git', ['branch', '--show-current'], {
+    cwd: targetRoot,
+    encoding: 'utf8',
+  });
+
+  if (branch.error || branch.status !== 0) {
+    fail(`could not inspect target git branch: ${formatError(branch.error ?? branch.stderr)}`);
+    return;
+  }
+
+  const currentBranch = branch.stdout.trim();
+  if (currentBranch.length === 0) {
+    fail('target git worktree must be on a named branch before scaffold apply');
+    return;
+  }
+
+  if (applyBranchPrefix && !currentBranch.startsWith(applyBranchPrefix)) {
+    fail(`target git branch must start with ${applyBranchPrefix} before scaffold apply (current: ${currentBranch})`);
+    return;
+  }
+
+  pass(`target git branch allowed for scaffold apply: ${currentBranch}`);
+}
+
+function checkCleanGitWorktree() {
   const status = spawnSync('git', ['status', '--porcelain=v1', '--untracked-files=all'], {
     cwd: targetRoot,
     encoding: 'utf8',

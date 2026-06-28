@@ -32,6 +32,7 @@ if (outputJson) {
         approvalRequired: plan?.approvalRequired === true,
         nextStep,
         approvalCommand,
+        applyBranchPrefix: typeof plan?.applyBranchPrefix === 'string' ? plan.applyBranchPrefix : null,
         scaffoldDir,
         preApprovalGates: Array.isArray(plan?.preApprovalGates) ? plan.preApprovalGates : [],
         passes,
@@ -69,6 +70,12 @@ function validatePlan(value) {
     fail('approvalChecklist must be a non-empty string');
   }
 
+  if (typeof value.applyBranchPrefix === 'string' && value.applyBranchPrefix.length > 0) {
+    pass(`apply branch prefix: ${value.applyBranchPrefix}`);
+  } else {
+    fail('applyBranchPrefix must be a non-empty string');
+  }
+
   if (isStringArray(value.preApprovalGates) && value.preApprovalGates.length > 0) {
     pass(`pre-approval gates: ${value.preApprovalGates.length}`);
   } else {
@@ -94,6 +101,9 @@ function validateApprovalChecklist(value) {
   checkContains(text, 'explicit approval', 'approval checklist states explicit approval is required');
   checkContains(text, 'APPLY_TAURI_SCAFFOLD', 'approval token documented');
   checkContains(text, approvalCommand, 'approval apply command documented');
+  if (typeof value.applyBranchPrefix === 'string') {
+    checkContains(text, value.applyBranchPrefix, 'approval apply branch prefix documented');
+  }
 
   for (const gate of value.preApprovalGates ?? []) {
     checkContains(text, gate, `approval pre-approval gate documented: ${gate}`);
@@ -243,6 +253,9 @@ function printResults() {
   console.log(`gate command: ${nextStep.gateCommand}`);
   console.log(`explicit approval required: ${nextStep.requiresExplicitApproval ? 'yes' : 'no'}`);
   console.log(`approval command: ${approvalCommand}`);
+  if (typeof plan?.applyBranchPrefix === 'string') {
+    console.log(`apply branch prefix: ${plan.applyBranchPrefix}`);
+  }
   if (nextStep.applyCommand) {
     console.log(`apply after approval: ${nextStep.applyCommand}`);
   }
@@ -259,6 +272,9 @@ function printApprovalPacket() {
   console.log(`Explicit approval required: ${nextStep.requiresExplicitApproval ? 'yes' : 'no'}`);
   console.log(`Approval checklist: ${approvalChecklistName()}`);
   console.log(`Gate command: ${nextStep.gateCommand}`);
+  if (typeof plan?.applyBranchPrefix === 'string') {
+    console.log(`Apply branch prefix: ${plan.applyBranchPrefix}`);
+  }
   console.log('');
   console.log('## Approval Command');
   console.log('');

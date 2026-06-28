@@ -74,6 +74,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
           'npm run browser:smoke:verified',
           'npm run tauri:scaffold:plan',
           'npm run tauri:approval:status',
+          'codex/tauri-scaffold-',
         ].join('\n')
       : [
           '# Approval',
@@ -86,6 +87,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
           'npm run browser:smoke:verified',
           'npm run tauri:scaffold:plan',
           'npm run tauri:approval:status',
+          'codex/tauri-scaffold-',
         ].join('\n'),
   );
 
@@ -102,6 +104,7 @@ function plan() {
     schemaVersion: 1,
     approvalRequired: true,
     approvalChecklist: 'TAURI_SCAFFOLD_APPROVAL.md',
+    applyBranchPrefix: 'codex/tauri-scaffold-',
     preApprovalGates: [
       'npm run issues:gate',
       'npm run foundation:gate',
@@ -162,6 +165,7 @@ test('Tauri approval status reports the current repo is waiting for explicit sca
   const status = JSON.parse(result.stdout) as {
     status: string;
     approvalCommand: string;
+    applyBranchPrefix: string | null;
     nextStep: {
       stage: string;
       action: string;
@@ -176,6 +180,7 @@ test('Tauri approval status reports the current repo is waiting for explicit sca
   assert.equal(status.nextStep.gateCommand, 'npm run tauri:gate');
   assert.equal(status.nextStep.applyCommand, status.approvalCommand);
   assert.equal(status.nextStep.requiresExplicitApproval, true);
+  assert.equal(status.applyBranchPrefix, 'codex/tauri-scaffold-');
   assert.ok(status.nextStep.action.includes('explicit approval'));
   assert.equal(
     status.approvalCommand,
@@ -192,6 +197,7 @@ test('Tauri approval packet prints the scoped scaffold handoff', () => {
   assert.ok(result.stdout.includes('Status: waiting-for-explicit-approval'));
   assert.ok(result.stdout.includes('Explicit approval required: yes'));
   assert.ok(result.stdout.includes('Approval checklist: TAURI_SCAFFOLD_APPROVAL.md'));
+  assert.ok(result.stdout.includes('Apply branch prefix: codex/tauri-scaffold-'));
   assert.ok(result.stdout.includes('npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD'));
   assert.ok(result.stdout.includes('dependencies.@tauri-apps/api: 2'));
   assert.ok(result.stdout.includes('dependencies.@tauri-apps/plugin-dialog: 2'));
@@ -219,6 +225,7 @@ test('Tauri approval status accepts a clean pre-scaffold approval fixture', () =
   assert.ok(result.stdout.includes('next stage: approval-boundary'));
   assert.ok(result.stdout.includes('gate command: npm run tauri:gate'));
   assert.ok(result.stdout.includes('explicit approval required: yes'));
+  assert.ok(result.stdout.includes('apply branch prefix: codex/tauri-scaffold-'));
   assert.ok(result.stdout.includes('apply after approval: npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD'));
   assert.ok(result.stdout.includes('src-tauri/ not present; real scaffold is still pending explicit approval'));
 });
