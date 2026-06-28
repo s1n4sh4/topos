@@ -128,6 +128,7 @@ test('browser smoke results lists required scenarios from the real manifest', ()
       'phase2-toolbar-menu-groups',
       'phase2-doc-canvas-workspace-entry',
       'tauri-web-fallback-save-open-disabled',
+      'tauri-fake-native-open-save',
     ],
   );
 });
@@ -151,7 +152,7 @@ test('browser smoke results prints a pending result template from the real manif
   assert.equal(template.schemaVersion, 1);
   assert.equal(template.runner.mode, 'manual');
   assert.equal(template.runner.devServerUrl, 'http://127.0.0.1:5173/');
-  assert.equal(template.results.length, 14);
+  assert.equal(template.results.length, 15);
   assert.equal(template.results[0]?.id, 'phase1-marquee-multiselect-group-drag');
   assert.equal(template.results[0]?.status, 'pending');
   assert.ok(template.results[0]?.assertions.includes('marquee selects intersecting objects'));
@@ -193,6 +194,11 @@ test('browser smoke results prints a pending result template from the real manif
   assert.ok(webFallback);
   assert.ok(webFallback.assertions.includes('web fallback has no native open picker and keeps Open disabled'));
   assert.ok(webFallback.requiredEvidenceTokens.includes('Open button disabled after save in web fallback: `true`'));
+  const fakeNative = template.results.find((result) => result.id === 'tauri-fake-native-open-save');
+  assert.ok(fakeNative);
+  assert.ok(fakeNative.assertions.includes('saving an opened native document writes the existing path without another picker'));
+  assert.ok(fakeNative.requiredEvidenceTokens.includes('Save As default name was `Untitled.topos`'));
+  assert.ok(fakeNative.requiredEvidenceTokens.includes('Open cancel kept current document: `true`'));
   assert.deepEqual(template.results[0]?.evidence, [
     'TODO replace with observed browser evidence before setting status to passed',
   ]);
@@ -212,8 +218,11 @@ test('browser smoke results validates the committed observed result file', () =>
   assert.ok(result.stdout.includes('smoke passed: phase2-toolbar-menu-groups'));
   assert.ok(result.stdout.includes('smoke passed: phase2-doc-canvas-workspace-entry'));
   assert.ok(result.stdout.includes('smoke passed: tauri-web-fallback-save-open-disabled'));
+  assert.ok(result.stdout.includes('smoke passed: tauri-fake-native-open-save'));
   assert.ok(result.stdout.includes('evidence tokens covered: tauri-web-fallback-save-open-disabled'));
   assert.ok(result.stdout.includes('source evidence tokens covered: tauri-web-fallback-save-open-disabled'));
+  assert.ok(result.stdout.includes('evidence tokens covered: tauri-fake-native-open-save'));
+  assert.ok(result.stdout.includes('source evidence tokens covered: tauri-fake-native-open-save'));
 });
 
 test('Tauri desktop smoke results lists and templates required desktop scenarios', () => {

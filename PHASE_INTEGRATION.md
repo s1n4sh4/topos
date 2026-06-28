@@ -57,6 +57,8 @@ older broad Phase 2/3 prototype branch.
   `codex/tauri-approval-status-gate`
 - Current Tauri web fallback smoke:
   `codex/tauri-web-fallback-smoke`
+- Current Tauri fake-native browser smoke:
+  `codex/tauri-fake-native-browser-smoke`
 - Current Phase 1 Tauri-gate verification:
   `codex/phase1-tauri-gate-verification`
 - Current Phase 1 strict-boundary gate:
@@ -192,6 +194,7 @@ older broad Phase 2/3 prototype branch.
 | `codex/tauri-clean-apply-guard` | verified separately | Hardens `npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD` so, when the target is a git worktree, apply mode refuses to write scaffold files or package changes unless the target worktree is clean. Non-git dry-run fixtures still work, and dry-run drift checks remain unchanged. Verified with `npm run tauri:scaffold:materialize`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-approval-status-gate` | verified separately | Adds `npm run tauri:approval:status`, a read-only approval-boundary check that reports `waiting-for-explicit-approval` before scaffold approval, rejects planned Tauri packages/scripts/lockfile entries before `src-tauri/`, and passes after a complete scaffold contains the planned files and package entries. `npm run foundation:gate` and `npm run tauri:gate` now run it. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-web-fallback-smoke` | verified separately | Adds `TAURI_PRE_SCAFFOLD_VERIFICATION.md` and browser smoke manifest coverage proving the pre-scaffold web fallback keeps Open disabled without a native picker, while a model mutation enables Save and Save clears dirty state through the in-memory repository. Verified with Playwright on the Vite dev server, `npm run browser:smoke:manifest`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. No Tauri dependencies or real `src-tauri/` are added. |
+| `codex/tauri-fake-native-browser-smoke` | verified separately | Adds `TAURI_FAKE_NATIVE_VERIFICATION.md` and browser smoke manifest/result coverage proving the pre-scaffold native-bridge path in a real browser: injecting `__TOPOS_NATIVE_FILE_BRIDGE__` before mount enables Open, Save As writes `.topos`, Open loads a native `.topos` path and clears undo history, dirty state disables Open, current-document Save writes the existing path without another Save As picker, and Open cancellation keeps the active document. Verified with Playwright on `http://127.0.0.1:5173/`, `npm run typecheck`, `npm run browser:smoke:manifest`, `npm run browser:smoke:verified`, `npm run test`, `npm run foundation:gate`, `npm run tauri:gate`, and `git diff --check`. No Tauri dependencies or real `src-tauri/` are added. |
 
 ## Foundation Gate Integration
 
@@ -214,9 +217,10 @@ Merge only one verified capability at a time:
 - `codex/runtime-document-repository-wiring`, after runtime factory tests and a
   browser smoke prove the web fallback keeps Open disabled and Save/dirty still
   works.
-- `codex/tauri-native-bridge-contract`, after tests prove stable Tauri command
-  names, dialog adapter payloads, open-path normalization, and runtime bridge
-  installation, plus a Playwright fake-native browser smoke for Open and Save.
+- `codex/tauri-fake-native-browser-smoke`, after Playwright proves the
+  installed native bridge path enables Open/Save As, clears undo on Open, writes
+  the current native path on Save, and handles cancellation before the real
+  scaffold exists.
 - `codex/app-bootstrap-entrypoint`, after root resolution tests and build prove
   web entry still mounts through the shared `mountTesseraApp()` boundary.
 - `codex/tauri-bootstrap-contract`, after tests prove the native bridge is
