@@ -76,7 +76,10 @@ npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFF
 Run that apply command only from `codex/tauri-scaffold-real-materialization`;
 the materialize script rejects `master`, Phase integration branches, detached
 HEAD, this branch-guard branch, and other shared branches.
-Use `npm run tauri:scaffold:apply-preflight` first to check that branch and
+Use `npm run tauri:approval:ready` first to verify the exact apply branch,
+clean worktree, absent `src-tauri/`, and pre-scaffold approval boundary without
+writing files.
+Then use `npm run tauri:scaffold:apply-preflight` to check that branch and
 clean-worktree boundary without writing files or requiring the approval token.
 
 Then run `npm install` so `package-lock.json` records the approved
@@ -91,6 +94,7 @@ or any unplanned dependency.
 
 After explicit scaffold approval, run these in order:
 
+- `npm run tauri:approval:ready`
 - `npm run tauri:scaffold:apply-preflight`
 - `npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD`
 - `npm install`

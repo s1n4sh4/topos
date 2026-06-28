@@ -71,6 +71,8 @@ older broad Phase 2/3 prototype branch.
   `codex/tauri-scaffold-apply-preflight`
 - Current Tauri approval apply readiness:
   `codex/tauri-approval-apply-readiness`
+- Current Tauri approval ready gate:
+  `codex/tauri-approval-ready-gate`
 - Current Phase 2/Tauri pre-scaffold integration:
   `codex/phase2-tauri-pre-scaffold-integration`
 - Current Phase 3 resize handle admission:
@@ -226,6 +228,7 @@ older broad Phase 2/3 prototype branch.
 | `codex/tauri-scaffold-branch-guard` | verified separately | Adds `applyBranchName: codex/tauri-scaffold-real-materialization` to the scaffold plan and enforces it in `npm run tauri:scaffold:materialize -- --apply`, so real `src-tauri/` materialization cannot be written from `master`, Phase integration branches, this branch-guard branch, detached HEAD, or another shared branch. The same rule is printed in the approval status/packet and checked by the scaffold plan docs gate. Verified with `npm run tauri:scaffold:plan`, `npm run tauri:approval:status`, `npm run tauri:approval:packet`, `npm run tauri:scaffold:materialize`, `npm run test`, `npm run issues:gate`, `npm run foundation:gate`, `npm run tauri:gate`, `git diff --check`, and a no-`src-tauri/` filesystem check. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-scaffold-apply-preflight` | verified separately | Adds `npm run tauri:scaffold:apply-preflight`, a no-write check that reuses the scaffold apply branch, clean-worktree, destination-file, package-conflict, and package-presence checks before the approval-token apply command is run. The checked post-approval runbook now starts with this preflight before materializing `src-tauri/`. Verified with `npm run tauri:scaffold:plan`, `npm run tauri:readiness`, `npm run tauri:approval:packet`, `npm run tauri:scaffold:materialize`, `npm run test`, `npm run issues:gate`, `npm run foundation:gate`, `npm run tauri:gate`, `git diff --check`, and a no-`src-tauri/` filesystem check. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-approval-apply-readiness` | verified separately | Extends `npm run tauri:approval:packet` and `npm run tauri:approval:status -- --json` with current apply-readiness evidence: preflight command, required apply branch, current branch, branch match, clean-worktree state, scaffold directory presence, and explicit approval-token gating. This gives the reviewer live state before the real scaffold write. Verified with `npm run tauri:approval:packet`, `npm run tauri:approval:status -- --json`, `npm run tauri:scaffold:apply-preflight`, `npm run test`, `npm run tauri:gate`, `git diff --check`, and a no-`src-tauri/` filesystem check. No Tauri dependencies or real `src-tauri/` are added. |
+| `codex/tauri-approval-ready-gate` | verified separately | Adds `npm run tauri:approval:ready`, a read-only exact-apply-branch gate for the post-approval runbook. It fails unless approval status is still pre-scaffold, the current branch matches `codex/tauri-scaffold-real-materialization`, the worktree is clean, and `src-tauri/` is absent. The checked runbook now starts with this gate before apply-preflight and materialize. Verified with `npm run tauri:scaffold:plan`, `npm run tauri:readiness`, `npm run tauri:approval:packet`, `npm run test`, `npm run issues:gate`, `npm run foundation:gate`, `npm run tauri:gate`, `git diff --check`, and fixture coverage for passing/wrong-branch/dirty-worktree ready checks. No Tauri dependencies or real `src-tauri/` are added. |
 
 ## Foundation Gate Integration
 
@@ -241,8 +244,9 @@ older broad Phase 2/3 prototype branch.
 
 Merge only one verified capability at a time:
 
-- `codex/tauri-scaffold-real-materialization`, after explicitly approving
-  `TAURI_SCAFFOLD_APPROVAL.md`. This is the first slice expected to run
+- `codex/tauri-scaffold-approval-decision`, after explicitly approving
+  `TAURI_SCAFFOLD_APPROVAL.md`. If approved, run the scaffold apply from the
+  apply branch named in `TAURI_SCAFFOLD_PLAN.json` and execute
   `npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD`,
   `npm install`, `npm run tauri:readiness`, `npm run tauri:gate`,
   `npm run tauri:dev`, and desktop smoke result validation; it is expected to

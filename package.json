@@ -24,6 +24,7 @@
     "tauri:scaffold:apply-preflight": "node scripts/tauri-scaffold-materialize.mjs --check-apply-target",
     "tauri:approval:status": "node scripts/tauri-approval-status.mjs",
     "tauri:approval:packet": "node scripts/tauri-approval-status.mjs --print-packet",
+    "tauri:approval:ready": "node scripts/tauri-approval-status.mjs --require-apply-ready",
     "tauri:smoke:manifest": "node scripts/browser-smoke-manifest.mjs --file TAURI_DESKTOP_SMOKE_MANIFEST.json",
     "tauri:smoke:required": "node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --list-required",
     "tauri:smoke:results": "node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json",

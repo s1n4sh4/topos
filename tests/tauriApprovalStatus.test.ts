@@ -33,6 +33,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
     'browser:smoke:verified': 'node scripts/browser-smoke-results.mjs --result BROWSER_SMOKE_RESULTS.json',
     'tauri:scaffold:plan': 'node scripts/tauri-scaffold-plan.mjs',
     'tauri:approval:status': 'node scripts/tauri-approval-status.mjs',
+    'tauri:approval:ready': 'node scripts/tauri-approval-status.mjs --require-apply-ready',
   };
   if (options.includeEarlyScripts || options.includeScaffold) {
     scripts['tauri:dev'] = 'tauri dev';
@@ -158,6 +159,22 @@ function writeText(root: string, path: string, text: string): void {
   writeFileSync(fullPath, text);
 }
 
+function runGit(cwd: string, args: string[]): void {
+  const result = spawnSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+  });
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+}
+
+function commitFixture(root: string, branchName = 'codex/tauri-scaffold-real-materialization'): void {
+  runGit(root, ['init']);
+  runGit(root, ['add', '.']);
+  runGit(root, ['-c', 'user.name=Topos Test', '-c', 'user.email=topos@example.test', 'commit', '-m', 'fixture']);
+  runGit(root, ['branch', '-M', branchName]);
+}
+
 test('Tauri approval status reports the current repo is waiting for explicit scaffold approval', () => {
   const result = runStatus(['--json']);
 
@@ -246,6 +263,44 @@ test('Tauri approval status accepts a clean pre-scaffold approval fixture', () =
   assert.ok(result.stdout.includes('apply branch name: codex/tauri-scaffold-real-materialization'));
   assert.ok(result.stdout.includes('apply after approval: npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD'));
   assert.ok(result.stdout.includes('src-tauri/ not present; real scaffold is still pending explicit approval'));
+});
+
+test('Tauri approval ready accepts a clean exact apply branch before scaffold apply', () => {
+  const root = createFixture('approval-ready');
+  commitFixture(root);
+
+  const result = runStatus(['--require-apply-ready'], root);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(result.stdout.includes('status: waiting-for-explicit-approval'));
+  assert.ok(result.stdout.includes('approval apply readiness: exact branch, clean worktree, and pre-scaffold target'));
+});
+
+test('Tauri approval ready rejects the wrong apply branch', () => {
+  const root = createFixture('approval-ready-wrong-branch');
+  commitFixture(root, 'codex/phase2-tauri-pre-scaffold-integration');
+
+  const result = runStatus(['--require-apply-ready'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(
+    output.includes(
+      'approval apply readiness requires current branch codex/tauri-scaffold-real-materialization (current: codex/phase2-tauri-pre-scaffold-integration)',
+    ),
+  );
+});
+
+test('Tauri approval ready rejects a dirty apply worktree', () => {
+  const root = createFixture('approval-ready-dirty-worktree');
+  commitFixture(root);
+  writeText(root, 'notes.txt', 'uncommitted approval note\n');
+
+  const result = runStatus(['--require-apply-ready'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('approval apply readiness requires a clean git worktree'));
 });
 
 test('Tauri approval status rejects planned packages or scripts before scaffold approval', () => {

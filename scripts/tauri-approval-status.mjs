@@ -9,6 +9,7 @@ const packageLockPath = argValue('--package-lock') ?? 'package-lock.json';
 const scaffoldDir = argValue('--scaffold-dir') ?? 'src-tauri';
 const outputJson = process.argv.includes('--json');
 const printPacket = process.argv.includes('--print-packet');
+const requireApplyReady = process.argv.includes('--require-apply-ready');
 const approvalCommand = 'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD';
 const applyPreflightCommand = 'npm run tauri:scaffold:apply-preflight';
 
@@ -27,6 +28,7 @@ validatePlan(plan);
 validateApprovalChecklist(plan);
 validatePreApprovalScripts(plan, packageJson);
 validateBoundary(plan, packageJson);
+if (requireApplyReady) validateApplyReady();
 
 if (outputJson) {
   console.log(
@@ -145,6 +147,36 @@ function validateBoundary(value, packageObject) {
   requirePlannedPackageEntriesAfterScaffold(packageChanges, packageObject);
   requireLockEntriesAfterScaffold(packageChanges, packageObject);
   requirePlannedScaffoldFiles(value.scaffoldFiles);
+}
+
+function validateApplyReady() {
+  const startFailures = failures.length;
+
+  if (status !== 'waiting-for-explicit-approval') {
+    fail('approval apply readiness requires the pre-scaffold approval boundary');
+  }
+
+  if (!applyReadiness.requiredBranch) {
+    fail('approval apply readiness requires a configured apply branch');
+  }
+
+  if (applyReadiness.currentBranch !== applyReadiness.requiredBranch) {
+    fail(
+      `approval apply readiness requires current branch ${formatNullable(applyReadiness.requiredBranch)} (current: ${formatNullable(applyReadiness.currentBranch)})`,
+    );
+  }
+
+  if (applyReadiness.worktreeClean !== true) {
+    fail('approval apply readiness requires a clean git worktree');
+  }
+
+  if (applyReadiness.hasScaffold) {
+    fail(`approval apply readiness requires ${scaffoldDir}/ to be absent before scaffold apply`);
+  }
+
+  if (failures.length === startFailures) {
+    pass('approval apply readiness: exact branch, clean worktree, and pre-scaffold target');
+  }
 }
 
 function rejectPlannedPackageEntriesBeforeScaffold(packageChanges, packageObject) {

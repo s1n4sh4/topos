@@ -161,13 +161,15 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   current next step: keep `npm run tauri:gate` green, then request explicit
   approval for `TAURI_SCAFFOLD_APPROVAL.md` before applying the scaffold.
 - After explicit scaffold approval, the checked runbook is:
-  `npm run tauri:scaffold:apply-preflight`,
+  `npm run tauri:approval:ready`, `npm run tauri:scaffold:apply-preflight`,
   `npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD`,
   `npm install`, `npm run tauri:readiness`, `npm run tauri:gate`,
   `npm run tauri:dev`, `npm run tauri:smoke:template`, and
   `npm run tauri:smoke:results -- --result <file>`, all from
-  `codex/tauri-scaffold-real-materialization`. The preflight step checks the
-  target branch and clean worktree without writing scaffold files.
+  `codex/tauri-scaffold-real-materialization`. The approval-ready step checks
+  the exact apply branch, clean worktree, absent `src-tauri/`, and pre-scaffold
+  approval boundary without writing files; the preflight step checks the target
+  branch and clean worktree before the approval-token apply command.
 - `npm run tauri:gate` is the promotion gate. It runs the issue registry gate,
   browser smoke manifest, required scenario, template, and verified-result
   checks, then scaffold approval status, scaffold plan, template, materialize

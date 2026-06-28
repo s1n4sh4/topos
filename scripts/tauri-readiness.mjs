@@ -249,6 +249,7 @@ function checkPackage(packageJson) {
     'tauri:scaffold:materialize',
     'tauri:scaffold:apply-preflight',
     'tauri:approval:status',
+    'tauri:approval:ready',
     'tauri:smoke:manifest',
     'tauri:smoke:required',
     'tauri:smoke:results',

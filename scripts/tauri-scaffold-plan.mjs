@@ -13,6 +13,7 @@ const failures = [];
 const passes = [];
 
 const requiredPostApprovalRunbook = [
+  'npm run tauri:approval:ready',
   'npm run tauri:scaffold:apply-preflight',
   'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
   'npm install',
