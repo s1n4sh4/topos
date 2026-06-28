@@ -136,6 +136,11 @@ test('browser smoke results prints a pending result template from the real manif
   assert.equal(template.results[0]?.status, 'pending');
   assert.ok(template.results[0]?.assertions.includes('marquee selects intersecting objects'));
   assert.ok(template.results[0]?.requiredEvidenceTokens.includes('marquee from screen'));
+  const lineArrow = template.results.find((result) => result.id === 'phase2-line-arrow-body-drag-endpoint-resize');
+  assert.ok(lineArrow);
+  assert.ok(lineArrow.assertions.includes('line and arrow endpoint handles follow body-drag transforms'));
+  assert.ok(lineArrow.requiredEvidenceTokens.includes('Adornment follow body drag'));
+  assert.ok(lineArrow.requiredEvidenceTokens.includes('handleTransforms=[translate(70px, 35px), translate(70px, 35px)]'));
   assert.deepEqual(template.results[0]?.evidence, [
     'TODO replace with observed browser evidence before setting status to passed',
   ]);

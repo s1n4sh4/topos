@@ -24,6 +24,12 @@ that must stay green before promoting the Tauri desktop shell work.
     `transform=translate(60px, 20px)`
   - after pointerup: `left=320px`, `top=300px`, `transform=`
   - after Undo: `left=260px`, `top=280px`, `transform=`
+- Adornment follow body drag:
+  - selected arrow handle data attributes:
+    `handleDataFor=[n_yyZK89hgL5SOopszkDb, n_yyZK89hgL5SOopszkDb]`
+  - during body drag by `(70, 35)`: line
+    `lineTransform=translate(70px, 35px)` and handles
+    `handleTransforms=[translate(70px, 35px), translate(70px, 35px)]`
 - End handle resize:
   - before: `width=170`, `height=80`, visual line
     `{x1:0, y1:80, x2:170, y2:0}`
@@ -52,8 +58,8 @@ that must stay green before promoting the Tauri desktop shell work.
     `{x1:0, y1:40, x2:170, y2:0}`
 
 Conclusion: the current Tauri gate branch still supports reliable line/arrow
-body dragging, endpoint resizing, transform-only body-drag hot paths, and
-one-step undo for endpoint edits.
+body dragging, endpoint resizing, transform-only body-drag hot paths, endpoint
+handle adornments that follow body-drag transforms, and one-step undo for endpoint edits.
 
 ## Text, Formula, And Object Clipboard
 

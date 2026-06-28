@@ -85,6 +85,11 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
     ],
   );
   assert.ok(scenarios.every((scenario) => scenario.assertions.length > 0));
+  const lineArrow = scenarios.find((scenario) => scenario.id === 'phase2-line-arrow-body-drag-endpoint-resize');
+  assert.ok(lineArrow);
+  assert.ok(lineArrow.assertions.includes('line and arrow endpoint handles follow body-drag transforms'));
+  assert.ok(lineArrow.requiredEvidenceTokens.includes('Adornment follow body drag'));
+  assert.ok(lineArrow.requiredEvidenceTokens.includes('handleTransforms=[translate(70px, 35px), translate(70px, 35px)]'));
 });
 
 test('Tauri desktop smoke manifest lists required desktop promotion scenarios', () => {

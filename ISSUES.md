@@ -81,7 +81,9 @@
 - Progress: `codex/phase1-adornment-drag-hotpath` tags current line/arrow
   endpoint handles with `data-adornment-for` and collects those adornments once
   at drag start, so body-drag applies the same imperative `transform` to the
-  selected object and its handles.
+  selected object and its handles. `codex/phase1-adornment-smoke-contract`
+  extends the browser smoke contract so future Phase 1/2 regression runs must
+  include evidence that endpoint handles follow body-drag transforms.
 - Notes: 当前 Phase 1/2 主线只有 line/arrow endpoint handles；未来合并 Phase 3
   四角 resize handles 前，新的 handles 也必须复用 `data-adornment-for` 并通过
   browser smoke 验证后才能关闭此 issue。

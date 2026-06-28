@@ -75,12 +75,15 @@
             "Seed Arrow",
             "Toolbar-created Line",
             "Body drag",
+            "Adornment follow body drag",
+            "handleTransforms=[translate(70px, 35px), translate(70px, 35px)]",
             "End handle resize",
             "one-step undo for endpoint edits"
           ],
           "assertions": [
             "seed arrows can be dragged by body",
             "toolbar-created lines can be dragged by body",
+            "line and arrow endpoint handles follow body-drag transforms",
             "line and arrow endpoints resize geometry",
             "endpoint resize is one undo step"
           ]
