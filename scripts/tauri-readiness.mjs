@@ -99,6 +99,7 @@ const promotionGateCommands = [
   ['npm', ['run', 'tauri:scaffold:materialize']],
   ['npm', ['run', 'tauri:smoke:manifest']],
   ['npm', ['run', 'tauri:smoke:required']],
+  ['npm', ['run', 'tauri:smoke:template']],
   ['npm', ['run', 'typecheck']],
   ['npm', ['run', 'test']],
   ['npm', ['run', 'build']],
