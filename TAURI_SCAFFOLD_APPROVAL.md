@@ -56,6 +56,7 @@ Run these before applying the scaffold:
 - `npm run tauri:scaffold:template`
 - `npm run tauri:scaffold:materialize`
 - `npm run tauri:approval:status`
+- `npm run tauri:next-phase`
 - `npm run tauri:smoke:manifest`
 - `npm run tauri:smoke:required`
 - `npm run tauri:smoke:template`
@@ -67,6 +68,9 @@ premature Tauri package entries before approval.
 `npm run tauri:approval:status` must report `next stage: approval-boundary`,
 `gate command: npm run tauri:gate`, and `explicit approval required: yes` before
 any scaffold apply command is run.
+`npm run tauri:next-phase` may be run from non-apply feature branches as a
+read-only handoff; it must report that real scaffold apply remains limited to
+the configured apply branch.
 `npm run tauri:approval:decision` must pass from
 `codex/tauri-scaffold-real-materialization` before approval is granted.
 

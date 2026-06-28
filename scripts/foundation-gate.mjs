@@ -15,6 +15,7 @@ const steps = [
   ['Tauri scaffold template', 'npm', ['run', 'tauri:scaffold:template']],
   ['Tauri scaffold materialize dry-run', 'npm', ['run', 'tauri:scaffold:materialize']],
   ['Tauri scaffold approval status', 'npm', ['run', 'tauri:approval:status']],
+  ['Tauri next phase bridge', 'npm', ['run', 'tauri:next-phase']],
   ['Tauri desktop smoke manifest', 'npm', ['run', 'tauri:smoke:manifest']],
   ['Tauri desktop smoke result contract', 'npm', ['run', 'tauri:smoke:required']],
   ['Tauri desktop smoke result template', 'npm', ['run', 'tauri:smoke:template']],

@@ -7,6 +7,7 @@ import * as assert from 'node:assert/strict';
 
 const approvalStatusScript = resolve(process.cwd(), 'scripts/tauri-approval-status.mjs');
 const approvalDecisionScript = resolve(process.cwd(), 'scripts/tauri-approval-decision.mjs');
+const nextPhaseScript = resolve(process.cwd(), 'scripts/tauri-next-phase.mjs');
 const tauriTemplateRoot = resolve(process.cwd(), 'templates/tauri-scaffold');
 
 interface FixtureOptions {
@@ -30,6 +31,13 @@ function runDecision(args: string[], cwd = process.cwd()) {
   });
 }
 
+function runNextPhase(args: string[], cwd = process.cwd()) {
+  return spawnSync(process.execPath, [nextPhaseScript, ...args], {
+    cwd,
+    encoding: 'utf8',
+  });
+}
+
 function createFixture(name: string, options: FixtureOptions = {}): string {
   const root = join(tmpdir(), `tessera-tauri-approval-status-${process.pid}-${name}`);
   rmSync(root, { recursive: true, force: true });
@@ -44,6 +52,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
     'tauri:approval:status': 'node scripts/tauri-approval-status.mjs',
     'tauri:approval:ready': 'node scripts/tauri-approval-status.mjs --require-apply-ready',
     'tauri:approval:decision': 'node scripts/tauri-approval-decision.mjs',
+    'tauri:next-phase': 'node scripts/tauri-next-phase.mjs',
   };
   if (options.includeEarlyScripts || options.includeScaffold) {
     scripts['tauri:dev'] = 'tauri dev';
@@ -345,6 +354,42 @@ test('Tauri approval decision stops before preflight on a non-apply branch', () 
   assert.ok(output.includes('approval decision failed at: approval ready'));
   assert.ok(output.includes('approval apply readiness requires current branch codex/tauri-scaffold-real-materialization'));
   assert.ok(!output.includes('> apply preflight:'));
+});
+
+test('Tauri next phase bridge reports read-only handoff on a non-apply branch', () => {
+  const root = createFixture('next-phase-non-apply-branch');
+  commitFixture(root, 'codex/feature-work');
+
+  const result = runNextPhase(['--json'], root);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const status = JSON.parse(result.stdout) as {
+    mode: string;
+    currentBranch: string | null;
+    requiredApplyBranch: string | null;
+    canApplyHere: boolean;
+    nextCommand: string;
+    note: string;
+  };
+  assert.equal(status.mode, 'read-only-handoff');
+  assert.equal(status.currentBranch, 'codex/feature-work');
+  assert.equal(status.requiredApplyBranch, 'codex/tauri-scaffold-real-materialization');
+  assert.equal(status.canApplyHere, false);
+  assert.equal(status.nextCommand, 'npm run tauri:gate');
+  assert.ok(status.note.includes('real scaffold apply must run from codex/tauri-scaffold-real-materialization'));
+});
+
+test('Tauri next phase bridge points apply branch to approval decision', () => {
+  const root = createFixture('next-phase-apply-branch');
+  commitFixture(root);
+
+  const result = runNextPhase([], root);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(result.stdout.includes('Topos Tauri next phase bridge'));
+  assert.ok(result.stdout.includes('mode: apply-branch-ready'));
+  assert.ok(result.stdout.includes('branch may apply now: yes'));
+  assert.ok(result.stdout.includes('next command: npm run tauri:approval:decision'));
 });
 
 test('Tauri approval status rejects planned packages or scripts before scaffold approval', () => {

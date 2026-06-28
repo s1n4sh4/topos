@@ -119,6 +119,7 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   - run `npm run tauri:scaffold:template`
   - run `npm run tauri:scaffold:materialize`
   - run `npm run tauri:approval:status`
+  - run `npm run tauri:next-phase`
   - run `npm run tauri:smoke:manifest`
   - run `npm run tauri:smoke:required`
   - run `npm run tauri:smoke:template`
@@ -160,6 +161,10 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   lockfile entries, and missing approval-checklist coverage. It also prints the
   current next step: keep `npm run tauri:gate` green, then request explicit
   approval for `TAURI_SCAFFOLD_APPROVAL.md` before applying the scaffold.
+- `npm run tauri:next-phase` is a branch-safe read-only handoff for follow-on
+  work. It can run from a non-apply feature branch and will report that scaffold
+  apply remains blocked there; on the configured apply branch it points the
+  reviewer to `npm run tauri:approval:decision`.
 - `npm run tauri:approval:decision` is the final read-only approval go/no-go
   command. Run it from `codex/tauri-scaffold-real-materialization` before
   granting scaffold approval; it runs approval-ready, apply-preflight, and the
