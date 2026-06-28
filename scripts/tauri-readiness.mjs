@@ -94,6 +94,7 @@ const scaffoldTokenChecks = [
 
 const promotionGateCommands = [
   ['npm', ['run', 'issues:gate']],
+  ['npm', ['run', 'tauri:approval:status']],
   ['npm', ['run', 'tauri:scaffold:plan']],
   ['npm', ['run', 'tauri:scaffold:template']],
   ['npm', ['run', 'tauri:scaffold:materialize']],
@@ -237,6 +238,7 @@ function checkPackage(packageJson) {
     'tauri:scaffold:plan',
     'tauri:scaffold:template',
     'tauri:scaffold:materialize',
+    'tauri:approval:status',
     'tauri:smoke:manifest',
     'tauri:smoke:required',
     'tauri:smoke:results',

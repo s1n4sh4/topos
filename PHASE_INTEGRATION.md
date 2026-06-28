@@ -49,6 +49,8 @@ older broad Phase 2/3 prototype branch.
   `codex/tauri-post-approval-runbook-gate`
 - Current Tauri runbook order gate:
   `codex/tauri-runbook-order-gate`
+- Current Tauri approval status gate:
+  `codex/tauri-approval-status-gate`
 - Current Phase 1 Tauri-gate verification:
   `codex/phase1-tauri-gate-verification`
 - Current Phase 1 strict-boundary gate:
@@ -143,12 +145,13 @@ older broad Phase 2/3 prototype branch.
 | `codex/tauri-gate-issue-registry-step` | verified separately | Runs `npm run issues:gate` directly as the first `npm run tauri:gate` promotion step and adds `issues:gate` to Tauri readiness required package scripts, so the desktop promotion entry point itself fails fast if Phase 1/2 issue coverage drifts. Verified with `npm run tauri:scaffold:plan`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-post-approval-runbook-gate` | verified separately | Adds a checked `postApprovalRunbook` to `TAURI_SCAFFOLD_PLAN.json` and teaches `npm run tauri:scaffold:plan` to validate that the approval checklist, scaffold contract, and Tauri plan document the approved apply/install/readiness/gate/dev/smoke sequence. Verified with `npm run tauri:scaffold:plan`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-runbook-order-gate` | verified separately | Tightens `npm run tauri:scaffold:plan` so the post-approval scaffold runbook must keep the exact approved order: apply scaffold, install dependencies, readiness, promotion gate, desktop launch, smoke template, smoke result validation. Verified with `npm run tauri:scaffold:plan`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. No Tauri dependencies or real `src-tauri/` are added. |
+| `codex/tauri-approval-status-gate` | verified separately | Adds `npm run tauri:approval:status`, a read-only approval-boundary check that reports `waiting-for-explicit-approval` before scaffold approval, rejects planned Tauri packages/scripts/lockfile entries before `src-tauri/`, and passes after a complete scaffold contains the planned files and package entries. `npm run foundation:gate` and `npm run tauri:gate` now run it. No Tauri dependencies or real `src-tauri/` are added. |
 
 ## Foundation Gate Integration
 
 | Branch | Status | Verification |
 | --- | --- | --- |
-| `codex/phase1-2-foundation-gates` | current foundation integration | Merges `codex/phase1-strict-boundary-gate`, `codex/phase2-hotpath-hardening`, and `codex/tauri-readiness-gate` onto `codex/phase2-interaction-regression-verification`. `npm run foundation:gate` runs strict boundary audit, interaction hot-path audit, browser smoke manifest validation, browser smoke result contract validation, browser smoke template generation, Tauri scaffold dry-run plan validation, Tauri scaffold template validation, Tauri scaffold materialize dry-run, Tauri desktop smoke manifest validation, Tauri desktop smoke result contract validation, Tauri desktop smoke template generation, typecheck, tests, build, and Tauri readiness; `npm run tauri:gate` remains the scaffold promotion gate. |
+| `codex/phase1-2-foundation-gates` | current foundation integration | Merges `codex/phase1-strict-boundary-gate`, `codex/phase2-hotpath-hardening`, and `codex/tauri-readiness-gate` onto `codex/phase2-interaction-regression-verification`. `npm run foundation:gate` runs strict boundary audit, interaction hot-path audit, browser smoke manifest validation, browser smoke result contract validation, browser smoke template generation, Tauri scaffold dry-run plan validation, Tauri scaffold template validation, Tauri scaffold materialize dry-run, Tauri scaffold approval status, Tauri desktop smoke manifest validation, Tauri desktop smoke result contract validation, Tauri desktop smoke template generation, typecheck, tests, build, and Tauri readiness; `npm run tauri:gate` remains the scaffold promotion gate. |
 | `codex/phase-issue-registry-gate` | verified separately | Adds `npm run issues:gate` and wires it into `npm run foundation:gate` so `ISSUES.md`, `BROWSER_SMOKE_MANIFEST.json`, and `PHASE_INTEGRATION.md` cannot drift: Done/Open sections must match statuses, required issue fields must be present, Phase 2 done issues must be covered by browser smoke scenarios, Open issues cannot be claimed by smoke scenarios, and referenced `codex/*` branches must be registered. Verified with `npm run issues:gate`, `npm run test`, and `npm run foundation:gate`. |
 
 ## Next Candidate Slices

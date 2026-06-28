@@ -39,6 +39,7 @@ function createFixture(name: string): string {
         scripts: {
           'tauri:scaffold:plan': 'node scripts/tauri-scaffold-plan.mjs',
           'tauri:scaffold:materialize': 'node scripts/tauri-scaffold-materialize.mjs',
+          'tauri:approval:status': 'node scripts/tauri-approval-status.mjs',
           'issues:gate': 'node scripts/issues-gate.mjs',
           'foundation:gate': 'node scripts/foundation-gate.mjs',
           'browser:smoke:manifest': 'node scripts/browser-smoke-manifest.mjs',
@@ -78,6 +79,7 @@ function createFixture(name: string): string {
       'npm run foundation:gate',
       'npm run browser:smoke:manifest',
       'npm run tauri:scaffold:plan',
+      'npm run tauri:approval:status',
       'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
       'npm install',
       'npm run tauri:readiness',
@@ -110,6 +112,7 @@ function createFixture(name: string): string {
       'npm run foundation:gate',
       'npm run browser:smoke:manifest',
       'npm run tauri:scaffold:plan',
+      'npm run tauri:approval:status',
       'npm run tauri:gate',
       'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
       'npm install',
@@ -141,6 +144,7 @@ function writePlan(root: string, overrides: Record<string, unknown> = {}): void 
       'npm run foundation:gate',
       'npm run browser:smoke:manifest',
       'npm run tauri:scaffold:plan',
+      'npm run tauri:approval:status',
     ],
     postApprovalRunbook: [
       'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',

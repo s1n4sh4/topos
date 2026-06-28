@@ -1,0 +1,292 @@
+#!/usr/bin/env node
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import process from 'node:process';
+
+const planPath = argValue('--plan') ?? 'TAURI_SCAFFOLD_PLAN.json';
+const packageJsonPath = argValue('--package') ?? 'package.json';
+const packageLockPath = argValue('--package-lock') ?? 'package-lock.json';
+const scaffoldDir = argValue('--scaffold-dir') ?? 'src-tauri';
+const outputJson = process.argv.includes('--json');
+const approvalCommand = 'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD';
+
+const failures = [];
+const passes = [];
+
+const plan = readJson(planPath);
+const packageJson = readJson(packageJsonPath);
+const hasScaffold = dirExists(scaffoldDir);
+const status = hasScaffold ? 'scaffold-present' : 'waiting-for-explicit-approval';
+
+validatePlan(plan);
+validateApprovalChecklist(plan);
+validatePreApprovalScripts(plan, packageJson);
+validateBoundary(plan, packageJson);
+
+if (outputJson) {
+  console.log(
+    JSON.stringify(
+      {
+        status,
+        approvalRequired: plan?.approvalRequired === true,
+        approvalCommand,
+        scaffoldDir,
+        preApprovalGates: Array.isArray(plan?.preApprovalGates) ? plan.preApprovalGates : [],
+        passes,
+        failures,
+      },
+      null,
+      2,
+    ),
+  );
+} else {
+  printResults();
+}
+
+if (failures.length > 0) {
+  process.exit(1);
+}
+
+function validatePlan(value) {
+  if (!isRecord(value)) {
+    fail(`${planPath} must contain an object`);
+    return;
+  }
+
+  if (value.schemaVersion === 1) pass('schemaVersion: 1');
+  else fail('schemaVersion must be 1');
+
+  if (value.approvalRequired === true) pass('approvalRequired: true');
+  else fail('approvalRequired must be true before scaffold approval');
+
+  if (typeof value.approvalChecklist === 'string' && value.approvalChecklist.length > 0) {
+    pass(`approval checklist: ${value.approvalChecklist}`);
+  } else {
+    fail('approvalChecklist must be a non-empty string');
+  }
+
+  if (isStringArray(value.preApprovalGates) && value.preApprovalGates.length > 0) {
+    pass(`pre-approval gates: ${value.preApprovalGates.length}`);
+  } else {
+    fail('preApprovalGates must be a non-empty string array');
+  }
+
+  if (isRecord(value.packageChanges)) pass('packageChanges present');
+  else fail('packageChanges must be an object');
+
+  if (Array.isArray(value.scaffoldFiles) && value.scaffoldFiles.length > 0) pass(`planned scaffold files: ${value.scaffoldFiles.length}`);
+  else fail('scaffoldFiles must be a non-empty array');
+}
+
+function validateApprovalChecklist(value) {
+  if (!isRecord(value) || typeof value.approvalChecklist !== 'string') return;
+  if (!fileExists(value.approvalChecklist)) {
+    fail(`approval checklist missing: ${value.approvalChecklist}`);
+    return;
+  }
+
+  const text = readText(value.approvalChecklist);
+  pass(`approval checklist file: ${value.approvalChecklist}`);
+  checkContains(text, 'explicit approval', 'approval checklist states explicit approval is required');
+  checkContains(text, 'APPLY_TAURI_SCAFFOLD', 'approval token documented');
+  checkContains(text, approvalCommand, 'approval apply command documented');
+
+  for (const gate of value.preApprovalGates ?? []) {
+    checkContains(text, gate, `approval pre-approval gate documented: ${gate}`);
+  }
+}
+
+function validatePreApprovalScripts(value, packageObject) {
+  if (!isRecord(value) || !isRecord(packageObject)) return;
+  const scripts = isRecord(packageObject.scripts) ? packageObject.scripts : {};
+
+  for (const gate of value.preApprovalGates ?? []) {
+    const scriptName = npmRunScriptName(gate);
+    if (!scriptName) {
+      fail(`pre-approval gate must be an npm run command: ${gate}`);
+      continue;
+    }
+    if (typeof scripts[scriptName] === 'string') pass(`pre-approval package script exists: ${scriptName}`);
+    else fail(`pre-approval package script missing: ${scriptName}`);
+  }
+}
+
+function validateBoundary(value, packageObject) {
+  if (!isRecord(value) || !isRecord(packageObject)) return;
+  const packageChanges = isRecord(value.packageChanges) ? value.packageChanges : {};
+
+  if (!hasScaffold) {
+    pass(`${scaffoldDir}/ not present; real scaffold is still pending explicit approval`);
+    rejectPlannedPackageEntriesBeforeScaffold(packageChanges, packageObject);
+    rejectLockEntriesBeforeScaffold(packageChanges);
+    return;
+  }
+
+  pass(`${scaffoldDir}/ present; checking scaffolded approval boundary`);
+  requirePlannedPackageEntriesAfterScaffold(packageChanges, packageObject);
+  requireLockEntriesAfterScaffold(packageChanges, packageObject);
+  requirePlannedScaffoldFiles(value.scaffoldFiles);
+}
+
+function rejectPlannedPackageEntriesBeforeScaffold(packageChanges, packageObject) {
+  for (const section of ['dependencies', 'devDependencies']) {
+    for (const name of Object.keys(packageChanges[section] ?? {})) {
+      if (typeof packageObject[section]?.[name] === 'string') {
+        fail(`planned package entry is present before scaffold approval: ${section}:${name}`);
+      } else {
+        pass(`pre-scaffold package boundary clear: ${section}:${name}`);
+      }
+    }
+  }
+
+  for (const script of Object.keys(packageChanges.scripts ?? {})) {
+    if (typeof packageObject.scripts?.[script] === 'string') {
+      fail(`planned Tauri script is present before scaffold approval: ${script}`);
+    } else {
+      pass(`pre-scaffold package script boundary clear: ${script}`);
+    }
+  }
+}
+
+function requirePlannedPackageEntriesAfterScaffold(packageChanges, packageObject) {
+  for (const section of ['dependencies', 'devDependencies']) {
+    for (const [name, spec] of Object.entries(packageChanges[section] ?? {})) {
+      if (packageObject[section]?.[name] === spec) pass(`scaffold package entry: ${section}:${name}`);
+      else fail(`scaffold package entry must be ${section}:${name}@${spec}`);
+    }
+  }
+
+  for (const [script, command] of Object.entries(packageChanges.scripts ?? {})) {
+    if (packageObject.scripts?.[script] === command) pass(`scaffold package script: ${script}`);
+    else fail(`scaffold package script must be ${script}: ${command}`);
+  }
+}
+
+function rejectLockEntriesBeforeScaffold(packageChanges) {
+  if (!fileExists(packageLockPath)) {
+    pass(`${packageLockPath} not present; lockfile boundary skipped`);
+    return;
+  }
+
+  const lock = readJson(packageLockPath);
+  if (!lock) return;
+  const lockEntries = collectLockEntries(packageChanges, lock);
+  if (lockEntries.length > 0) fail(`planned Tauri lockfile entries are present before scaffold approval: ${lockEntries.join(', ')}`);
+  else pass(`${packageLockPath} has no planned Tauri entries before scaffold approval`);
+}
+
+function requireLockEntriesAfterScaffold(packageChanges, packageObject) {
+  if (!fileExists(packageLockPath)) {
+    fail(`${packageLockPath} must be present once ${scaffoldDir}/ exists`);
+    return;
+  }
+
+  const lock = readJson(packageLockPath);
+  if (!lock) return;
+  const rootPackage = lock.packages?.[''];
+  const lockPackages = lock.packages;
+  if (!isRecord(rootPackage) || !isRecord(lockPackages)) {
+    fail(`${packageLockPath} must be npm lockfile v3 with packages entries`);
+    return;
+  }
+
+  for (const section of ['dependencies', 'devDependencies']) {
+    for (const name of Object.keys(packageChanges[section] ?? {})) {
+      if (typeof packageObject[section]?.[name] !== 'string') continue;
+      if (rootPackage[section]?.[name] === packageObject[section][name]) pass(`${packageLockPath} root ${section}: ${name}`);
+      else fail(`${packageLockPath} root ${section} must include ${name}`);
+
+      if (isRecord(lockPackages[`node_modules/${name}`])) pass(`${packageLockPath} package entry: node_modules/${name}`);
+      else fail(`${packageLockPath} must include node_modules/${name}`);
+    }
+  }
+}
+
+function requirePlannedScaffoldFiles(scaffoldFiles) {
+  if (!Array.isArray(scaffoldFiles)) return;
+  for (const file of scaffoldFiles) {
+    if (!isRecord(file) || typeof file.path !== 'string') continue;
+    if (fileExists(file.path)) pass(`scaffold file: ${file.path}`);
+    else fail(`scaffold file missing: ${file.path}`);
+  }
+}
+
+function collectLockEntries(packageChanges, lock) {
+  const entries = [];
+  const rootPackage = lock.packages?.[''];
+  const lockPackages = lock.packages;
+  if (!isRecord(rootPackage) || !isRecord(lockPackages)) return entries;
+
+  for (const section of ['dependencies', 'devDependencies']) {
+    for (const name of Object.keys(packageChanges[section] ?? {})) {
+      if (typeof rootPackage[section]?.[name] === 'string') entries.push(`${section}:${name}`);
+      if (isRecord(lockPackages[`node_modules/${name}`])) entries.push(`node_modules/${name}`);
+    }
+  }
+  return entries;
+}
+
+function checkContains(text, token, passMessage) {
+  if (text.includes(token)) pass(passMessage);
+  else fail(`missing approval token: ${token}`);
+}
+
+function printResults() {
+  console.log('Tessera Tauri scaffold approval status');
+  console.log(`status: ${status}`);
+  console.log(`approval command: ${approvalCommand}`);
+
+  for (const message of passes) console.log(`ok  ${message}`);
+  for (const message of failures) console.error(`fail ${message}`);
+}
+
+function readText(path) {
+  return readFileSync(path, 'utf8');
+}
+
+function readJson(path) {
+  try {
+    return JSON.parse(readText(path));
+  } catch (error) {
+    fail(`${path} is not valid JSON: ${formatError(error)}`);
+    return null;
+  }
+}
+
+function fileExists(path) {
+  return existsSync(path) && statSync(path).isFile();
+}
+
+function dirExists(path) {
+  return existsSync(path) && statSync(path).isDirectory();
+}
+
+function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isStringArray(value) {
+  return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+function npmRunScriptName(command) {
+  const match = command.match(/^npm run ([^\s]+)/);
+  return match?.[1] ?? null;
+}
+
+function argValue(name) {
+  const index = process.argv.indexOf(name);
+  if (index === -1) return null;
+  return process.argv[index + 1] ?? null;
+}
+
+function pass(message) {
+  passes.push(message);
+}
+
+function fail(message) {
+  failures.push(message);
+}
+
+function formatError(error) {
+  return error instanceof Error ? error.message : String(error);
+}

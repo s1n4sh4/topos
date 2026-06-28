@@ -37,6 +37,7 @@ Run these before applying the scaffold:
 - `npm run tauri:scaffold:plan`
 - `npm run tauri:scaffold:template`
 - `npm run tauri:scaffold:materialize`
+- `npm run tauri:approval:status`
 - `npm run tauri:smoke:manifest`
 - `npm run tauri:smoke:required`
 - `npm run tauri:readiness`

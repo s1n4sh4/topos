@@ -67,6 +67,7 @@ function writePackageJson(root: string, options: FixtureOptions): void {
     'tauri:scaffold:plan': 'node scripts/tauri-scaffold-plan.mjs',
     'tauri:scaffold:template': 'node scripts/tauri-scaffold-template.mjs',
     'tauri:scaffold:materialize': 'node scripts/tauri-scaffold-materialize.mjs',
+    'tauri:approval:status': 'node scripts/tauri-approval-status.mjs',
     'tauri:smoke:manifest': 'node scripts/browser-smoke-manifest.mjs --file TAURI_DESKTOP_SMOKE_MANIFEST.json',
     'tauri:smoke:required': 'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --list-required',
     'tauri:smoke:results': 'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json',
@@ -390,6 +391,7 @@ test('Tauri promotion gate includes scaffold dry-run checks before web gates', (
     commands.map((entry) => `${entry.command} ${entry.args.join(' ')}`),
     [
       'npm run issues:gate',
+      'npm run tauri:approval:status',
       'npm run tauri:scaffold:plan',
       'npm run tauri:scaffold:template',
       'npm run tauri:scaffold:materialize',
