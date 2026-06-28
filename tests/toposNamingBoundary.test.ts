@@ -36,10 +36,10 @@ test('Topos is the user-facing product name while compatibility protocol names a
   assert.ok(read('src/model/seed.ts').includes('Topos — drag me'));
   assert.ok(read('src/ui/Toolbar.tsx').includes('Open a Topos document'));
   assert.ok(read('src/platform/nativeDocumentRepository.ts').includes("name: 'Topos Document'"));
-  assert.ok(read('src/interaction/useInteraction.ts').includes('Topos object'));
+  assert.ok(read('src/interaction/objectClipboard.ts').includes('Topos object'));
   assert.ok(read('src/platform/nativeDocumentRepository.ts').includes("TOPOS_FILE_EXTENSION = 'topos'"));
   assert.ok(read('src/model/documentFile.ts').includes("TOPOS_FILE_FORMAT = 'topos.scene'"));
-  assert.ok(read('src/interaction/useInteraction.ts').includes('application/x-topos-objects+json'));
+  assert.ok(read('src/interaction/objectClipboard.ts').includes('application/x-topos-objects+json'));
   assert.ok(read('src/platform/tauriNativeFileBridge.ts').includes("TAURI_READ_TEXT_FILE_COMMAND = 'topos_read_text_file'"));
   assert.ok(read('src/platform/tauriNativeFileBridge.ts').includes("TAURI_WRITE_TEXT_FILE_COMMAND = 'topos_write_text_file'"));
   assert.ok(read('BROWSER_SMOKE_MANIFEST.json').includes('Topos object MIME payload'));

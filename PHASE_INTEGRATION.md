@@ -111,6 +111,8 @@ older broad Phase 2/3 prototype branch.
   `codex/phase1-selection-geometry-boundary`
 - Current Phase 1 measurement boundary:
   `codex/phase1-measurement-boundary`
+- Current Phase 2 interaction foundation:
+  `codex/phase2-interaction-foundation`
 - Current Phase 2 interaction regression verification:
   `codex/phase2-interaction-regression-verification`
 - Current Phase 2 text floating menu removal:
@@ -213,6 +215,7 @@ older broad Phase 2/3 prototype branch.
 
 | Slice | Status | Verification |
 | --- | --- | --- |
+| `codex/phase2-interaction-foundation` | verified separately | Extracts object clipboard serialization, parse validation, z-ordered selection cloning, plaintext fallback, and paste geometry cloning from `useInteraction.ts` into `src/interaction/objectClipboard.ts`; the hook now owns event wiring and command dispatch while pure clipboard behavior has focused unit coverage. Verified with `npm run strict:boundaries`, `npm run typecheck`, `npm run test`, `npm run foundation:gate`, `npm run tauri:gate`, `git diff --check`, and a no-`src-tauri/` filesystem check. |
 | `codex/phase2-interaction-regression-verification` | verified separately | `PHASE2_VERIFICATION.md`; Playwright verified seed arrow body drag, seed arrow endpoint resize + Undo, toolbar-created line body drag, toolbar-created line endpoint resize + Undo, inline math static render through select/drag, formula double-click edit without accidental text creation, and object clipboard copy/paste/cut on top of the current Phase 1 Tauri gate branch. |
 | `codex/phase2-remove-text-floating-menu` | verified separately | Closes `TESS-007` by removing the per-object text `FormatToolbar` and `.fmt-toolbar` / `.fmt-btn` styles while keeping TipTap editing and commit-on-blur intact. Adds a source regression test and browser smoke coverage; Playwright on `http://127.0.0.1:5174/` verified text edit mode has `.fmt-toolbar` count `0`, exactly one TipTap editor, typed text commits on blur, and browser selection stays empty. |
 | `codex/phase2-transparent-text-editing` | verified separately | Closes `TESS-011` by removing the forced white background from the text editing container while keeping the focus border and TipTap commit behavior intact. Extends the text editor source regression test and browser smoke coverage; Playwright on `http://127.0.0.1:5174/` verified editing background `rgba(0, 0, 0, 0)`, a visible `2px solid rgb(99, 102, 241)` border, typed text commits on blur, and browser selection stays empty. |
