@@ -47,15 +47,16 @@ Open the dev URL. The canvas is seeded with a text box, a rectangle, a formula,
 and an arrow so you can try the interactions immediately.
 
 `browser:smoke:template` prints a pending JSON skeleton for the required
-Phase 1/2 smoke scenarios. `browser:smoke:results` does not run a browser by
-itself; it validates the JSON output from a Playwright/Chrome/manual smoke
-runner against `BROWSER_SMOKE_MANIFEST.json`, so a result cannot claim success
-unless every required scenario is present, passed, and covers the manifest
-evidence tokens. `foundation:gate` runs the no-result `--list-required` contract
-check and `browser:smoke:verified` so the committed observed result stays wired
-to the manifest before a real browser runner is added. Smoke result entries also
-name their source document; validation checks that the named source matches the
-manifest and still contains the required evidence tokens.
+Phase 1/2 smoke scenarios after checking that each manifest source document still
+contains the required evidence tokens. `browser:smoke:results` does not run a
+browser by itself; it validates the JSON output from a Playwright/Chrome/manual
+smoke runner against `BROWSER_SMOKE_MANIFEST.json`, so a result cannot claim
+success unless every required scenario is present, passed, and covers the
+manifest evidence tokens. `foundation:gate` runs the no-result `--list-required`
+contract check and `browser:smoke:verified` so the committed observed result
+stays wired to the manifest before a real browser runner is added. Smoke result
+entries also name their source document; validation checks that the named source
+matches the manifest and still contains the required evidence tokens.
 
 `tauri:scaffold:materialize` is dry-run by default. It lists the scaffold files
 that would be copied from `templates/tauri-scaffold/` and the `package.json`

@@ -392,6 +392,24 @@ test('browser smoke results rejects source documents missing required evidence t
   assert.ok(output.includes('Smoke result source document must include manifest evidence tokens: first'));
 });
 
+test('browser smoke results rejects list and template handoff when source evidence drifts', () => {
+  const root = createFixture('handoff-source-missing-token');
+  writeManifest(root, [{ id: 'first', assertions: ['a'], requiredEvidenceTokens: ['trace one'] }]);
+  writeText(root, 'PHASE.md', 'unrelated verification prose');
+
+  const listResult = runResults(['--manifest', 'BROWSER_SMOKE_MANIFEST.json', '--list-required'], root);
+  const listOutput = listResult.stdout + listResult.stderr;
+
+  assert.ok(listResult.status !== 0, listOutput);
+  assert.ok(listOutput.includes('Smoke result source document must include manifest evidence tokens: first'));
+
+  const templateResult = runResults(['--manifest', 'BROWSER_SMOKE_MANIFEST.json', '--print-template'], root);
+  const templateOutput = templateResult.stdout + templateResult.stderr;
+
+  assert.ok(templateResult.status !== 0, templateOutput);
+  assert.ok(templateOutput.includes('Smoke result source document must include manifest evidence tokens: first'));
+});
+
 test('browser smoke results accepts evidence tokens across result line wraps', () => {
   const root = createFixture('wrapped-evidence-token');
   writeManifest(root, [

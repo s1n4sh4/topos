@@ -245,6 +245,13 @@ function validateScenarioCoverage(requiredScenarios, result) {
   }
 }
 
+function validateRequiredScenarioSourceEvidence(requiredScenarios) {
+  const sourceTextByDocument = new Map();
+  for (const required of requiredScenarios) {
+    validateSourceEvidenceTokens(required, sourceTextByDocument);
+  }
+}
+
 function validateSourceEvidenceTokens(required, sourceTextByDocument) {
   if (!requireString(required.sourceDocument, `manifest sourceDocument for ${required.id}`)) return;
   let sourceText = sourceTextByDocument.get(required.sourceDocument);
@@ -335,6 +342,10 @@ function printResults(manifest) {
 
 const manifest = readJson(manifestPath);
 const requiredScenarios = flattenScenarios(manifest);
+
+if ((shouldListRequired || shouldPrintTemplate || templatePath) && failures.length === 0) {
+  validateRequiredScenarioSourceEvidence(requiredScenarios);
+}
 
 if (shouldListRequired && failures.length === 0) {
   console.log(JSON.stringify(requiredScenarios, null, 2));
