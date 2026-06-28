@@ -69,7 +69,7 @@
         {
           "id": "phase2-line-arrow-body-drag-endpoint-resize",
           "title": "Line and arrow body drag plus endpoint resize",
-          "issues": ["TESS-005"],
+          "issues": ["TESS-005", "TESS-001"],
           "requiredEvidenceTokens": [
             "Line + Arrow Body Drag And Endpoint Resize",
             "Seed Arrow",

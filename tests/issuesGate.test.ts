@@ -58,7 +58,8 @@ test('issue registry gate accepts the current issue list and browser smoke manif
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.ok(result.stdout.includes('Tessera issue registry gate passed'));
   assert.ok(result.stdout.includes('TESS-004 covered by browser smoke manifest'));
-  assert.ok(result.stdout.includes('TESS-001 remains in-progress'));
+  assert.ok(result.stdout.includes('browser smoke scenario links done issue: phase2-line-arrow-body-drag-endpoint-resize -> TESS-001'));
+  assert.ok(result.stdout.includes('TESS-014 remains open'));
 });
 
 test('issue registry gate rejects done Phase 2 issues missing browser smoke coverage', () => {
@@ -80,7 +81,7 @@ test('issue registry gate rejects done Phase 2 issues missing browser smoke cove
 
 test('issue registry gate rejects browser smoke scenarios linked to open issues', () => {
   const root = tempRoot('open-linked');
-  const manifestPath = writeManifest(root, ['TESS-001']);
+  const manifestPath = writeManifest(root, ['TESS-014']);
   const result = runGate([
     '--issues',
     realIssues,
@@ -92,7 +93,7 @@ test('issue registry gate rejects browser smoke scenarios linked to open issues'
   const output = result.stdout + result.stderr;
 
   assert.ok(result.status !== 0, output);
-  assert.ok(output.includes('browser smoke scenario references non-done issue: fixture-scenario -> TESS-001'));
+  assert.ok(output.includes('browser smoke scenario references non-done issue: fixture-scenario -> TESS-014'));
 });
 
 test('issue registry gate rejects issue status and section drift', () => {

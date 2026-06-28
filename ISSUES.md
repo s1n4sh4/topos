@@ -127,6 +127,33 @@
   in `PHASE2_VERIFICATION.md` and covers it from
   `BROWSER_SMOKE_MANIFEST.json` / `BROWSER_SMOKE_RESULTS.json`.
 
+### TESS-001 — 选中框/缩放手柄拖动滞留
+
+- Status: done
+- 完成状态: [x] 已完成
+- Phase: Phase 1/2 hardening
+- Source: `codex/phase2-3-archive`
+- Summary: 单击选中对象后直接拖动 block，四角/手柄标记会留在原地；当前 Phase 1/2 主线实际存在的可拖动 adornment 是 line/arrow endpoint handles。
+- Expected: 当前主线的 line/arrow endpoint handles 在拖动期间要么隐藏，要么跟随对象一起做命令式 `transform`；未来 Phase 3 四角 resize handles 必须沿用同一 adornment 合同。
+- Fix: `codex/phase1-adornment-drag-hotpath` tags current line/arrow endpoint
+  handles with `data-adornment-for` and collects selected objects plus
+  adornments once at drag start, so selected line/arrow body-drag applies the
+  same imperative `transform` to the object and its handles.
+  `codex/phase1-line-arrow-live-hardening` covers fresh direct body drag by
+  hiding endpoint handles until pointerup when the object was not already
+  selected. `codex/phase1-adornment-smoke-contract` and
+  `codex/phase1-adornment-issue-closure` keep that behavior registered in the
+  issue/smoke gates.
+- Verification: `npm run interaction:hotpath` rejects drag collection without
+  adornments. Playwright evidence in `PHASE2_VERIFICATION.md` verifies selected
+  line/arrow handles follow body-drag transforms with
+  `handleTransforms=[translate(70px, 35px), translate(70px, 35px)]`, while
+  fresh direct line/arrow drags keep handles hidden or absent during drag and
+  restore them at the moved endpoints after pointerup.
+- Current re-verification: `BROWSER_SMOKE_MANIFEST.json` links TESS-001 to the
+  line/arrow body-drag and endpoint-resize scenario, and
+  `BROWSER_SMOKE_RESULTS.json` records the current passing evidence.
+
 ## Open
 
 ### TESS-008 — 项目命名需要从 Tessera 统一改为 Topos
@@ -179,24 +206,12 @@
 - Expected: 普通选择 text block 时，只有点在文字、公式、可见内容或明确 handle 上才选中该 block；点在 block 空白处应穿透到 canvas 或内部/下层对象。拖动 text block 的交互也要相应调整：拖动应从文字内容、明确 drag affordance 或选中后的边框/handle 开始，而不是任意空白处。
 - Notes: 这是比单纯样式更深的命中测试改动。需要覆盖单击选中、双击编辑、拖动、marquee、嵌入对象命中、空白处创建/取消选择，以及浏览器文本 selection 不介入。建议先定义命中优先级：编辑器文本节点/内嵌对象 > 选中对象 handle > 外层 block 内容 > canvas 空白。
 
-### TESS-001 — 选中框/缩放手柄拖动滞留
+### TESS-014 — Phase 3 四角 resize handles 必须复用 adornment hot path
 
-- Status: in-progress
+- Status: open
 - 完成状态: [ ] 未完成
 - Phase: Phase 3
-- Source: `codex/phase2-3-archive`
-- Summary: 单击选中对象后直接拖动 block，四角/手柄标记会留在原地。
-- Expected: 拖动期间手柄要么隐藏，要么跟随对象一起做命令式 `transform`。优先选择跟随，除非性能或复杂度不划算。
-- Progress: `codex/phase1-adornment-drag-hotpath` tags current line/arrow
-  endpoint handles with `data-adornment-for` and collects those adornments once
-  at drag start, so body-drag applies the same imperative `transform` to the
-  selected object and its handles. `codex/phase1-adornment-smoke-contract`
-  extends the browser smoke contract so future Phase 1/2 regression runs must
-  include evidence that endpoint handles follow body-drag transforms.
-  `codex/phase1-line-arrow-live-hardening` covers the fresh-direct-drag case:
-  when a line/arrow was not already selected, endpoint handles stay hidden during
-  the drag and become visible only after pointerup at the moved endpoints; when
-  the line/arrow is already selected, handles still follow the object transform.
-- Notes: 当前 Phase 1/2 主线只有 line/arrow endpoint handles；未来合并 Phase 3
-  四角 resize handles 前，新的 handles 也必须复用 `data-adornment-for` 并通过
-  browser smoke 验证后才能关闭此 issue。
+- Source: Follow-up from `TESS-001`
+- Summary: 当前 Phase 1/2 只存在 line/arrow endpoint handles；未来恢复或新增 Phase 3 四角 resize handles 时，不能重新引入“拖动对象但 handles 留在原地”的回归。
+- Expected: 新的四角/边缘 resize handles 必须带稳定的 adornment 关联，例如 `data-adornment-for`，在对象 body-drag hot path 中要么跟随同一命令式 transform，要么在 fresh drag 期间隐藏并在 pointerup 后恢复到新位置；浏览器 smoke 必须覆盖选中后拖动、fresh 直接拖动、resize 和 undo 粒度。
+- Notes: 这个 issue 不阻塞当前 Phase 1/2/Tauri pre-scaffold 基础线；它是未来合并 Phase 3 resize 功能前的准入条件。

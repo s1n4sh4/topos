@@ -4,7 +4,7 @@
     "name": "documented-playwright-browser-smoke",
     "mode": "playwright-plus-recorded-verification",
     "devServerUrl": "http://127.0.0.1:5174/",
-    "commit": "codex/phase2-paired-delimiters pre-commit verification"
+    "commit": "codex/phase1-adornment-issue-closure pre-commit verification"
   },
   "results": [
     {
