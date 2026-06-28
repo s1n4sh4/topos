@@ -20,6 +20,8 @@ aligned with the planned packages, scaffold files, commands, smoke scope,
 non-goals, and approval token.
 Once scaffold files or planned package entries exist, the dry-run also verifies
 that they still match the templates and planned package values.
+`npm run tauri:approval:status` reports the current next step so the repo cannot
+silently cross from pre-scaffold review into real Tauri package/file writes.
 
 ## Dependency Boundary
 

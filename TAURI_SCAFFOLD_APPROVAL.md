@@ -49,6 +49,9 @@ Run these before applying the scaffold:
 
 The dry-run must report no existing `src-tauri/` destination files and no
 premature Tauri package entries before approval.
+`npm run tauri:approval:status` must report `next stage: approval-boundary`,
+`gate command: npm run tauri:gate`, and `explicit approval required: yes` before
+any scaffold apply command is run.
 
 ## Apply Command
 

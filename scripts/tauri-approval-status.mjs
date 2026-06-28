@@ -16,6 +16,7 @@ const plan = readJson(planPath);
 const packageJson = readJson(packageJsonPath);
 const hasScaffold = dirExists(scaffoldDir);
 const status = hasScaffold ? 'scaffold-present' : 'waiting-for-explicit-approval';
+const nextStep = getNextStep(status);
 
 validatePlan(plan);
 validateApprovalChecklist(plan);
@@ -28,6 +29,7 @@ if (outputJson) {
       {
         status,
         approvalRequired: plan?.approvalRequired === true,
+        nextStep,
         approvalCommand,
         scaffoldDir,
         preApprovalGates: Array.isArray(plan?.preApprovalGates) ? plan.preApprovalGates : [],
@@ -233,10 +235,37 @@ function checkContains(text, token, passMessage) {
 function printResults() {
   console.log('Tessera Tauri scaffold approval status');
   console.log(`status: ${status}`);
+  console.log(`next stage: ${nextStep.stage}`);
+  console.log(`next action: ${nextStep.action}`);
+  console.log(`gate command: ${nextStep.gateCommand}`);
+  console.log(`explicit approval required: ${nextStep.requiresExplicitApproval ? 'yes' : 'no'}`);
   console.log(`approval command: ${approvalCommand}`);
+  if (nextStep.applyCommand) {
+    console.log(`apply after approval: ${nextStep.applyCommand}`);
+  }
 
   for (const message of passes) console.log(`ok  ${message}`);
   for (const message of failures) console.error(`fail ${message}`);
+}
+
+function getNextStep(currentStatus) {
+  if (currentStatus === 'scaffold-present') {
+    return {
+      stage: 'desktop-smoke',
+      action: 'Run the promotion gate, launch the desktop shell, then capture and validate the Tauri desktop smoke result.',
+      gateCommand: 'npm run tauri:gate',
+      applyCommand: null,
+      requiresExplicitApproval: false,
+    };
+  }
+
+  return {
+    stage: 'approval-boundary',
+    action: 'Keep the promotion gate green, then request explicit approval for TAURI_SCAFFOLD_APPROVAL.md before applying the scaffold.',
+    gateCommand: 'npm run tauri:gate',
+    applyCommand: approvalCommand,
+    requiresExplicitApproval: true,
+  };
 }
 
 function readText(path) {

@@ -162,9 +162,21 @@ test('Tauri approval status reports the current repo is waiting for explicit sca
   const status = JSON.parse(result.stdout) as {
     status: string;
     approvalCommand: string;
+    nextStep: {
+      stage: string;
+      action: string;
+      gateCommand: string;
+      applyCommand: string | null;
+      requiresExplicitApproval: boolean;
+    };
     failures: string[];
   };
   assert.equal(status.status, 'waiting-for-explicit-approval');
+  assert.equal(status.nextStep.stage, 'approval-boundary');
+  assert.equal(status.nextStep.gateCommand, 'npm run tauri:gate');
+  assert.equal(status.nextStep.applyCommand, status.approvalCommand);
+  assert.equal(status.nextStep.requiresExplicitApproval, true);
+  assert.ok(status.nextStep.action.includes('explicit approval'));
   assert.equal(
     status.approvalCommand,
     'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
@@ -178,6 +190,10 @@ test('Tauri approval status accepts a clean pre-scaffold approval fixture', () =
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.ok(result.stdout.includes('status: waiting-for-explicit-approval'));
+  assert.ok(result.stdout.includes('next stage: approval-boundary'));
+  assert.ok(result.stdout.includes('gate command: npm run tauri:gate'));
+  assert.ok(result.stdout.includes('explicit approval required: yes'));
+  assert.ok(result.stdout.includes('apply after approval: npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD'));
   assert.ok(result.stdout.includes('src-tauri/ not present; real scaffold is still pending explicit approval'));
 });
 
@@ -211,6 +227,8 @@ test('Tauri approval status accepts a complete scaffolded fixture', () => {
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.ok(result.stdout.includes('status: scaffold-present'));
+  assert.ok(result.stdout.includes('next stage: desktop-smoke'));
+  assert.ok(result.stdout.includes('explicit approval required: no'));
   assert.ok(result.stdout.includes('scaffold package entry: dependencies:@tauri-apps/api'));
   assert.ok(result.stdout.includes('scaffold file: src-tauri/Cargo.toml'));
 });
