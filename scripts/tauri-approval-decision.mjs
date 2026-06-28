@@ -13,6 +13,7 @@ const packageJsonPath = argValue('--package') ?? 'package.json';
 const packageLockPath = argValue('--package-lock') ?? 'package-lock.json';
 const scaffoldDir = argValue('--scaffold-dir') ?? 'src-tauri';
 const templateRoot = resolve(argValue('--template-root') ?? join(repoRoot, 'templates/tauri-scaffold'));
+const outputJson = process.argv.includes('--json');
 
 const approvalStatusScript = join(scriptDir, 'tauri-approval-status.mjs');
 const scaffoldMaterializeScript = join(scriptDir, 'tauri-scaffold-materialize.mjs');
@@ -63,45 +64,117 @@ const steps = [
   },
 ];
 
-console.log('Topos Tauri approval decision check');
-console.log(`target: ${targetRoot}`);
-console.log('mode: read-only');
+const summary = {
+  status: 'running',
+  target: targetRoot,
+  mode: 'read-only',
+  explicitApprovalStillRequired: true,
+  scaffoldApplied: false,
+  plan: planPath,
+  packageJson: packageJsonPath,
+  packageLock: packageLockPath,
+  scaffoldDir,
+  templateRoot,
+  steps: [],
+  readOnlyGuard: null,
+};
+
+if (!outputJson) {
+  console.log('Topos Tauri approval decision check');
+  console.log(`target: ${targetRoot}`);
+  console.log('mode: read-only');
+}
 
 const readOnlyBefore = inspectReadOnlyState();
 
 for (const step of steps) {
-  console.log('');
-  console.log(`> ${step.name}: ${formatCommand(process.execPath, step.args)}`);
+  const command = formatCommand(process.execPath, step.args);
+  if (!outputJson) {
+    console.log('');
+    console.log(`> ${step.name}: ${command}`);
+  }
   const result = spawnSync(process.execPath, step.args, {
     cwd: targetRoot,
     encoding: 'utf8',
   });
 
-  if (result.stdout) process.stdout.write(result.stdout);
-  if (result.stderr) process.stderr.write(result.stderr);
+  if (!outputJson) {
+    if (result.stdout) process.stdout.write(result.stdout);
+    if (result.stderr) process.stderr.write(result.stderr);
+  }
+
+  const stepSummary = {
+    name: step.name,
+    command,
+    status: result.status ?? 1,
+    ok: !result.error && result.status === 0,
+  };
+  if (result.error instanceof Error) {
+    stepSummary.error = result.error.message;
+  }
+  if (outputJson && result.stdout) {
+    stepSummary.stdoutTail = tailLines(result.stdout, 20);
+  }
+  if (outputJson && result.stderr) {
+    stepSummary.stderrTail = tailLines(result.stderr, 20);
+  }
+  summary.steps.push(stepSummary);
 
   if (result.error || result.status !== 0) {
     const detail = result.error instanceof Error ? `: ${result.error.message}` : '';
-    console.error(`approval decision failed at: ${step.name}${detail}`);
+    summary.status = 'failed';
+    summary.failedStep = step.name;
+    summary.failure = `approval decision failed at: ${step.name}${detail}`;
+    printSummary(summary);
+    if (!outputJson) {
+      console.error(summary.failure);
+    }
     process.exit(result.status ?? 1);
   }
 }
 
 const readOnlyFailures = compareReadOnlyState(readOnlyBefore, inspectReadOnlyState());
 if (readOnlyFailures.length > 0) {
-  for (const failure of readOnlyFailures) {
-    console.error(failure);
+  summary.status = 'failed';
+  summary.failedStep = 'read-only guard';
+  summary.readOnlyGuard = {
+    ok: false,
+    failures: readOnlyFailures,
+  };
+  summary.failure = 'approval decision failed: read-only boundary was violated';
+  printSummary(summary);
+  if (!outputJson) {
+    for (const failure of readOnlyFailures) {
+      console.error(failure);
+    }
+    console.error(summary.failure);
   }
-  console.error('approval decision failed: read-only boundary was violated');
   process.exit(1);
 }
 
-console.log('');
-console.log(
-  'ok read-only guard: target git status, scaffold plan, approval checklist, package files, and planned scaffold files unchanged',
-);
-console.log('');
-console.log('approval decision check passed; explicit approval is still required before scaffold apply');
+summary.status = 'passed';
+summary.readOnlyGuard = {
+  ok: true,
+  failures: [],
+  checked: [
+    'target git status',
+    'TAURI_SCAFFOLD_PLAN.json',
+    'approval checklist',
+    'package.json',
+    'package-lock.json',
+    'planned scaffold file existence',
+  ],
+};
+printSummary(summary);
+
+if (!outputJson) {
+  console.log('');
+  console.log(
+    'ok read-only guard: target git status, scaffold plan, approval checklist, package files, and planned scaffold files unchanged',
+  );
+  console.log('');
+  console.log('approval decision check passed; explicit approval is still required before scaffold apply');
+}
 
 function argValue(flag) {
   const index = process.argv.indexOf(flag);
@@ -115,6 +188,16 @@ function formatCommand(command, args) {
 
 function formatArg(value) {
   return /\s/.test(value) ? JSON.stringify(value) : value;
+}
+
+function printSummary(value) {
+  if (outputJson) {
+    console.log(JSON.stringify(value, null, 2));
+  }
+}
+
+function tailLines(text, count) {
+  return text.trimEnd().split('\n').slice(-count).join('\n');
 }
 
 function inspectReadOnlyState() {

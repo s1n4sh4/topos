@@ -54,7 +54,8 @@ approval packet without writing files. It also snapshots target git status,
 `TAURI_SCAFFOLD_PLAN.json`, the approval checklist, `package.json`,
 `package-lock.json`, and planned scaffold file existence before and after those
 checks, failing if the decision path mutates the target while presenting itself
-as read-only.
+as read-only. `npm run tauri:approval:decision:json` runs that same path and
+emits only a structured decision summary for automation.
 
 ## Dependency Boundary
 
@@ -186,6 +187,8 @@ writing files. The apply-preflight step then checks that branch and
 clean-worktree boundary without requiring the approval token.
 Before granting approval, `npm run tauri:approval:decision` should pass from the
 same branch and print the current approval packet.
+Use `npm run tauri:approval:decision:json` when a caller needs the same read-only
+decision as structured data instead of the full human packet.
 
 `npm run tauri:gate` remains the promotion gate and must pass before merging
 desktop work back into a stable integration branch. It runs the browser smoke

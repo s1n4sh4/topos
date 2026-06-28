@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -452,6 +452,38 @@ test('Tauri approval decision runs the read-only ready, preflight, and packet ch
   assert.ok(result.stdout.includes('approval decision check passed; explicit approval is still required before scaffold apply'));
 });
 
+test('Tauri approval decision JSON reports the read-only go/no-go summary', () => {
+  const root = createFixture('approval-decision-json');
+  commitFixture(root);
+
+  const result = runDecision(['--json'], root);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const summary = JSON.parse(result.stdout) as {
+    status: string;
+    mode: string;
+    explicitApprovalStillRequired: boolean;
+    scaffoldApplied: boolean;
+    steps: Array<{ name: string; ok: boolean; status: number }>;
+    readOnlyGuard: { ok: boolean; failures: string[]; checked: string[] };
+  };
+
+  assert.equal(summary.status, 'passed');
+  assert.equal(summary.mode, 'read-only');
+  assert.equal(summary.explicitApprovalStillRequired, true);
+  assert.equal(summary.scaffoldApplied, false);
+  assert.deepEqual(
+    summary.steps.map((step) => step.name),
+    ['approval ready', 'apply preflight', 'approval packet'],
+  );
+  assert.ok(summary.steps.every((step) => step.ok && step.status === 0));
+  assert.equal(summary.readOnlyGuard.ok, true);
+  assert.deepEqual(summary.readOnlyGuard.failures, []);
+  assert.ok(summary.readOnlyGuard.checked.includes('target git status'));
+  assert.ok(summary.readOnlyGuard.checked.includes('planned scaffold file existence'));
+  assert.equal(result.stdout.includes('Topos Tauri approval decision check'), false);
+});
+
 test('Tauri approval decision stops before preflight on a non-apply branch', () => {
   const root = createFixture('approval-decision-wrong-branch');
   commitFixture(root, 'codex/phase2-tauri-pre-scaffold-integration');
@@ -463,6 +495,35 @@ test('Tauri approval decision stops before preflight on a non-apply branch', () 
   assert.ok(output.includes('approval decision failed at: approval ready'));
   assert.ok(output.includes('approval apply readiness requires current branch codex/tauri-scaffold-real-materialization'));
   assert.ok(!output.includes('> apply preflight:'));
+});
+
+test('Tauri approval decision JSON reports the failed step without running later checks', () => {
+  const root = createFixture('approval-decision-json-wrong-branch');
+  commitFixture(root, 'codex/phase2-tauri-pre-scaffold-integration');
+
+  const result = runDecision(['--json'], root);
+
+  assert.ok(result.status !== 0, result.stderr || result.stdout);
+  const summary = JSON.parse(result.stdout) as {
+    status: string;
+    failedStep: string;
+    failure: string;
+    explicitApprovalStillRequired: boolean;
+    scaffoldApplied: boolean;
+    steps: Array<{ name: string; ok: boolean; status: number; stderrTail?: string }>;
+    readOnlyGuard: null;
+  };
+
+  assert.equal(summary.status, 'failed');
+  assert.equal(summary.failedStep, 'approval ready');
+  assert.ok(summary.failure.includes('approval decision failed at: approval ready'));
+  assert.equal(summary.explicitApprovalStillRequired, true);
+  assert.equal(summary.scaffoldApplied, false);
+  assert.deepEqual(summary.steps.map((step) => step.name), ['approval ready']);
+  assert.equal(summary.steps[0]?.ok, false);
+  assert.ok(summary.steps[0]?.stderrTail?.includes('approval apply readiness requires current branch'));
+  assert.equal(summary.readOnlyGuard, null);
+  assert.equal(existsSync(join(root, 'src-tauri/Cargo.toml')), false);
 });
 
 test('Tauri approval status rejects planned packages or scripts before scaffold approval', () => {
