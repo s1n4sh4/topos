@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactElement } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactElement } from 'react';
 import type { BBox, Id, Obj, Snapshot } from '../model/types';
 import { textContentFromDoc } from '../model/textContent';
 import { textContentToHtml, hydrateMath } from './textHtml';
@@ -24,13 +24,13 @@ export function renderObjects(
         const obj = snapshot.objects.get(id);
         if (!obj) return null;
         if (id === editingId) return null;
-        return renderObject(obj, selection.has(id));
+        return <ObjectView key={obj.id} obj={obj} selected={selection.has(id)} />;
       })}
     </>
   );
 }
 
-function renderObject(obj: Obj, selected: boolean): ReactElement {
+const ObjectView = memo(function ObjectView({ obj, selected }: { obj: Obj; selected: boolean }): ReactElement {
   switch (obj.type) {
     case 'rect':
       return (
@@ -129,7 +129,7 @@ function renderObject(obj: Obj, selected: boolean): ReactElement {
       );
     }
   }
-}
+});
 
 function TextView({ obj, selected }: { obj: Extract<Obj, { type: 'text' }>; selected: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
