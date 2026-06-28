@@ -37,6 +37,8 @@ older broad Phase 2/3 prototype branch.
   `codex/tauri-smoke-display-label`
 - Current Tauri scaffold approval checklist:
   `codex/tauri-scaffold-approval-checklist`
+- Current Tauri approval readiness gate:
+  `codex/tauri-approval-readiness-gate`
 - Current Phase 1 Tauri-gate verification:
   `codex/phase1-tauri-gate-verification`
 - Current Phase 1 strict-boundary gate:
@@ -96,6 +98,7 @@ older broad Phase 2/3 prototype branch.
 | `codex/tauri-desktop-smoke-gate` | verified separately | Adds `TAURI_DESKTOP_SMOKE_MANIFEST.json` plus `npm run tauri:smoke:manifest`, `npm run tauri:smoke:required`, `npm run tauri:smoke:template`, and `npm run tauri:smoke:results` so desktop shell, native file bridge, Save As/open/cancel, roundtrip, and browser regression smokes are a checked artifact before real scaffold promotion. `npm run foundation:gate` and `npm run tauri:gate` run the manifest and required-scenario contract checks. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-smoke-display-label` | verified separately | Adds a manifest-level `displayName` so the reused smoke manifest/results scripts keep browser output unchanged while Tauri desktop smoke validation uses Tauri-specific human-readable labels. Verified with `npm run test`, `npm run tauri:gate`, `npm run foundation:gate`, and `npm run browser:smoke:manifest`. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-scaffold-approval-checklist` | verified separately | Adds `TAURI_SCAFFOLD_APPROVAL.md` as the human approval packet for the first real scaffold and wires `npm run tauri:scaffold:plan` to verify that the checklist covers planned packages, scaffold files, native command names, pre-approval gates, desktop smoke scope, non-goals, and `APPLY_TAURI_SCAFFOLD`. No Tauri dependencies or real `src-tauri/` are added. |
+| `codex/tauri-approval-readiness-gate` | verified separately | Adds `TAURI_SCAFFOLD_APPROVAL.md` to `npm run tauri:readiness` required contract files so the approval packet is checked even when readiness is run without the full promotion gate. No Tauri dependencies or real `src-tauri/` are added. |
 
 ## Foundation Gate Integration
 

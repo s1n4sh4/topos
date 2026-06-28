@@ -149,6 +149,7 @@ function writeRequiredFrontendFiles(root: string): void {
   writeText(root, 'TAURI_PLAN.md', '# Tauri Plan\n');
   writeText(root, 'TAURI_SCAFFOLD_CONTRACT.md', '# Tauri Scaffold Contract\n');
   writeText(root, 'TAURI_SCAFFOLD_PLAN.json', '{"schemaVersion":1}\n');
+  writeText(root, 'TAURI_SCAFFOLD_APPROVAL.md', '# Tauri Scaffold Approval\n');
   writeText(root, 'src/model/documentFile.ts', 'export const documentFile = true;\n');
   writeText(root, 'src/model/documentRepository.ts', 'export const documentRepository = true;\n');
   writeText(root, 'src/platform/nativeDocumentRepository.ts', 'export const nativeDocumentRepository = true;\n');
@@ -255,6 +256,17 @@ test('Tauri readiness passes before scaffold exists when frontend contract is pr
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.ok(result.stdout.includes('environment checks skipped'));
   assert.ok(result.stdout.includes('src-tauri/ not present; scaffold checks are pending approval.'));
+});
+
+test('Tauri readiness rejects missing scaffold approval checklist', () => {
+  const root = createFixture('missing-approval-checklist');
+  rmSync(join(root, 'TAURI_SCAFFOLD_APPROVAL.md'), { force: true });
+
+  const result = runReadiness(root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('frontend contract file missing: TAURI_SCAFFOLD_APPROVAL.md'));
 });
 
 test('Tauri readiness rejects Tauri packages before scaffold exists', () => {

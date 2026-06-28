@@ -15,6 +15,7 @@ const requiredFrontendFiles = [
   'TAURI_PLAN.md',
   'TAURI_SCAFFOLD_CONTRACT.md',
   'TAURI_SCAFFOLD_PLAN.json',
+  'TAURI_SCAFFOLD_APPROVAL.md',
   'src/model/documentFile.ts',
   'src/model/documentRepository.ts',
   'src/platform/nativeDocumentRepository.ts',
