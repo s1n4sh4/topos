@@ -15,6 +15,9 @@ deterministically. Actual writes require
 worktree, a clean git status plus a current branch that is exactly
 `codex/tauri-scaffold-real-materialization` before any scaffold file or package
 change is written.
+Apply mode and apply-preflight also reject any planned Tauri package or script
+entry that already exists in `package.json` before scaffold apply, even when
+the existing value matches the plan.
 `TAURI_SCAFFOLD_APPROVAL.md` is the human review checklist for the same
 dependency boundary, and `npm run tauri:scaffold:plan` verifies that it stays
 aligned with the planned packages, scaffold files, commands, smoke scope,

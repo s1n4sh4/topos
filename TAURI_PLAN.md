@@ -151,9 +151,11 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   `package.json` changes; actual writes require
   `--apply --approval-token APPLY_TAURI_SCAFFOLD` and, when the target is a git
   worktree, a clean git status plus the exact current branch
-  `codex/tauri-scaffold-real-materialization` before any file is written. Once
-  scaffold files or planned package entries exist, the dry-run also rejects drift from the
-  templates and planned package values.
+  `codex/tauri-scaffold-real-materialization` before any file is written. Apply
+  preflight rejects planned Tauri package/script entries that already exist in
+  `package.json` before scaffold apply, even when the existing value matches
+  the plan. Once scaffold files or planned package entries exist, the dry-run
+  also rejects drift from the templates and planned package values.
 - `npm run tauri:approval:status` reports whether the current tree is still at
   the pre-scaffold approval boundary or already contains the real scaffold. In
   pre-scaffold mode it rejects planned Tauri packages, planned Tauri scripts,

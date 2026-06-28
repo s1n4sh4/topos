@@ -136,12 +136,18 @@ function readTargetPackageJson() {
   return readJson(packagePath);
 }
 
-function checkPackageConflicts(packageJson, packageRows) {
+function checkPackageApplyBoundary(packageJson, packageRows) {
   if (!isRecord(packageJson)) return;
 
   for (const row of packageRows) {
     const section = packageJson[row.section];
-    if (isRecord(section) && section[row.name] !== undefined && section[row.name] !== row.value) {
+    if (!isRecord(section) || section[row.name] === undefined) {
+      continue;
+    }
+
+    if (section[row.name] === row.value) {
+      fail(`planned package entry already exists before scaffold apply: ${row.section}.${row.name}`);
+    } else {
       fail(`package ${row.section}.${row.name} already exists with a different value`);
     }
   }
@@ -227,7 +233,7 @@ function checkApplyReadiness(rows, packageRows, packageJson) {
     return;
   }
 
-  checkPackageConflicts(packageJson, packageRows);
+  checkPackageApplyBoundary(packageJson, packageRows);
 }
 
 function checkGitApplyBoundary(applyBranchName) {

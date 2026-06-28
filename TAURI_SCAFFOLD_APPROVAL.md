@@ -93,7 +93,7 @@ the same scaffold slice.
 
 Stop instead of continuing if materialize reports a dirty target git worktree,
 an existing destination file, package conflict, template drift, package drift,
-or any unplanned dependency.
+premature planned Tauri package/script entry, or any unplanned dependency.
 
 ## Post-Approval Runbook
 

@@ -256,6 +256,26 @@ test('Tauri scaffold materialize apply preflight refuses a non-apply branch with
   assert.equal(readFileSync(join(root, 'out/package.json'), 'utf8').includes('"@tauri-apps/api"'), false);
 });
 
+test('Tauri scaffold materialize apply preflight refuses pre-existing planned package entries', () => {
+  const root = createFixture('apply-preflight-premature-package');
+  writePlan(root);
+  writeTemplates(root);
+  writePackage(root, {
+    dependencies: {
+      react: '19',
+      '@tauri-apps/api': '2',
+    },
+  });
+  commitTargetPackage(root);
+
+  const result = runMaterialize(['--target', 'out', '--check-apply-target'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('planned package entry already exists before scaffold apply: dependencies.@tauri-apps/api'));
+  assert.equal(existsSync(join(root, 'out/src-tauri/Cargo.toml')), false);
+});
+
 test('Tauri scaffold materialize rejects combining apply and apply preflight', () => {
   const root = createFixture('apply-preflight-with-apply');
   writePlan(root);
@@ -371,6 +391,28 @@ test('Tauri scaffold materialize refuses package conflicts before writing files'
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('package dependencies.@tauri-apps/api already exists with a different value'));
   assert.equal(readFileSync(join(root, 'out/package.json'), 'utf8').includes('"@tauri-apps/cli"'), false);
+  assert.equal(existsSync(join(root, 'out/src-tauri/Cargo.toml')), false);
+});
+
+test('Tauri scaffold materialize refuses pre-existing planned package entries before writing files', () => {
+  const root = createFixture('premature-package');
+  writePlan(root);
+  writeTemplates(root);
+  writePackage(root, {
+    dependencies: {
+      react: '19',
+      '@tauri-apps/api': '2',
+    },
+  });
+
+  const result = runMaterialize(
+    ['--target', 'out', '--apply', '--approval-token', 'APPLY_TAURI_SCAFFOLD'],
+    root,
+  );
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('planned package entry already exists before scaffold apply: dependencies.@tauri-apps/api'));
   assert.equal(existsSync(join(root, 'out/src-tauri/Cargo.toml')), false);
 });
 
