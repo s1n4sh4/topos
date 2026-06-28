@@ -86,7 +86,7 @@ older broad Phase 2/3 prototype branch.
 
 | Branch | Status | Verification |
 | --- | --- | --- |
-| `codex/phase1-2-foundation-gates` | current foundation integration | Merges `codex/phase1-strict-boundary-gate`, `codex/phase2-hotpath-hardening`, and `codex/tauri-readiness-gate` onto `codex/phase2-interaction-regression-verification`. `npm run foundation:gate` runs strict boundary audit, interaction hot-path audit, browser smoke manifest validation, browser smoke result contract validation, Tauri scaffold dry-run plan validation, Tauri scaffold template validation, typecheck, tests, build, and Tauri readiness; `npm run tauri:gate` remains the scaffold promotion gate. |
+| `codex/phase1-2-foundation-gates` | current foundation integration | Merges `codex/phase1-strict-boundary-gate`, `codex/phase2-hotpath-hardening`, and `codex/tauri-readiness-gate` onto `codex/phase2-interaction-regression-verification`. `npm run foundation:gate` runs strict boundary audit, interaction hot-path audit, browser smoke manifest validation, browser smoke result contract validation, Tauri scaffold dry-run plan validation, Tauri scaffold template validation, Tauri scaffold materialize dry-run, typecheck, tests, build, and Tauri readiness; `npm run tauri:gate` remains the scaffold promotion gate. |
 
 ## Next Candidate Slices
 
