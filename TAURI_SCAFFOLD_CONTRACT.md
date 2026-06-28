@@ -54,8 +54,9 @@ approval packet without writing files. It also snapshots target git status,
 `TAURI_SCAFFOLD_PLAN.json`, the approval checklist, `package.json`,
 `package-lock.json`, and planned scaffold file existence before and after those
 checks, failing if the decision path mutates the target while presenting itself
-as read-only. `npm run tauri:approval:decision:json` runs that same path and
-emits only a structured decision summary for automation.
+as read-only. `npm run tauri:approval:decision:json` is recorded as
+`approvalDecisionJsonCommand` in `TAURI_SCAFFOLD_PLAN.json`; it runs that same
+path and emits only a structured decision summary for automation.
 
 ## Dependency Boundary
 

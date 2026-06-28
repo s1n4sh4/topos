@@ -14,8 +14,9 @@ prints the approval packet without adding Tauri packages or `src-tauri/`. It
 also confirms target `git status`, `TAURI_SCAFFOLD_PLAN.json`, this approval
 checklist, `package.json`, `package-lock.json`, and planned scaffold file
 existence stay unchanged before and after those checks.
-For automation or handoff notes, `npm run tauri:approval:decision:json` runs the
-same read-only checks and emits a concise JSON summary with step status,
+For automation or handoff notes, `npm run tauri:approval:decision:json` is
+recorded as `approvalDecisionJsonCommand` in `TAURI_SCAFFOLD_PLAN.json`. It runs
+the same read-only checks and emits a concise JSON summary with step status,
 read-only guard status, `explicitApprovalStillRequired: true`, and
 `scaffoldApplied: false`.
 

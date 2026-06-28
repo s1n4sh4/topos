@@ -103,6 +103,7 @@ function validatePlan(plan) {
 
   requireString(plan.approvalChecklist, 'approvalChecklist');
   requireString(plan.approvalDecisionCommand, 'approvalDecisionCommand');
+  requireString(plan.approvalDecisionJsonCommand, 'approvalDecisionJsonCommand');
   requireString(plan.applyBranchName, 'applyBranchName');
   requireStringArray(plan.preApprovalGates, 'preApprovalGates');
   requireStringArray(plan.postApprovalRunbook, 'postApprovalRunbook');
@@ -254,6 +255,18 @@ function checkDocs(plan) {
       `approval checklist decision command documented: ${plan.approvalDecisionCommand}`,
     );
   }
+  if (typeof plan.approvalDecisionJsonCommand === 'string') {
+    checkContains(
+      combinedDocs,
+      plan.approvalDecisionJsonCommand,
+      `approval decision JSON command documented: ${plan.approvalDecisionJsonCommand}`,
+    );
+    checkContains(
+      approvalText,
+      plan.approvalDecisionJsonCommand,
+      `approval checklist decision JSON command documented: ${plan.approvalDecisionJsonCommand}`,
+    );
+  }
   if (typeof plan.applyBranchName === 'string') {
     checkContains(
       combinedDocs,
@@ -355,6 +368,15 @@ function checkPackageScript(plan) {
       pass(`approval decision package script exists: ${decisionScriptName}`);
     } else {
       fail(`approval decision package script missing: ${decisionScriptName}`);
+    }
+  }
+
+  const decisionJsonScriptName = getNpmRunScriptName(plan.approvalDecisionJsonCommand ?? '');
+  if (decisionJsonScriptName) {
+    if (typeof packageJson.scripts?.[decisionJsonScriptName] === 'string') {
+      pass(`approval decision JSON package script exists: ${decisionJsonScriptName}`);
+    } else {
+      fail(`approval decision JSON package script missing: ${decisionJsonScriptName}`);
     }
   }
 

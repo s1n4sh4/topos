@@ -50,6 +50,7 @@ if (outputJson) {
         nextStep,
         approvalCommand,
         approvalDecisionCommand: approvalDecisionCommandName(),
+        approvalDecisionJsonCommand: approvalDecisionJsonCommandName(),
         applyReadiness,
         applyBranchName: typeof plan?.applyBranchName === 'string' ? plan.applyBranchName : null,
         scaffoldDir,
@@ -93,6 +94,12 @@ function validatePlan(value) {
     pass(`approval decision command: ${value.approvalDecisionCommand}`);
   } else {
     fail('approvalDecisionCommand must be a non-empty string');
+  }
+
+  if (typeof value.approvalDecisionJsonCommand === 'string' && value.approvalDecisionJsonCommand.length > 0) {
+    pass(`approval decision JSON command: ${value.approvalDecisionJsonCommand}`);
+  } else {
+    fail('approvalDecisionJsonCommand must be a non-empty string');
   }
 
   if (typeof value.applyBranchName === 'string' && value.applyBranchName.length > 0) {
@@ -263,6 +270,9 @@ function validateApprovalChecklist(value) {
   checkContains(text, approvalCommand, 'approval apply command documented');
   if (typeof value.approvalDecisionCommand === 'string') {
     checkContains(text, value.approvalDecisionCommand, 'approval decision command documented');
+  }
+  if (typeof value.approvalDecisionJsonCommand === 'string') {
+    checkContains(text, value.approvalDecisionJsonCommand, 'approval decision JSON command documented');
   }
   checkContains(text, 'git status', 'approval decision git status guard documented');
   checkContains(text, 'TAURI_SCAFFOLD_PLAN.json', 'approval decision scaffold plan guard documented');
@@ -453,6 +463,8 @@ function printResults() {
   console.log(`gate command: ${nextStep.gateCommand}`);
   console.log(`explicit approval required: ${nextStep.requiresExplicitApproval ? 'yes' : 'no'}`);
   console.log(`approval command: ${approvalCommand}`);
+  console.log(`approval decision command: ${approvalDecisionCommandName()}`);
+  console.log(`approval decision JSON command: ${approvalDecisionJsonCommandName()}`);
   if (typeof plan?.applyBranchName === 'string') {
     console.log(`apply branch name: ${plan.applyBranchName}`);
   }
@@ -502,10 +514,17 @@ function printApprovalPacket() {
   console.log(approvalDecisionCommandName());
   console.log('```');
   console.log('');
+  console.log('Machine-readable summary:');
+  console.log('');
+  console.log('```sh');
+  console.log(approvalDecisionJsonCommandName());
+  console.log('```');
+  console.log('');
   console.log('- Runs approval-ready, apply-preflight, and approval-packet checks in order.');
   console.log(
     '- Confirms target git status, TAURI_SCAFFOLD_PLAN.json, approval checklist, package files, and planned scaffold file existence stay unchanged.',
   );
+  console.log('- The JSON variant reports step statuses and keeps scaffoldApplied false before explicit approval.');
   console.log('');
   console.log('## Current Apply Readiness');
   printApplyReadiness();
@@ -568,6 +587,10 @@ function approvalChecklistName() {
 
 function approvalDecisionCommandName() {
   return typeof plan?.approvalDecisionCommand === 'string' ? plan.approvalDecisionCommand : '(missing)';
+}
+
+function approvalDecisionJsonCommandName() {
+  return typeof plan?.approvalDecisionJsonCommand === 'string' ? plan.approvalDecisionJsonCommand : '(missing)';
 }
 
 function printPackageChanges() {

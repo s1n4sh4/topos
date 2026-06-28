@@ -130,6 +130,7 @@ function writePackageJson(root: string, options: FixtureOptions): void {
     'tauri:approval:status': 'node scripts/tauri-approval-status.mjs',
     'tauri:approval:ready': 'node scripts/tauri-approval-status.mjs --require-apply-ready',
     'tauri:approval:decision': 'node scripts/tauri-approval-decision.mjs',
+    'tauri:approval:decision:json': 'node scripts/tauri-approval-decision.mjs --json',
     'tauri:smoke:manifest': 'node scripts/browser-smoke-manifest.mjs --file TAURI_DESKTOP_SMOKE_MANIFEST.json',
     'tauri:smoke:required': 'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --list-required',
     'tauri:smoke:results': 'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json',
@@ -266,6 +267,7 @@ function writeScaffoldPlan(root: string, overrides: Record<string, unknown>): vo
         approvalRequired: true,
         approvalChecklist: 'TAURI_SCAFFOLD_APPROVAL.md',
         approvalDecisionCommand: 'npm run tauri:approval:decision',
+        approvalDecisionJsonCommand: 'npm run tauri:approval:decision:json',
         applyBranchName: 'codex/tauri-scaffold-real-materialization',
         preApprovalGates: ['npm run tauri:readiness', 'npm run tauri:gate'],
         postApprovalRunbook: [
