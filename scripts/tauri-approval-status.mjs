@@ -12,6 +12,17 @@ const printPacket = process.argv.includes('--print-packet');
 const requireApplyReady = process.argv.includes('--require-apply-ready');
 const approvalCommand = 'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD';
 const applyPreflightCommand = 'npm run tauri:scaffold:apply-preflight';
+const requiredPostApprovalRunbook = [
+  'npm run tauri:approval:ready',
+  'npm run tauri:scaffold:apply-preflight',
+  'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
+  'npm install',
+  'npm run tauri:readiness',
+  'npm run tauri:gate',
+  'npm run tauri:dev',
+  'npm run tauri:smoke:template',
+  'npm run tauri:smoke:results -- --result <file>',
+];
 
 const failures = [];
 const passes = [];
@@ -99,6 +110,14 @@ function validatePlan(value) {
   validatePackageChanges(value.packageChanges);
 
   validatePlannedScaffoldFiles(value.scaffoldFiles);
+
+  validatePostApprovalRunbook(value.postApprovalRunbook);
+
+  validateNativeCommands(value.nativeCommands);
+
+  validateNonEmptyStringArray(value.desktopSmoke, 'desktopSmoke');
+
+  validateNonEmptyStringArray(value.nonGoals, 'nonGoals');
 }
 
 function validatePackageChanges(packageChanges) {
@@ -156,7 +175,78 @@ function validatePlannedScaffoldFiles(scaffoldFiles) {
     } else {
       fail(`planned scaffold file must include requiredTokens: ${file.path}`);
     }
+
+    if (isNonEmptyString(file.purpose)) {
+      pass(`planned scaffold purpose: ${file.path}`);
+    } else {
+      fail(`planned scaffold file must include purpose: ${file.path}`);
+    }
   }
+}
+
+function validatePostApprovalRunbook(runbook) {
+  if (!validateNonEmptyStringArray(runbook, 'postApprovalRunbook')) {
+    return;
+  }
+
+  if (runbook.length !== requiredPostApprovalRunbook.length) {
+    fail(`postApprovalRunbook must contain exactly ${requiredPostApprovalRunbook.length} steps`);
+  }
+
+  for (const [index, expected] of requiredPostApprovalRunbook.entries()) {
+    if (runbook[index] === expected) {
+      pass(`post-approval runbook step ${index + 1}: ${expected}`);
+    } else {
+      fail(`postApprovalRunbook[${index}] must be ${expected}`);
+    }
+  }
+}
+
+function validateNativeCommands(nativeCommands) {
+  if (!Array.isArray(nativeCommands) || nativeCommands.length === 0) {
+    fail('nativeCommands must be a non-empty array');
+    return;
+  }
+
+  const names = new Set();
+  for (const [index, command] of nativeCommands.entries()) {
+    const label = `nativeCommands[${index}]`;
+    if (!isRecord(command)) {
+      fail(`${label} must be an object`);
+      continue;
+    }
+
+    if (!isNonEmptyString(command.name)) {
+      fail(`${label}.name must be a non-empty string`);
+    } else if (names.has(command.name)) {
+      fail(`duplicate native command: ${command.name}`);
+    } else {
+      names.add(command.name);
+      pass(`native command: ${command.name}`);
+    }
+
+    if (isStringArray(command.args) && command.args.length > 0) {
+      pass(`${label}.args`);
+    } else {
+      fail(`${label}.args must be a non-empty string array`);
+    }
+
+    if (isNonEmptyString(command.return)) {
+      pass(`${label}.return`);
+    } else {
+      fail(`${label}.return must be a non-empty string`);
+    }
+  }
+}
+
+function validateNonEmptyStringArray(value, label) {
+  if (isStringArray(value) && value.length > 0) {
+    pass(`${label}: ${value.length}`);
+    return true;
+  }
+
+  fail(`${label} must be a non-empty string array`);
+  return false;
 }
 
 function validateApprovalChecklist(value) {

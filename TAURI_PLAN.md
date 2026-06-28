@@ -168,10 +168,11 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   the pre-scaffold approval boundary or already contains the real scaffold. In
   pre-scaffold mode it rejects planned Tauri packages, planned Tauri scripts,
   lockfile entries, missing approval-checklist coverage, unsafe planned
-  scaffold paths, missing scaffold `requiredTokens`, and weak package/script
-  plan values. It also prints the current next step: keep `npm run tauri:gate`
-  green, then request explicit approval for `TAURI_SCAFFOLD_APPROVAL.md`
-  before applying the scaffold.
+  scaffold paths, missing scaffold `requiredTokens` / `purpose`, weak
+  package/script plan values, weak native command entries, and missing approval
+  packet sections. It also prints the current next step: keep
+  `npm run tauri:gate` green, then request explicit approval for
+  `TAURI_SCAFFOLD_APPROVAL.md` before applying the scaffold.
 - `npm run tauri:approval:decision` is the final read-only approval go/no-go
   command. Run it from `codex/tauri-scaffold-real-materialization` before
   granting scaffold approval; it runs approval-ready, apply-preflight, and the

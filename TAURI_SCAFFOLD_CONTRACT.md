@@ -40,8 +40,10 @@ that they still match the templates and planned package values.
 silently cross from pre-scaffold review into real Tauri package/file writes.
 It also validates the approval plan shape directly: planned scaffold paths must
 be safe relative slash paths, planned scaffold files must declare
-`requiredTokens`, and planned package/script values must be non-empty strings
-before an approval packet can be treated as ready.
+`requiredTokens` and `purpose`, planned package/script values must be non-empty
+strings, native command entries must be shaped, and the post-approval runbook,
+desktop smoke scope, and non-goals must stay present before an approval packet
+can be treated as ready.
 `npm run tauri:approval:decision` is the final read-only go/no-go check before
 granting scaffold approval; it runs approval-ready, apply-preflight, and the
 approval packet without writing files. It also snapshots target git status,

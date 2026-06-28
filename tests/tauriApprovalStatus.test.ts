@@ -127,6 +127,17 @@ function plan(overrides: Record<string, unknown> = {}) {
       'npm run tauri:scaffold:plan',
       'npm run tauri:approval:status',
     ],
+    postApprovalRunbook: [
+      'npm run tauri:approval:ready',
+      'npm run tauri:scaffold:apply-preflight',
+      'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
+      'npm install',
+      'npm run tauri:readiness',
+      'npm run tauri:gate',
+      'npm run tauri:dev',
+      'npm run tauri:smoke:template',
+      'npm run tauri:smoke:results -- --result <file>',
+    ],
     packageChanges: {
       dependencies: {
         '@tauri-apps/api': '2',
@@ -141,8 +152,28 @@ function plan(overrides: Record<string, unknown> = {}) {
       },
     },
     scaffoldFiles: [
-      { path: 'src/main.tauri.tsx', requiredTokens: ['bootstrapToposTauriApp'] },
-      { path: 'src-tauri/Cargo.toml', requiredTokens: ['tauri'] },
+      {
+        path: 'src/main.tauri.tsx',
+        purpose: 'Tauri frontend entry.',
+        requiredTokens: ['bootstrapToposTauriApp'],
+      },
+      {
+        path: 'src-tauri/Cargo.toml',
+        purpose: 'Rust crate manifest.',
+        requiredTokens: ['tauri'],
+      },
+    ],
+    nativeCommands: [
+      { name: 'topos_read_text_file', args: ['path'], return: 'Result<String, String>' },
+      { name: 'topos_write_text_file', args: ['path', 'contents'], return: 'Result<(), String>' },
+    ],
+    desktopSmoke: [
+      'npm run tauri:smoke:template',
+      'npm run tauri:smoke:results -- --result <file>',
+    ],
+    nonGoals: [
+      'plugin loading',
+      'sync',
     ],
     ...overrides,
   };
@@ -410,6 +441,7 @@ test('Tauri approval status rejects weak scaffold tokens and package specs', () 
   assert.ok(output.includes('packageChanges.dependencies entries must be non-empty string values'));
   assert.ok(output.includes('packageChanges.devDependencies must be a non-empty object'));
   assert.ok(output.includes('planned scaffold file must include requiredTokens: src/main.tauri.tsx'));
+  assert.ok(output.includes('planned scaffold file must include purpose: src/main.tauri.tsx'));
 });
 
 test('Tauri approval status rejects missing approval token coverage', () => {
@@ -431,6 +463,26 @@ test('Tauri approval status rejects missing approval decision read-only guard co
   assert.ok(output.includes('missing approval token: git status'));
   assert.ok(output.includes('missing approval token: package.json'));
   assert.ok(output.includes('missing approval token: planned scaffold file'));
+});
+
+test('Tauri approval status rejects missing approval packet sections', () => {
+  const root = createFixture('missing-packet-sections', {
+    planOverrides: {
+      postApprovalRunbook: ['npm run tauri:gate'],
+      nativeCommands: [],
+      desktopSmoke: [],
+      nonGoals: [],
+    },
+  });
+  const result = runStatus([], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('postApprovalRunbook must contain exactly 9 steps'));
+  assert.ok(output.includes('postApprovalRunbook[0] must be npm run tauri:approval:ready'));
+  assert.ok(output.includes('nativeCommands must be a non-empty array'));
+  assert.ok(output.includes('desktopSmoke must be a non-empty string array'));
+  assert.ok(output.includes('nonGoals must be a non-empty string array'));
 });
 
 test('Tauri approval status accepts a complete scaffolded fixture', () => {
