@@ -155,7 +155,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   preflight rejects planned Tauri package/script entries that already exist in
   `package.json` before scaffold apply, even when the existing value matches
   the plan. Once scaffold files or planned package entries exist, the dry-run
-  also rejects drift from the templates and planned package values.
+  also rejects drift from the templates and planned package values. `--list` is
+  a read-only destination inventory mode and must not be combined with `--apply`
+  or `--check-apply-target`.
 - `npm run tauri:approval:status` reports whether the current tree is still at
   the pre-scaffold approval boundary or already contains the real scaffold. In
   pre-scaffold mode it rejects planned Tauri packages, planned Tauri scripts,

@@ -15,6 +15,8 @@ deterministically. Actual writes require
 worktree, a clean git status plus a current branch that is exactly
 `codex/tauri-scaffold-real-materialization` before any scaffold file or package
 change is written.
+`--list` is a read-only destination inventory mode and cannot be combined with
+`--apply` or `--check-apply-target`.
 Apply mode and apply-preflight also reject any planned Tauri package or script
 entry that already exists in `package.json` before scaffold apply, even when
 the existing value matches the plan.
