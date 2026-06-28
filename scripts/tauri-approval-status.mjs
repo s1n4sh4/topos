@@ -456,6 +456,15 @@ function printResults() {
   if (typeof plan?.applyBranchName === 'string') {
     console.log(`apply branch name: ${plan.applyBranchName}`);
   }
+  console.log(`apply preflight command: ${applyReadiness.preflightCommand}`);
+  console.log(`required apply branch: ${formatNullable(applyReadiness.requiredBranch)}`);
+  console.log(`current branch: ${formatNullable(applyReadiness.currentBranch)}`);
+  console.log(`branch matches required apply branch: ${formatBoolean(applyReadiness.branchMatchesRequired)}`);
+  console.log(`git worktree clean: ${formatBoolean(applyReadiness.worktreeClean)}`);
+  console.log(`scaffold directory present: ${hasScaffold ? 'yes' : 'no'}`);
+  if (applyReadiness.note) {
+    console.log(`apply readiness note: ${applyReadiness.note}`);
+  }
   if (nextStep.applyCommand) {
     console.log(`apply after approval: ${nextStep.applyCommand}`);
   }

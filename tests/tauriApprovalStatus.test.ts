@@ -319,6 +319,17 @@ test('Tauri approval status accepts a clean pre-scaffold approval fixture', () =
   assert.ok(result.stdout.includes('gate command: npm run tauri:gate'));
   assert.ok(result.stdout.includes('explicit approval required: yes'));
   assert.ok(result.stdout.includes('apply branch name: codex/tauri-scaffold-real-materialization'));
+  assert.ok(result.stdout.includes('apply preflight command: npm run tauri:scaffold:apply-preflight'));
+  assert.ok(result.stdout.includes('required apply branch: codex/tauri-scaffold-real-materialization'));
+  assert.ok(result.stdout.includes('current branch: unknown'));
+  assert.ok(result.stdout.includes('branch matches required apply branch: unknown'));
+  assert.ok(result.stdout.includes('git worktree clean: unknown'));
+  assert.ok(result.stdout.includes('scaffold directory present: no'));
+  assert.ok(
+    result.stdout.includes(
+      'apply readiness note: Target is not a git worktree; branch and clean-worktree checks are skipped by apply preflight.',
+    ),
+  );
   assert.ok(result.stdout.includes('apply after approval: npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD'));
   assert.ok(result.stdout.includes('src-tauri/ not present; real scaffold is still pending explicit approval'));
 });
@@ -345,6 +356,26 @@ test('Tauri approval ready rejects the wrong apply branch', () => {
   assert.ok(
     output.includes(
       'approval apply readiness requires current branch codex/tauri-scaffold-real-materialization (current: codex/phase2-tauri-pre-scaffold-integration)',
+    ),
+  );
+});
+
+test('Tauri approval status shows why a non-apply branch is not ready for scaffold apply', () => {
+  const root = createFixture('approval-status-wrong-branch');
+  commitFixture(root, 'codex/phase2-tauri-pre-scaffold-integration');
+
+  const result = runStatus([], root);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(result.stdout.includes('status: waiting-for-explicit-approval'));
+  assert.ok(result.stdout.includes('required apply branch: codex/tauri-scaffold-real-materialization'));
+  assert.ok(result.stdout.includes('current branch: codex/phase2-tauri-pre-scaffold-integration'));
+  assert.ok(result.stdout.includes('branch matches required apply branch: no'));
+  assert.ok(result.stdout.includes('git worktree clean: yes'));
+  assert.ok(result.stdout.includes('scaffold directory present: no'));
+  assert.ok(
+    result.stdout.includes(
+      'apply readiness note: Current branch does not match the required apply branch; apply preflight will reject scaffold writes.',
     ),
   );
 });
