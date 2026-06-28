@@ -84,6 +84,7 @@ the clean Phase 2 schema instead of merging that older branch directly.
 Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 
 - Readiness before scaffolding:
+  - run `npm run issues:gate`
   - run `npm run foundation:gate`
   - run `npm run browser:smoke:manifest`
   - run `npm run tauri:scaffold:plan`
@@ -111,8 +112,8 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   this document, `TAURI_SCAFFOLD_CONTRACT.md`, and `package.json`.
 - `TAURI_SCAFFOLD_APPROVAL.md` is the review packet for the dependency approval
   step; `npm run tauri:scaffold:plan` also verifies that it names the approved
-  packages, scaffold files, native commands, smoke scope, non-goals, and
-  `APPLY_TAURI_SCAFFOLD` apply command.
+  packages, scaffold files, native commands, pre-approval gates, smoke scope,
+  non-goals, and `APPLY_TAURI_SCAFFOLD` apply command.
 - `templates/tauri-scaffold/` contains the planned scaffold file templates;
   `npm run tauri:scaffold:template` validates those templates against
   `TAURI_SCAFFOLD_PLAN.json` before they are copied into the real app tree.

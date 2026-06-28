@@ -39,6 +39,8 @@ older broad Phase 2/3 prototype branch.
   `codex/tauri-scaffold-approval-checklist`
 - Current Tauri approval readiness gate:
   `codex/tauri-approval-readiness-gate`
+- Current Tauri issue registry approval gate:
+  `codex/tauri-approval-issue-gate`
 - Current Phase 1 Tauri-gate verification:
   `codex/phase1-tauri-gate-verification`
 - Current Phase 1 strict-boundary gate:
@@ -104,6 +106,7 @@ older broad Phase 2/3 prototype branch.
 | `codex/tauri-smoke-display-label` | verified separately | Adds a manifest-level `displayName` so the reused smoke manifest/results scripts keep browser output unchanged while Tauri desktop smoke validation uses Tauri-specific human-readable labels. Verified with `npm run test`, `npm run tauri:gate`, `npm run foundation:gate`, and `npm run browser:smoke:manifest`. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-scaffold-approval-checklist` | verified separately | Adds `TAURI_SCAFFOLD_APPROVAL.md` as the human approval packet for the first real scaffold and wires `npm run tauri:scaffold:plan` to verify that the checklist covers planned packages, scaffold files, native command names, pre-approval gates, desktop smoke scope, non-goals, and `APPLY_TAURI_SCAFFOLD`. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-approval-readiness-gate` | verified separately | Adds `TAURI_SCAFFOLD_APPROVAL.md` to `npm run tauri:readiness` required contract files so the approval packet is checked even when readiness is run without the full promotion gate. No Tauri dependencies or real `src-tauri/` are added. |
+| `codex/tauri-approval-issue-gate` | verified separately | Adds `npm run issues:gate` to the Tauri scaffold pre-approval gate list in `TAURI_SCAFFOLD_PLAN.json`, `TAURI_SCAFFOLD_APPROVAL.md`, `TAURI_SCAFFOLD_CONTRACT.md`, and `TAURI_PLAN.md`, so the Phase 1/2 issue registry must be clean before the first real Tauri scaffold is approved. Verified with `npm run tauri:scaffold:plan`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. No Tauri dependencies or real `src-tauri/` are added. |
 
 ## Foundation Gate Integration
 

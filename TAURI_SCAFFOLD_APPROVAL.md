@@ -31,6 +31,7 @@ The native command boundary stays fixed:
 
 Run these before applying the scaffold:
 
+- `npm run issues:gate`
 - `npm run foundation:gate`
 - `npm run browser:smoke:manifest`
 - `npm run tauri:scaffold:plan`

@@ -38,6 +38,7 @@ function createFixture(name: string): string {
         type: 'module',
         scripts: {
           'tauri:scaffold:plan': 'node scripts/tauri-scaffold-plan.mjs',
+          'issues:gate': 'node scripts/issues-gate.mjs',
           'foundation:gate': 'node scripts/foundation-gate.mjs',
           'browser:smoke:manifest': 'node scripts/browser-smoke-manifest.mjs',
         },
@@ -66,6 +67,7 @@ function createFixture(name: string): string {
     root,
     'TAURI_PLAN.md',
     [
+      'npm run issues:gate',
       'npm run foundation:gate',
       'npm run browser:smoke:manifest',
       'npm run tauri:scaffold:plan',
@@ -90,6 +92,7 @@ function createFixture(name: string): string {
       'tauri dev',
       'tauri:build',
       'tauri build',
+      'npm run issues:gate',
       'npm run foundation:gate',
       'npm run browser:smoke:manifest',
       'npm run tauri:scaffold:plan',
@@ -114,6 +117,7 @@ function writePlan(root: string, overrides: Record<string, unknown> = {}): void 
     approvalRequired: true,
     approvalChecklist: 'TAURI_SCAFFOLD_APPROVAL.md',
     preApprovalGates: [
+      'npm run issues:gate',
       'npm run foundation:gate',
       'npm run browser:smoke:manifest',
       'npm run tauri:scaffold:plan',

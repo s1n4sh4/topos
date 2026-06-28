@@ -98,6 +98,7 @@ register both Tessera file commands in one `tauri::generate_handler![...]` call.
 
 Before scaffold approval:
 
+- `npm run issues:gate`
 - `npm run foundation:gate`
 - `npm run browser:smoke:manifest`
 - `npm run tauri:scaffold:plan`
