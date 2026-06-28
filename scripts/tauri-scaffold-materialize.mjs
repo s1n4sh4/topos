@@ -198,10 +198,10 @@ function applyRows(rows, packageRows, packageJson) {
     return;
   }
 
-  const applyBranchPrefix = isNonEmptyString(plan?.applyBranchPrefix)
-    ? plan.applyBranchPrefix
+  const applyBranchName = isNonEmptyString(plan?.applyBranchName)
+    ? plan.applyBranchName
     : null;
-  checkGitApplyBoundary(applyBranchPrefix);
+  checkGitApplyBoundary(applyBranchName);
   if (failures.length > 0) return;
 
   const blocked = rows.filter((row) => row.destinationExists);
@@ -225,7 +225,7 @@ function applyRows(rows, packageRows, packageJson) {
   applyPackageChanges(packageJson, packageRows);
 }
 
-function checkGitApplyBoundary(applyBranchPrefix) {
+function checkGitApplyBoundary(applyBranchName) {
   const inside = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], {
     cwd: targetRoot,
     encoding: 'utf8',
@@ -236,11 +236,11 @@ function checkGitApplyBoundary(applyBranchPrefix) {
     return;
   }
 
-  checkApplyBranch(applyBranchPrefix);
+  checkApplyBranch(applyBranchName);
   checkCleanGitWorktree();
 }
 
-function checkApplyBranch(applyBranchPrefix) {
+function checkApplyBranch(applyBranchName) {
   const branch = spawnSync('git', ['branch', '--show-current'], {
     cwd: targetRoot,
     encoding: 'utf8',
@@ -257,8 +257,8 @@ function checkApplyBranch(applyBranchPrefix) {
     return;
   }
 
-  if (applyBranchPrefix && !currentBranch.startsWith(applyBranchPrefix)) {
-    fail(`target git branch must start with ${applyBranchPrefix} before scaffold apply (current: ${currentBranch})`);
+  if (applyBranchName && currentBranch !== applyBranchName) {
+    fail(`target git branch must be ${applyBranchName} before scaffold apply (current: ${currentBranch})`);
     return;
   }
 

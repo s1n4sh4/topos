@@ -99,7 +99,7 @@ function validatePlan(plan) {
   }
 
   requireString(plan.approvalChecklist, 'approvalChecklist');
-  requireString(plan.applyBranchPrefix, 'applyBranchPrefix');
+  requireString(plan.applyBranchName, 'applyBranchName');
   requireStringArray(plan.preApprovalGates, 'preApprovalGates');
   requireStringArray(plan.postApprovalRunbook, 'postApprovalRunbook');
   validatePostApprovalRunbook(plan.postApprovalRunbook);
@@ -221,16 +221,16 @@ function checkDocs(plan) {
     'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
     'approval apply command documented',
   );
-  if (typeof plan.applyBranchPrefix === 'string') {
+  if (typeof plan.applyBranchName === 'string') {
     checkContains(
       combinedDocs,
-      plan.applyBranchPrefix,
-      `apply branch prefix documented: ${plan.applyBranchPrefix}`,
+      plan.applyBranchName,
+      `apply branch name documented: ${plan.applyBranchName}`,
     );
     checkContains(
       approvalText,
-      plan.applyBranchPrefix,
-      `approval apply branch prefix documented: ${plan.applyBranchPrefix}`,
+      plan.applyBranchName,
+      `approval apply branch name documented: ${plan.applyBranchName}`,
     );
   }
 

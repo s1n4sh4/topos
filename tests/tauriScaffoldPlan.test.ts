@@ -78,7 +78,7 @@ function createFixture(name: string): string {
       'contents',
       'tauri:dev',
       'tauri dev',
-      'codex/tauri-scaffold-',
+      'codex/tauri-scaffold-real-materialization',
     ].join('\n'),
   );
   writeText(
@@ -105,7 +105,7 @@ function createFixture(name: string): string {
       'npm run tauri:dev',
       'npm run tauri:smoke:template',
       'npm run tauri:smoke:results -- --result <file>',
-      'codex/tauri-scaffold-',
+      'codex/tauri-scaffold-real-materialization',
       'tauri:build',
       'tauri build',
     ].join('\n'),
@@ -149,7 +149,7 @@ function createFixture(name: string): string {
       'npm run tauri:dev',
       'npm run tauri:smoke:template',
       'npm run tauri:smoke:results -- --result <file>',
-      'codex/tauri-scaffold-',
+      'codex/tauri-scaffold-real-materialization',
       'sync',
       'APPLY_TAURI_SCAFFOLD',
       'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
@@ -169,7 +169,7 @@ function writePlan(root: string, overrides: Record<string, unknown> = {}): void 
     schemaVersion: 1,
     approvalRequired: true,
     approvalChecklist: 'TAURI_SCAFFOLD_APPROVAL.md',
-    applyBranchPrefix: 'codex/tauri-scaffold-',
+    applyBranchName: 'codex/tauri-scaffold-real-materialization',
     preApprovalGates: [
       'npm run issues:gate',
       'npm run foundation:gate',
@@ -274,8 +274,16 @@ test('Tauri scaffold plan lists planned files and package changes', () => {
       'approval desktop smoke documented: browser smoke runner output starts from `npm run browser:smoke:template` and is validated with `npm run browser:smoke:results -- --result <file>`',
     ),
   );
-  assert.ok(validationResult.stdout.includes('apply branch prefix documented: codex/tauri-scaffold-'));
-  assert.ok(validationResult.stdout.includes('approval apply branch prefix documented: codex/tauri-scaffold-'));
+  assert.ok(
+    validationResult.stdout.includes(
+      'apply branch name documented: codex/tauri-scaffold-real-materialization',
+    ),
+  );
+  assert.ok(
+    validationResult.stdout.includes(
+      'approval apply branch name documented: codex/tauri-scaffold-real-materialization',
+    ),
+  );
 
   const files = JSON.parse(filesResult.stdout) as PlannedScaffoldFile[];
   const packageChanges = JSON.parse(packageResult.stdout) as PlannedPackageChanges;
@@ -398,7 +406,7 @@ test('Tauri scaffold plan rejects approval checklist drift', () => {
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('missing documentation token: APPLY_TAURI_SCAFFOLD'));
-  assert.ok(output.includes('missing documentation token: codex/tauri-scaffold-'));
+  assert.ok(output.includes('missing documentation token: codex/tauri-scaffold-real-materialization'));
   assert.ok(output.includes('missing documentation token: @tauri-apps/api'));
   assert.ok(output.includes('missing documentation token: src/main.tauri.tsx'));
 });

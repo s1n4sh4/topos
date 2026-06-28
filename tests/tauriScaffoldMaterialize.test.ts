@@ -42,7 +42,7 @@ function writePlan(root: string): void {
     JSON.stringify(
       {
         schemaVersion: 1,
-        applyBranchPrefix: 'codex/tauri-scaffold-',
+        applyBranchName: 'codex/tauri-scaffold-real-materialization',
         scaffoldFiles: [
           {
             path: 'src-tauri/Cargo.toml',
@@ -109,7 +109,7 @@ function runGit(cwd: string, args: string[]): void {
   assert.equal(result.status, 0, result.stderr || result.stdout);
 }
 
-function commitTargetPackage(root: string, branchName = 'codex/tauri-scaffold-fixture'): void {
+function commitTargetPackage(root: string, branchName = 'codex/tauri-scaffold-real-materialization'): void {
   const target = join(root, 'out');
   runGit(target, ['init']);
   runGit(target, ['add', 'package.json']);
@@ -211,7 +211,7 @@ test('Tauri scaffold materialize applies into a clean git worktree', () => {
   const output = result.stdout + result.stderr;
 
   assert.equal(result.status, 0, output);
-  assert.ok(output.includes('target git branch allowed for scaffold apply: codex/tauri-scaffold-fixture'));
+  assert.ok(output.includes('target git branch allowed for scaffold apply: codex/tauri-scaffold-real-materialization'));
   assert.ok(output.includes('target git worktree clean before scaffold apply'));
   assert.equal(readFileSync(join(root, 'out/src-tauri/Cargo.toml'), 'utf8'), '[dependencies]\ntauri = "2"\n');
 });
@@ -232,7 +232,30 @@ test('Tauri scaffold materialize refuses to apply from a non-scaffold git branch
   assert.ok(result.status !== 0, output);
   assert.ok(
     output.includes(
-      'target git branch must start with codex/tauri-scaffold- before scaffold apply (current: codex/phase2-tauri-pre-scaffold-integration)',
+      'target git branch must be codex/tauri-scaffold-real-materialization before scaffold apply (current: codex/phase2-tauri-pre-scaffold-integration)',
+    ),
+  );
+  assert.equal(existsSync(join(root, 'out/src-tauri/Cargo.toml')), false);
+  assert.equal(readFileSync(join(root, 'out/package.json'), 'utf8').includes('"@tauri-apps/api"'), false);
+});
+
+test('Tauri scaffold materialize refuses to apply from the preflight branch guard branch', () => {
+  const root = createFixture('branch-guard-branch');
+  writePlan(root);
+  writeTemplates(root);
+  writePackage(root);
+  commitTargetPackage(root, 'codex/tauri-scaffold-branch-guard');
+
+  const result = runMaterialize(
+    ['--target', 'out', '--apply', '--approval-token', 'APPLY_TAURI_SCAFFOLD'],
+    root,
+  );
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(
+    output.includes(
+      'target git branch must be codex/tauri-scaffold-real-materialization before scaffold apply (current: codex/tauri-scaffold-branch-guard)',
     ),
   );
   assert.equal(existsSync(join(root, 'out/src-tauri/Cargo.toml')), false);
