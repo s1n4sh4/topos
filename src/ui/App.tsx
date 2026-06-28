@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { nanoid } from 'nanoid';
 import { ModelStore } from '../model/store';
 import { CommandDispatcher } from '../commands/dispatch';
@@ -60,6 +60,10 @@ export function App() {
   const soleId = selection.size === 1 ? [...selection][0] : undefined;
   const soleObj = soleId ? snapshot.objects.get(soleId) : undefined;
   const lineEndpointObj = soleObj && (soleObj.type === 'line' || soleObj.type === 'arrow') ? soleObj : undefined;
+  const renderedObjects = useMemo(
+    () => renderObjects(snapshot, selection, editingId),
+    [snapshot, selection, editingId],
+  );
 
   const worldCenter = () => {
     const { wx, wy } = screenToWorld(window.innerWidth / 2, window.innerHeight / 2, camera);
@@ -139,7 +143,7 @@ export function App() {
         {...handlers}
       >
         <div ref={worldRef} className="world">
-          {renderObjects(snapshot, selection, editingId)}
+          {renderedObjects}
           {lineEndpointObj && (
             <LineEndpointHandles
               obj={lineEndpointObj}

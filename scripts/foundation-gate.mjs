@@ -6,6 +6,7 @@ const steps = [
   ['issue registry', 'npm', ['run', 'issues:gate']],
   ['strict boundaries', 'npm', ['run', 'strict:boundaries']],
   ['interaction hot path', 'npm', ['run', 'interaction:hotpath']],
+  ['render performance', 'npm', ['run', 'render:performance']],
   ['browser smoke manifest', 'npm', ['run', 'browser:smoke:manifest']],
   ['browser smoke result contract', 'npm', ['run', 'browser:smoke:results', '--', '--list-required']],
   ['Tauri scaffold plan', 'npm', ['run', 'tauri:scaffold:plan']],
