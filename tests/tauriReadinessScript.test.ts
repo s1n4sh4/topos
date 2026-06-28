@@ -382,7 +382,7 @@ test('Tauri readiness rejects scaffold contract drift', () => {
   assert.ok(output.includes('src/main.tauri.tsx must pass deps into bootstrapTesseraTauriApp'));
 });
 
-test('Tauri promotion gate includes scaffold dry-run checks before web gates', () => {
+test('Tauri promotion gate includes browser handoff, scaffold, and desktop smoke checks', () => {
   const result = runReadinessScript(['--list-gate']);
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -392,6 +392,9 @@ test('Tauri promotion gate includes scaffold dry-run checks before web gates', (
     commands.map((entry) => `${entry.command} ${entry.args.join(' ')}`),
     [
       'npm run issues:gate',
+      'npm run browser:smoke:manifest',
+      'npm run browser:smoke:results -- --list-required',
+      'npm run browser:smoke:template',
       'npm run browser:smoke:verified',
       'npm run tauri:approval:status',
       'npm run tauri:scaffold:plan',

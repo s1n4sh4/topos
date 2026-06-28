@@ -94,6 +94,9 @@ const scaffoldTokenChecks = [
 
 const promotionGateCommands = [
   ['npm', ['run', 'issues:gate']],
+  ['npm', ['run', 'browser:smoke:manifest']],
+  ['npm', ['run', 'browser:smoke:results', '--', '--list-required']],
+  ['npm', ['run', 'browser:smoke:template']],
   ['npm', ['run', 'browser:smoke:verified']],
   ['npm', ['run', 'tauri:approval:status']],
   ['npm', ['run', 'tauri:scaffold:plan']],

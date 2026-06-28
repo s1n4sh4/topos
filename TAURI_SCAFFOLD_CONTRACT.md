@@ -101,6 +101,8 @@ Before scaffold approval:
 - `npm run issues:gate`
 - `npm run foundation:gate`
 - `npm run browser:smoke:manifest`
+- `npm run browser:smoke:results -- --list-required`
+- `npm run browser:smoke:template`
 - `npm run browser:smoke:verified`
 - `npm run tauri:scaffold:plan`
 - `npm run tauri:scaffold:template`
@@ -108,6 +110,7 @@ Before scaffold approval:
 - `npm run tauri:approval:status`
 - `npm run tauri:smoke:manifest`
 - `npm run tauri:smoke:required`
+- `npm run tauri:smoke:template`
 - `npm run tauri:readiness`
 - `npm run tauri:gate`
 
@@ -130,9 +133,10 @@ Post-approval scaffold runbook:
 - `npm run tauri:smoke:results -- --result <file>`
 
 `npm run tauri:gate` remains the promotion gate and must pass before merging
-desktop work back into a stable integration branch. It runs the scaffold plan,
-template, materialize dry-run, and desktop smoke manifest checks before
-typecheck, tests, and build.
+desktop work back into a stable integration branch. It runs the browser smoke
+manifest, required scenario, template, and verified-result checks, then the
+scaffold plan, template, materialize dry-run, and desktop smoke manifest checks
+before typecheck, tests, and build.
 
 ## Desktop MVP Smoke
 
@@ -140,6 +144,8 @@ The first scaffold is not complete until these checks pass:
 
 - `npm run tauri:smoke:manifest`
 - `npm run tauri:smoke:required`
+- `npm run tauri:smoke:template`
+- `npm run tauri:smoke:results -- --result <file>`
 - `npm run tauri:gate`
 - `npm run browser:smoke:verified`
 - `npm run tauri:dev` launches the desktop shell

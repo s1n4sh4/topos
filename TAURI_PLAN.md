@@ -87,6 +87,8 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   - run `npm run issues:gate`
   - run `npm run foundation:gate`
   - run `npm run browser:smoke:manifest`
+  - run `npm run browser:smoke:results -- --list-required`
+  - run `npm run browser:smoke:template`
   - run `npm run browser:smoke:verified`
   - browser smoke includes the pre-scaffold web fallback: Open stays disabled
     without a native bridge, while Save/dirty still works through the in-memory
@@ -97,6 +99,7 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   - run `npm run tauri:approval:status`
   - run `npm run tauri:smoke:manifest`
   - run `npm run tauri:smoke:required`
+  - run `npm run tauri:smoke:template`
   - run `npm run tauri:readiness`
   - run `npm run tauri:gate`
   - this checks Node.js, npm, Rust compiler, Cargo, optional rustup, macOS
@@ -137,10 +140,11 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   `npm run tauri:dev`, `npm run tauri:smoke:template`, and
   `npm run tauri:smoke:results -- --result <file>`.
 - `npm run tauri:gate` is the promotion gate. It runs the issue registry gate,
-  scaffold approval status, scaffold plan, template, materialize dry-run, and
-  desktop smoke manifest checks before typecheck, tests, and build, so the Tauri
-  scaffold boundary stays checked from one entry point before and after the real
-  scaffold exists.
+  browser smoke manifest, required scenario, template, and verified-result
+  checks, then scaffold approval status, scaffold plan, template, materialize
+  dry-run, and desktop smoke manifest checks before typecheck, tests, and build,
+  so the Tauri scaffold boundary stays checked from one entry point before and
+  after the real scaffold exists.
 - `TAURI_DESKTOP_SMOKE_MANIFEST.json` tracks the desktop smoke scope. The
   manifest can be checked with `npm run tauri:smoke:manifest`; required
   scenarios can be listed with `npm run tauri:smoke:required`; pending runner
@@ -160,6 +164,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 
 - `npm run tauri:smoke:manifest` passes.
 - `npm run tauri:smoke:required` lists every required desktop smoke scenario.
+- `npm run tauri:smoke:template` emits a pending desktop smoke result template.
+- `npm run tauri:smoke:results -- --result <file>` validates desktop smoke
+  runner output.
 - `npm run tauri:gate` passes before and after the scaffold exists.
 - New document starts as untitled and dirty only after a model mutation.
 - The toolbar's dirty indicator follows `DocumentSession`, not ad hoc UI state.

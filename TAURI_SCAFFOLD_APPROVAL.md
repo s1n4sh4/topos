@@ -34,6 +34,8 @@ Run these before applying the scaffold:
 - `npm run issues:gate`
 - `npm run foundation:gate`
 - `npm run browser:smoke:manifest`
+- `npm run browser:smoke:results -- --list-required`
+- `npm run browser:smoke:template`
 - `npm run browser:smoke:verified`
 - `npm run tauri:scaffold:plan`
 - `npm run tauri:scaffold:template`
@@ -41,6 +43,7 @@ Run these before applying the scaffold:
 - `npm run tauri:approval:status`
 - `npm run tauri:smoke:manifest`
 - `npm run tauri:smoke:required`
+- `npm run tauri:smoke:template`
 - `npm run tauri:readiness`
 - `npm run tauri:gate`
 
