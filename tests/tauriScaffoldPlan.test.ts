@@ -258,6 +258,28 @@ test('Tauri scaffold plan rejects duplicate scaffold files', () => {
   assert.ok(output.includes('Duplicate scaffold file path: src/main.tauri.tsx'));
 });
 
+test('Tauri scaffold plan rejects post-approval runbook order drift', () => {
+  const root = createFixture('runbook-order-drift');
+  writePlan(root, {
+    postApprovalRunbook: [
+      'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
+      'npm install',
+      'npm run tauri:gate',
+      'npm run tauri:readiness',
+      'npm run tauri:dev',
+      'npm run tauri:smoke:template',
+      'npm run tauri:smoke:results -- --result <file>',
+    ],
+  });
+
+  const result = runPlan(['--plan', 'TAURI_SCAFFOLD_PLAN.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('postApprovalRunbook[2] must be npm run tauri:readiness'));
+  assert.ok(output.includes('postApprovalRunbook[3] must be npm run tauri:gate'));
+});
+
 test('Tauri scaffold plan rejects contract and package drift', () => {
   const root = createFixture('contract-drift');
   writePlan(root, {

@@ -12,6 +12,16 @@ const listPostApprovalRunbook = process.argv.includes('--list-post-approval-runb
 const failures = [];
 const passes = [];
 
+const requiredPostApprovalRunbook = [
+  'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
+  'npm install',
+  'npm run tauri:readiness',
+  'npm run tauri:gate',
+  'npm run tauri:dev',
+  'npm run tauri:smoke:template',
+  'npm run tauri:smoke:results -- --result <file>',
+];
+
 function getArgValue(flag) {
   const index = process.argv.indexOf(flag);
   if (index === -1) return null;
@@ -91,11 +101,30 @@ function validatePlan(plan) {
   requireString(plan.approvalChecklist, 'approvalChecklist');
   requireStringArray(plan.preApprovalGates, 'preApprovalGates');
   requireStringArray(plan.postApprovalRunbook, 'postApprovalRunbook');
+  validatePostApprovalRunbook(plan.postApprovalRunbook);
   validatePackageChanges(plan.packageChanges);
   validateScaffoldFiles(plan.scaffoldFiles);
   validateNativeCommands(plan.nativeCommands);
   requireStringArray(plan.desktopSmoke, 'desktopSmoke');
   requireStringArray(plan.nonGoals, 'nonGoals');
+}
+
+function validatePostApprovalRunbook(runbook) {
+  if (!isStringArray(runbook)) {
+    return;
+  }
+
+  if (runbook.length !== requiredPostApprovalRunbook.length) {
+    fail(`postApprovalRunbook must contain exactly ${requiredPostApprovalRunbook.length} steps`);
+  }
+
+  for (const [index, expected] of requiredPostApprovalRunbook.entries()) {
+    if (runbook[index] === expected) {
+      pass(`post-approval runbook step ${index + 1}: ${expected}`);
+    } else {
+      fail(`postApprovalRunbook[${index}] must be ${expected}`);
+    }
+  }
 }
 
 function validatePackageChanges(packageChanges) {
