@@ -165,6 +165,27 @@
             "committing text after blur still works",
             "browser text selection stays empty"
           ]
+        },
+        {
+          "id": "phase2-text-edit-transparent-background",
+          "title": "Text editor transparent background",
+          "issues": ["TESS-011"],
+          "requiredEvidenceTokens": [
+            "Text Editing Transparent Background",
+            "Before edit",
+            "During edit",
+            "editing background was transparent: `rgba(0, 0, 0, 0)`",
+            "focus border stayed visible",
+            "committed text included `transparent edit`",
+            "browser selection stayed empty"
+          ],
+          "assertions": [
+            "text edit mode does not force an opaque block background",
+            "text edit mode keeps a visible focus border on transparent background",
+            "text editing still mounts exactly one TipTap editor",
+            "committing text after blur still works",
+            "browser text selection stays empty"
+          ]
         }
       ]
     },

@@ -90,6 +90,20 @@
   evidence in `PHASE2_VERIFICATION.md`
   and covers it from `BROWSER_SMOKE_MANIFEST.json` / `BROWSER_SMOKE_RESULTS.json`.
 
+### TESS-011 — text block 编辑态背景应保持透明
+
+- Status: done
+- 完成状态: [x] 已完成
+- Phase: Phase 2
+- Source: User report 2026-06-28
+- Summary: 编辑 text block 时，block 背景不应被临时白底或其它编辑容器底色覆盖；如果画布背景有 grid，编辑态也应该透出 grid；如果背景没有 grid，就保持无底色。
+- Expected: text block 的静态态、选中态和编辑态都遵守同一背景语义：文本自身可以有必要的光标/选区/焦点 affordance，但 block 容器不应强制填充背景色。编辑态应能看见底层 canvas/grid，并且不影响文字可读性。
+- Fix: `codex/phase2-transparent-text-editing` removes the forced `background: '#fff'` from the text editing container while keeping the existing focus border and commit-on-blur editor behavior.
+- Verification: Playwright on `http://127.0.0.1:5174/` verified text edit mode reports transparent background `rgba(0, 0, 0, 0)`, keeps a visible `2px solid rgb(99, 102, 241)` focus border, mounts exactly one TipTap editor, commits typed text on blur, and leaves browser selection empty.
+- Current re-verification: This branch records Text Editing Transparent
+  Background evidence in `PHASE2_VERIFICATION.md` and covers it from
+  `BROWSER_SMOKE_MANIFEST.json` / `BROWSER_SMOKE_RESULTS.json`.
+
 ## Open
 
 ### TESS-006 — 公式和 Markdown 标记缺少成对快捷输入
@@ -131,16 +145,6 @@
 - Summary: 现在所有内容都进入同一个自由 canvas；用户希望有 Doc 和空白 Canvas 两种入口。Doc 底层仍可基于 canvas，但视觉和交互应更像 editor-like 文档；Canvas 入口则保持自由摆放。
 - Expected: 启动/新建时提供 Doc 和 Canvas 两个入口。Doc 模式以文档编辑体验为主，有更明确的阅读宽度、文本流或页面感；Canvas 模式保留无限画布、自由对象、pan/zoom 和空间组织。
 - Notes: 需要先定义同一 scene graph 下的 mode/session 表达方式，避免把 Doc 做成独立的非 canvas 文档系统；也要明确两种入口是否共享文件格式、命令层和对象模型。
-
-### TESS-011 — text block 编辑态背景应保持透明
-
-- Status: open
-- 完成状态: [ ] 未完成
-- Phase: Phase 2
-- Source: User report 2026-06-28
-- Summary: 编辑 text block 时，block 背景不应被临时白底或其它编辑容器底色覆盖；如果画布背景有 grid，编辑态也应该透出 grid；如果背景没有 grid，就保持无底色。
-- Expected: text block 的静态态、选中态和编辑态都遵守同一背景语义：文本自身可以有必要的光标/选区/焦点 affordance，但 block 容器不应强制填充背景色。编辑态应能看见底层 canvas/grid，并且不影响文字可读性。
-- Notes: 需要确认 focus ring、selection outline 和文本输入区域如何在透明背景上保持可见。建议把“可见焦点”放在边框/光标/handle 上，而不是靠填充底色。
 
 ### TESS-012 — Popout 应拆分为原处两个可独立拖动编辑的 text block
 

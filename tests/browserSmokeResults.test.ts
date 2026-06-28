@@ -122,6 +122,7 @@ test('browser smoke results lists required scenarios from the real manifest', ()
       'phase2-formula-double-click-edit',
       'phase2-object-clipboard',
       'phase2-text-floating-menu-removed',
+      'phase2-text-edit-transparent-background',
       'tauri-web-fallback-save-open-disabled',
     ],
   );
@@ -146,7 +147,7 @@ test('browser smoke results prints a pending result template from the real manif
   assert.equal(template.schemaVersion, 1);
   assert.equal(template.runner.mode, 'manual');
   assert.equal(template.runner.devServerUrl, 'http://127.0.0.1:5173/');
-  assert.equal(template.results.length, 9);
+  assert.equal(template.results.length, 10);
   assert.equal(template.results[0]?.id, 'phase1-marquee-multiselect-group-drag');
   assert.equal(template.results[0]?.status, 'pending');
   assert.ok(template.results[0]?.assertions.includes('marquee selects intersecting objects'));
@@ -160,6 +161,10 @@ test('browser smoke results prints a pending result template from the real manif
   assert.ok(textMenu);
   assert.ok(textMenu.assertions.includes('text edit mode does not render a per-object floating format menu'));
   assert.ok(textMenu.requiredEvidenceTokens.includes('committed text included `no floating menu`'));
+  const transparentText = template.results.find((result) => result.id === 'phase2-text-edit-transparent-background');
+  assert.ok(transparentText);
+  assert.ok(transparentText.assertions.includes('text edit mode does not force an opaque block background'));
+  assert.ok(transparentText.requiredEvidenceTokens.includes('focus border stayed visible'));
   const webFallback = template.results.find((result) => result.id === 'tauri-web-fallback-save-open-disabled');
   assert.ok(webFallback);
   assert.ok(webFallback.assertions.includes('web fallback has no native open picker and keeps Open disabled'));
@@ -177,6 +182,7 @@ test('browser smoke results validates the committed observed result file', () =>
   assert.ok(result.stdout.includes('source document matched: phase1-marquee-multiselect-group-drag'));
   assert.ok(result.stdout.includes('smoke passed: phase1-marquee-multiselect-group-drag'));
   assert.ok(result.stdout.includes('smoke passed: phase2-text-floating-menu-removed'));
+  assert.ok(result.stdout.includes('smoke passed: phase2-text-edit-transparent-background'));
   assert.ok(result.stdout.includes('smoke passed: tauri-web-fallback-save-open-disabled'));
   assert.ok(result.stdout.includes('evidence tokens covered: tauri-web-fallback-save-open-disabled'));
   assert.ok(result.stdout.includes('source evidence tokens covered: tauri-web-fallback-save-open-disabled'));

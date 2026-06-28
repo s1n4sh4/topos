@@ -156,6 +156,21 @@ handle adornments that follow body-drag transforms, and one-step undo for endpoi
   returned to `0`, committed text included `no floating menu`, floating format
   menu count stayed `0`, and browser selection stayed empty.
 
+### Text Editing Transparent Background
+
+- Runtime: Vite dev server at `http://127.0.0.1:5174/` after restart, with
+  IndexedDB cleared before the scenario.
+- Before edit: seed text had transparent static background, text object count
+  was `1`, and browser selection stayed empty.
+- During edit: double-clicking the seed text opened exactly one TipTap editor:
+  `.obj.text.editing` count was `1`, `.tiptap-edit` count was `1`, editing
+  background was transparent: `rgba(0, 0, 0, 0)`, the focus border stayed
+  visible as `2px solid rgb(99, 102, 241)`, and browser selection stayed empty.
+- After commit: typing `transparent edit` and clicking empty space unmounted the
+  editor, committed text included `transparent edit`, static text background was
+  still transparent, and browser selection stayed empty.
+
 Conclusion: inline math, formula double-click editing, and object clipboard
 copy/paste/cut still pass on top of the current Tauri gate branch, and text
-editing no longer renders a per-object floating format menu.
+editing no longer renders a per-object floating format menu or forced opaque
+editing background.

@@ -106,7 +106,6 @@ export function TextObjectEditor({ obj, isNew, dispatcher, commitRef, onExit }: 
         width: obj.w,
         boxSizing: 'border-box',
         padding: 8,
-        background: '#fff',
         border: '2px solid #6366f1',
         borderRadius: 4,
         outline: 'none',

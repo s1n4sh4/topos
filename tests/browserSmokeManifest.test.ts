@@ -83,6 +83,7 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
       'phase2-formula-double-click-edit',
       'phase2-object-clipboard',
       'phase2-text-floating-menu-removed',
+      'phase2-text-edit-transparent-background',
       'tauri-web-fallback-save-open-disabled',
     ],
   );
@@ -99,6 +100,10 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
   assert.ok(textMenu);
   assert.ok(textMenu.assertions.includes('text edit mode does not render a per-object floating format menu'));
   assert.ok(textMenu.requiredEvidenceTokens.includes('floating format menu count stayed `0`'));
+  const transparentText = scenarios.find((scenario) => scenario.id === 'phase2-text-edit-transparent-background');
+  assert.ok(transparentText);
+  assert.ok(transparentText.assertions.includes('text edit mode does not force an opaque block background'));
+  assert.ok(transparentText.requiredEvidenceTokens.includes('editing background was transparent: `rgba(0, 0, 0, 0)`'));
   const webFallback = scenarios.find((scenario) => scenario.id === 'tauri-web-fallback-save-open-disabled');
   assert.ok(webFallback);
   assert.equal(webFallback.phase, 'Tauri Pre-Scaffold');
