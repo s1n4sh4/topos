@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import process from 'node:process';
 
 const steps = [
+  ['issue registry', 'npm', ['run', 'issues:gate']],
   ['strict boundaries', 'npm', ['run', 'strict:boundaries']],
   ['interaction hot path', 'npm', ['run', 'interaction:hotpath']],
   ['browser smoke manifest', 'npm', ['run', 'browser:smoke:manifest']],

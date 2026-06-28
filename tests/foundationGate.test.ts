@@ -23,6 +23,7 @@ test('foundation gate keeps the Phase 1/2 and Tauri readiness checks together', 
   assert.deepEqual(
     steps.map((step) => `${step.command} ${step.args.join(' ')}`),
     [
+      'npm run issues:gate',
       'npm run strict:boundaries',
       'npm run interaction:hotpath',
       'npm run browser:smoke:manifest',

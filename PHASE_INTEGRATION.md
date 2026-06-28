@@ -52,6 +52,8 @@ older broad Phase 2/3 prototype branch.
   `codex/phase-smoke-gate-manifest`
 - Current Phase 1/2 browser smoke result gate:
   `codex/phase1-2-smoke-result-gate`
+- Current Phase 1/2 issue registry gate:
+  `codex/phase-issue-registry-gate`
 - Verified slices merged here:
   - `codex/phase2-line-arrow-core`
   - `codex/phase2-text-formula-core`
@@ -108,6 +110,7 @@ older broad Phase 2/3 prototype branch.
 | Branch | Status | Verification |
 | --- | --- | --- |
 | `codex/phase1-2-foundation-gates` | current foundation integration | Merges `codex/phase1-strict-boundary-gate`, `codex/phase2-hotpath-hardening`, and `codex/tauri-readiness-gate` onto `codex/phase2-interaction-regression-verification`. `npm run foundation:gate` runs strict boundary audit, interaction hot-path audit, browser smoke manifest validation, browser smoke result contract validation, Tauri scaffold dry-run plan validation, Tauri scaffold template validation, Tauri scaffold materialize dry-run, Tauri desktop smoke manifest validation, Tauri desktop smoke result contract validation, typecheck, tests, build, and Tauri readiness; `npm run tauri:gate` remains the scaffold promotion gate. |
+| `codex/phase-issue-registry-gate` | verified separately | Adds `npm run issues:gate` and wires it into `npm run foundation:gate` so `ISSUES.md`, `BROWSER_SMOKE_MANIFEST.json`, and `PHASE_INTEGRATION.md` cannot drift: Done/Open sections must match statuses, required issue fields must be present, Phase 2 done issues must be covered by browser smoke scenarios, Open issues cannot be claimed by smoke scenarios, and referenced `codex/*` branches must be registered. Verified with `npm run issues:gate`, `npm run test`, and `npm run foundation:gate`. |
 
 ## Next Candidate Slices
 

@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
+    "issues:gate": "node scripts/issues-gate.mjs",
     "strict:boundaries": "node scripts/strict-boundary-audit.mjs",
     "interaction:hotpath": "node scripts/interaction-hotpath-audit.mjs",
     "browser:smoke:manifest": "node scripts/browser-smoke-manifest.mjs",
