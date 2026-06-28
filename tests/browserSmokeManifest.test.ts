@@ -90,6 +90,7 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
       'phase2-toolbar-menu-groups',
       'phase2-doc-canvas-workspace-entry',
       'tauri-web-fallback-save-open-disabled',
+      'tauri-fake-native-open-save',
     ],
   );
   assert.ok(scenarios.every((scenario) => scenario.assertions.length > 0));
@@ -145,6 +146,13 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
   assert.equal(webFallback.sourceDocument, 'TAURI_PRE_SCAFFOLD_VERIFICATION.md');
   assert.ok(webFallback.assertions.includes('web fallback has no native open picker and keeps Open disabled'));
   assert.ok(webFallback.requiredEvidenceTokens.includes('Open button disabled after save in web fallback: `true`'));
+  const fakeNative = scenarios.find((scenario) => scenario.id === 'tauri-fake-native-open-save');
+  assert.ok(fakeNative);
+  assert.equal(fakeNative.phase, 'Tauri Pre-Scaffold');
+  assert.equal(fakeNative.sourceDocument, 'TAURI_FAKE_NATIVE_VERIFICATION.md');
+  assert.ok(fakeNative.assertions.includes('Open reads a native .topos path, replaces the scene, and clears undo history'));
+  assert.ok(fakeNative.requiredEvidenceTokens.includes('Save wrote current native path `/tmp/native-open.topos`'));
+  assert.ok(fakeNative.requiredEvidenceTokens.includes('Open cancel did not read another file: `true`'));
 });
 
 test('Tauri desktop smoke manifest lists required desktop promotion scenarios', () => {

@@ -336,6 +336,40 @@
           ]
         }
       ]
+    },
+    {
+      "id": "tauri-fake-native-browser-bridge",
+      "phase": "Tauri Pre-Scaffold",
+      "sourceDocument": "TAURI_FAKE_NATIVE_VERIFICATION.md",
+      "scenarios": [
+        {
+          "id": "tauri-fake-native-open-save",
+          "title": "Fake native bridge open and save",
+          "requiredEvidenceTokens": [
+            "Fake Native Open And Save",
+            "Open button enabled with fake native bridge: `true`",
+            "Save As default name was `Untitled.topos`",
+            "Save As wrote `/tmp/native-save.topos`",
+            "Open loaded `native-open.topos`",
+            "Open read path `/tmp/native-open.topos`",
+            "Open loaded text `Native opened text`",
+            "Undo disabled after open: `true`",
+            "Open button disabled while opened document was dirty: `true`",
+            "Save wrote current native path `/tmp/native-open.topos`",
+            "Save did not request another save path after open: `true`",
+            "Open cancel kept current document: `true`",
+            "Open cancel did not read another file: `true`"
+          ],
+          "assertions": [
+            "installing the fake native bridge before mount enables native repository mode",
+            "Save on an untitled native document uses the Save As picker and writes .topos",
+            "Open reads a native .topos path, replaces the scene, and clears undo history",
+            "dirty native documents disable Open until saved",
+            "saving an opened native document writes the existing path without another picker",
+            "Open picker cancellation keeps the current document unchanged"
+          ]
+        }
+      ]
     }
   ]
 }

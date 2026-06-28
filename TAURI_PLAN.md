@@ -72,7 +72,9 @@ the clean Phase 2 schema instead of merging that older branch directly.
     `globalThis.__TOPOS_NATIVE_FILE_BRIDGE__` before React mounts
   - Playwright fake-native smoke verified that the installed bridge enables
     Open, loads a `.topos` file, clears undo on open, disables Open while
-    dirty, and saves back to the current document path
+    dirty, and saves back to the current document path. The checked artifact is
+    `TAURI_FAKE_NATIVE_VERIFICATION.md` plus the
+    `tauri-fake-native-open-save` scenario in `BROWSER_SMOKE_MANIFEST.json`.
 - App bootstrap boundary
   - `src/ui/mountApp.tsx` exports `mountToposApp(...)`
   - web `src/main.tsx` imports CSS/fonts and calls `mountToposApp()`
@@ -109,6 +111,10 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   - browser smoke includes the pre-scaffold web fallback: Open stays disabled
     without a native bridge, while Save/dirty still works through the in-memory
     repository
+  - browser smoke includes the fake-native bridge path: installing
+    `__TOPOS_NATIVE_FILE_BRIDGE__` before mount enables Open/Save As, Open
+    clears undo history, current-document Save writes the native path, and
+    cancellation preserves the current document
   - run `npm run tauri:scaffold:plan`
   - run `npm run tauri:scaffold:template`
   - run `npm run tauri:scaffold:materialize`

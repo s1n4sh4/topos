@@ -4,7 +4,7 @@
     "name": "documented-playwright-browser-smoke",
     "mode": "playwright-plus-recorded-verification",
     "devServerUrl": "http://127.0.0.1:5173/",
-    "commit": "codex/phase2-doc-canvas-entry pre-commit verification"
+    "commit": "codex/tauri-fake-native-browser-smoke pre-commit verification"
   },
   "results": [
     {
@@ -227,6 +227,22 @@
       ],
       "evidence": [
         "TAURI_PRE_SCAFFOLD_VERIFICATION.md records Web Fallback Save And Open Disabled on http://127.0.0.1:5174/: Open button disabled in web fallback: `true`, Dirty title after create: `true`, Save button enabled after create: `true`, Open button disabled after save in web fallback: `true`, Save cleared dirty title: `true`, and object count stayed `5`."
+      ]
+    },
+    {
+      "id": "tauri-fake-native-open-save",
+      "status": "passed",
+      "sourceDocument": "TAURI_FAKE_NATIVE_VERIFICATION.md",
+      "assertions": [
+        "installing the fake native bridge before mount enables native repository mode",
+        "Save on an untitled native document uses the Save As picker and writes .topos",
+        "Open reads a native .topos path, replaces the scene, and clears undo history",
+        "dirty native documents disable Open until saved",
+        "saving an opened native document writes the existing path without another picker",
+        "Open picker cancellation keeps the current document unchanged"
+      ],
+      "evidence": [
+        "TAURI_FAKE_NATIVE_VERIFICATION.md records Fake Native Open And Save on http://127.0.0.1:5173/: Open button enabled with fake native bridge: `true`; Save As default name was `Untitled.topos`; Save As wrote `/tmp/native-save.topos`; Open loaded `native-open.topos`; Open read path `/tmp/native-open.topos`; Open loaded text `Native opened text`; Undo disabled after open: `true`; Open button disabled while opened document was dirty: `true`; Save wrote current native path `/tmp/native-open.topos`; Save did not request another save path after open: `true`; Open cancel kept current document: `true`; Open cancel did not read another file: `true`."
       ]
     }
   ]
