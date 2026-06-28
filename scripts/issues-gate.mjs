@@ -16,6 +16,7 @@ const issues = parseIssues(issuesText);
 const scenarios = flattenScenarios(manifest);
 
 validateIssues();
+validatePhaseIntegrationCandidates();
 
 if (failures.length > 0) {
   console.error('Topos issue registry gate failed');
@@ -101,6 +102,40 @@ function validateDoneIssue(issue, linkedDoneIssueIds) {
   }
 }
 
+function validatePhaseIntegrationCandidates() {
+  const marker = '## Next Candidate Slices';
+  const markerIndex = phaseIntegrationText.indexOf(marker);
+  if (markerIndex === -1) {
+    fail(`${phaseIntegrationPath} missing ${marker}`);
+    return;
+  }
+
+  const registeredText = phaseIntegrationText.slice(0, markerIndex);
+  const candidateText = phaseIntegrationText.slice(markerIndex);
+  const registeredBranches = new Set(branchRefsIn(registeredText));
+  const seenCandidates = new Set();
+  const candidateBranches = branchRefsIn(candidateText);
+
+  if (candidateBranches.length === 0) {
+    fail(`${phaseIntegrationPath} Next Candidate Slices must include at least one concrete codex/* branch`);
+    return;
+  }
+
+  for (const branch of candidateBranches) {
+    if (seenCandidates.has(branch)) {
+      fail(`duplicate next candidate branch: ${branch}`);
+      continue;
+    }
+    seenCandidates.add(branch);
+
+    if (registeredBranches.has(branch)) {
+      fail(`next candidate branch is already registered before Next Candidate Slices: ${branch}`);
+    } else {
+      pass(`next candidate branch not already registered: ${branch}`);
+    }
+  }
+}
+
 function parseIssues(text) {
   const entries = [];
   const headingPattern = /^### (TESS-\d{3})\s+(.+)$/gm;
@@ -125,11 +160,15 @@ function parseIssues(text) {
       fix: fieldValue(body, 'Fix'),
       verification: fieldValue(body, 'Verification'),
       currentReverification: fieldValue(body, 'Current re-verification'),
-      branchRefs: [...body.matchAll(/`(codex\/[^`]+)`/g)].map((branchMatch) => branchMatch[1]),
+      branchRefs: branchRefsIn(body),
     });
   }
 
   return entries;
+}
+
+function branchRefsIn(text) {
+  return [...text.matchAll(/`(codex\/[^`]+)`/g)].map((branchMatch) => branchMatch[1]);
 }
 
 function sectionFor(text, issueIndex) {

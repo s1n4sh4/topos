@@ -112,6 +112,8 @@ older broad Phase 2/3 prototype branch.
   `codex/phase1-2-smoke-result-gate`
 - Current Phase 1/2 issue registry gate:
   `codex/phase-issue-registry-gate`
+- Current phase integration candidate gate:
+  `codex/phase-integration-candidate-gate`
 - Verified slices merged here:
   - `codex/phase2-line-arrow-core`
   - `codex/phase2-text-formula-core`
@@ -205,27 +207,19 @@ older broad Phase 2/3 prototype branch.
 | --- | --- | --- |
 | `codex/phase1-2-foundation-gates` | current foundation integration | Merges `codex/phase1-strict-boundary-gate`, `codex/phase2-hotpath-hardening`, and `codex/tauri-readiness-gate` onto `codex/phase2-interaction-regression-verification`. `npm run foundation:gate` runs strict boundary audit, interaction hot-path audit, browser smoke manifest validation, browser smoke result contract validation, browser smoke template source-evidence validation, committed browser smoke result and provenance validation, Tauri scaffold dry-run plan validation, Tauri scaffold template validation, Tauri scaffold materialize dry-run, Tauri scaffold approval status, Tauri desktop smoke manifest validation, Tauri desktop smoke result contract validation, Tauri desktop smoke template source-evidence validation, typecheck, tests, build, and Tauri readiness; `npm run tauri:gate` remains the scaffold promotion gate. |
 | `codex/phase-issue-registry-gate` | verified separately | Adds `npm run issues:gate` and wires it into `npm run foundation:gate` so `ISSUES.md`, `BROWSER_SMOKE_MANIFEST.json`, and `PHASE_INTEGRATION.md` cannot drift: Done/Open sections must match statuses, required issue fields must be present, Phase 2 done issues must be covered by browser smoke scenarios, Open issues cannot be claimed by smoke scenarios, and referenced `codex/*` branches must be registered. Verified with `npm run issues:gate`, `npm run test`, and `npm run foundation:gate`. |
+| `codex/phase-integration-candidate-gate` | verified separately | Extends `npm run issues:gate` so `PHASE_INTEGRATION.md` cannot list a branch under Next Candidate Slices after that branch is already registered earlier as Current or verified. This keeps the next-step handoff focused on actual remaining work. Verified with `npm run issues:gate`, `npm run test`, `git diff --check`, `npm run foundation:gate`, and `npm run tauri:gate`. |
 | `codex/phase2-tauri-pre-scaffold-integration` | current pre-scaffold integration | Integrates `codex/phase2-popout-split-text-blocks` and `codex/tauri-fake-native-browser-smoke` on top of `codex/phase2-doc-canvas-entry`, so the browser smoke registry contains both `phase2-text-block-popout-split` for `TESS-012` and `tauri-fake-native-open-save` for the pre-scaffold native bridge path. Verified with `npm run typecheck`, `npm run browser:smoke:manifest`, `npm run browser:smoke:verified`, `npm run issues:gate`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. |
 
 ## Next Candidate Slices
 
 Merge only one verified capability at a time:
 
-- `codex/tauri-storage-phase2-adapter`, adapted from the older storage prep
-  design onto the current structured text/formula schema, after file
-  round-trip/open-save tests pass.
-- `codex/document-session-ui-wiring`, after session dirty-state tests and
-  browser toolbar smoke pass.
-- `codex/native-document-repository-bridge`, after fake-bridge tests prove
-  native path refs, file filters, read/write, and picker cancellation semantics.
-- `codex/runtime-document-repository-wiring`, after runtime factory tests and a
-  browser smoke prove the web fallback keeps Open disabled and Save/dirty still
-  works.
-- `codex/app-bootstrap-entrypoint`, after root resolution tests and build prove
-  web entry still mounts through the shared `mountTesseraApp()` boundary.
-- `codex/tauri-bootstrap-contract`, after tests prove the native bridge is
-  installed before mount and runtime repository selection is native during
-  bootstrap.
+- `codex/phase1-line-arrow-regression-gate`, after its centered endpoint-handle
+  body-drag regression gate is reviewed for integration into the current
+  Phase 2/Tauri pre-scaffold line.
+- Phase 3 resize-handle admission slice for `TESS-014`, only when Phase 3
+  selection/resize handles return; the slice must reuse the existing
+  `data-adornment-for` hot path and add browser smoke evidence before merge.
 - Real Tauri scaffold slice, after explicitly approving the dependency boundary
   in `TAURI_SCAFFOLD_CONTRACT.md`. This is the first step expected to add
   `@tauri-apps/*` packages and `src-tauri/`.
