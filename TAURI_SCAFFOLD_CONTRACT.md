@@ -11,6 +11,10 @@ that the plan, this file, `TAURI_PLAN.md`, and `package.json` stay aligned.
 tauri:scaffold:materialize` dry-runs the template-to-destination file copy and
 planned `package.json` changes so the approved scaffold can be created
 deterministically.
+`TAURI_SCAFFOLD_APPROVAL.md` is the human review checklist for the same
+dependency boundary, and `npm run tauri:scaffold:plan` verifies that it stays
+aligned with the planned packages, scaffold files, commands, smoke scope,
+non-goals, and approval token.
 Once scaffold files or planned package entries exist, the dry-run also verifies
 that they still match the templates and planned package values.
 

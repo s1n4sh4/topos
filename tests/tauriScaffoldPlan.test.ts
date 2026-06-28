@@ -73,6 +73,32 @@ function createFixture(name: string): string {
       'tauri build',
     ].join('\n'),
   );
+  writeText(
+    root,
+    'TAURI_SCAFFOLD_APPROVAL.md',
+    [
+      '@tauri-apps/api',
+      '@tauri-apps/plugin-dialog',
+      '@tauri-apps/cli',
+      'src/main.tauri.tsx',
+      'src-tauri/Cargo.toml',
+      'tessera_read_text_file',
+      'tessera_write_text_file',
+      'path',
+      'contents',
+      'tauri:dev',
+      'tauri dev',
+      'tauri:build',
+      'tauri build',
+      'npm run foundation:gate',
+      'npm run browser:smoke:manifest',
+      'npm run tauri:scaffold:plan',
+      'npm run tauri:gate',
+      'sync',
+      'APPLY_TAURI_SCAFFOLD',
+      'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
+    ].join('\n'),
+  );
   return root;
 }
 
@@ -86,6 +112,7 @@ function writePlan(root: string, overrides: Record<string, unknown> = {}): void 
   const plan = {
     schemaVersion: 1,
     approvalRequired: true,
+    approvalChecklist: 'TAURI_SCAFFOLD_APPROVAL.md',
     preApprovalGates: [
       'npm run foundation:gate',
       'npm run browser:smoke:manifest',
@@ -217,4 +244,18 @@ test('Tauri scaffold plan rejects contract and package drift', () => {
   assert.ok(output.includes('missing documentation token: npm run missing:gate'));
   assert.ok(output.includes('pre-approval package script missing: missing:gate'));
   assert.ok(output.includes('missing documentation token: tessera_missing_command'));
+});
+
+test('Tauri scaffold plan rejects approval checklist drift', () => {
+  const root = createFixture('approval-drift');
+  writeText(root, 'TAURI_SCAFFOLD_APPROVAL.md', 'npm run foundation:gate\n');
+  writePlan(root);
+
+  const result = runPlan(['--plan', 'TAURI_SCAFFOLD_PLAN.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('missing documentation token: APPLY_TAURI_SCAFFOLD'));
+  assert.ok(output.includes('missing documentation token: @tauri-apps/api'));
+  assert.ok(output.includes('missing documentation token: src/main.tauri.tsx'));
 });

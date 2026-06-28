@@ -1,6 +1,7 @@
 {
   "schemaVersion": 1,
   "approvalRequired": true,
+  "approvalChecklist": "TAURI_SCAFFOLD_APPROVAL.md",
   "preApprovalGates": [
     "npm run foundation:gate",
     "npm run browser:smoke:manifest",

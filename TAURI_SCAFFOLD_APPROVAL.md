@@ -1,0 +1,89 @@
+# Tessera Tauri Scaffold Approval Checklist
+
+This file is the review packet for the first real Tauri scaffold. It is not
+approval by itself; it records the exact boundary that must be explicitly
+approved before adding Tauri packages or `src-tauri/`.
+
+## Approval Scope
+
+Approving this scaffold means approving only the following package changes:
+
+- `dependencies.@tauri-apps/api`: `2`
+- `dependencies.@tauri-apps/plugin-dialog`: `2`
+- `devDependencies.@tauri-apps/cli`: `2`
+- `scripts.tauri:dev`: `tauri dev`
+- `scripts.tauri:build`: `tauri build`
+
+Approving this scaffold means approving only these new app files:
+
+- `src-tauri/Cargo.toml`
+- `src-tauri/tauri.conf.json`
+- `src-tauri/src/lib.rs`
+- `src/main.tauri.tsx`
+
+The native command boundary stays fixed:
+
+- `tessera_read_text_file` with `{ path }` returning `Result<String, String>`
+- `tessera_write_text_file` with `{ path, contents }` returning
+  `Result<(), String>`
+
+## Pre-Approval Gates
+
+Run these before applying the scaffold:
+
+- `npm run foundation:gate`
+- `npm run browser:smoke:manifest`
+- `npm run tauri:scaffold:plan`
+- `npm run tauri:scaffold:template`
+- `npm run tauri:scaffold:materialize`
+- `npm run tauri:smoke:manifest`
+- `npm run tauri:smoke:required`
+- `npm run tauri:readiness`
+- `npm run tauri:gate`
+
+The dry-run must report no existing `src-tauri/` destination files and no
+premature Tauri package entries before approval.
+
+## Apply Command
+
+After explicit approval, the scaffold should be created with:
+
+```sh
+npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD
+```
+
+Then run `npm install` so `package-lock.json` records the approved
+`@tauri-apps/api`, `@tauri-apps/plugin-dialog`, and `@tauri-apps/cli` entries in
+the same scaffold slice.
+
+Stop instead of continuing if materialize reports an existing destination file,
+package conflict, template drift, package drift, or any unplanned dependency.
+
+## Desktop Smoke
+
+The first scaffold slice is not promotable until this scope is checked:
+
+- `npm run tauri:smoke:manifest`
+- `npm run tauri:smoke:required`
+- `npm run tauri:smoke:template`
+- `npm run tauri:smoke:results -- --result <file>`
+- `npm run tauri:gate`
+- `npm run tauri:dev launches the desktop shell`
+- `Save As writes a .tessera file and marks the document clean`
+- `Open validates a .tessera file before replacing the scene`
+- `Open clears undo/redo history from the previous document`
+- `picker cancellation leaves the current dirty document intact`
+- `close/reopen restores object positions, z-order, text, formulas, and shapes`
+- `Phase 1 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass`
+- `Phase 2 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass`
+
+## Non-Goals
+
+Do not add these in the first scaffold slice:
+
+- `plugin loading`
+- `export`
+- `auto-updater`
+- `multi-window behavior`
+- `sync`
+- `new document model`

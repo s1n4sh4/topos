@@ -109,6 +109,10 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - `TAURI_SCAFFOLD_PLAN.json` is the machine-readable dry-run plan for the first
   scaffold; `npm run tauri:scaffold:plan` validates that it stays aligned with
   this document, `TAURI_SCAFFOLD_CONTRACT.md`, and `package.json`.
+- `TAURI_SCAFFOLD_APPROVAL.md` is the review packet for the dependency approval
+  step; `npm run tauri:scaffold:plan` also verifies that it names the approved
+  packages, scaffold files, native commands, smoke scope, non-goals, and
+  `APPLY_TAURI_SCAFFOLD` apply command.
 - `templates/tauri-scaffold/` contains the planned scaffold file templates;
   `npm run tauri:scaffold:template` validates those templates against
   `TAURI_SCAFFOLD_PLAN.json` before they are copied into the real app tree.

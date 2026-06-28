@@ -87,6 +87,7 @@ function validatePlan(plan) {
     fail('approvalRequired must be true');
   }
 
+  requireString(plan.approvalChecklist, 'approvalChecklist');
   requireStringArray(plan.preApprovalGates, 'preApprovalGates');
   validatePackageChanges(plan.packageChanges);
   validateScaffoldFiles(plan.scaffoldFiles);
@@ -174,32 +175,60 @@ function checkDocs(plan) {
 
   const contractText = readRequiredDoc(contractPath);
   const tauriPlanText = readRequiredDoc(tauriPlanPath);
-  const combinedDocs = `${contractText}\n${tauriPlanText}`;
+  const approvalChecklistPath = typeof plan.approvalChecklist === 'string' ? plan.approvalChecklist : '';
+  const approvalText = approvalChecklistPath ? readRequiredDoc(approvalChecklistPath) : '';
+  const combinedDocs = `${contractText}\n${tauriPlanText}\n${approvalText}`;
+
+  checkContains(
+    approvalText,
+    'APPLY_TAURI_SCAFFOLD',
+    'approval token documented: APPLY_TAURI_SCAFFOLD',
+  );
+  checkContains(
+    approvalText,
+    'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
+    'approval apply command documented',
+  );
 
   for (const gate of plan.preApprovalGates ?? []) {
     checkContains(combinedDocs, gate, `pre-approval gate documented: ${gate}`);
+    checkContains(approvalText, gate, `approval pre-approval gate documented: ${gate}`);
   }
 
   for (const section of ['dependencies', 'devDependencies']) {
     for (const name of Object.keys(plan.packageChanges?.[section] ?? {})) {
       checkContains(contractText, name, `${section} documented: ${name}`);
+      checkContains(approvalText, name, `approval ${section} documented: ${name}`);
     }
   }
 
   for (const [script, command] of Object.entries(plan.packageChanges?.scripts ?? {})) {
     checkContains(combinedDocs, script, `script documented: ${script}`);
     checkContains(combinedDocs, command, `script command documented: ${command}`);
+    checkContains(approvalText, script, `approval script documented: ${script}`);
+    checkContains(approvalText, command, `approval script command documented: ${command}`);
   }
 
   for (const file of plan.scaffoldFiles ?? []) {
     checkContains(contractText, file.path, `scaffold file documented: ${file.path}`);
+    checkContains(approvalText, file.path, `approval scaffold file documented: ${file.path}`);
   }
 
   for (const command of plan.nativeCommands ?? []) {
     checkContains(contractText, command.name, `native command documented: ${command.name}`);
+    checkContains(approvalText, command.name, `approval native command documented: ${command.name}`);
     for (const arg of command.args) {
       checkContains(contractText, arg, `native command arg documented: ${command.name}.${arg}`);
+      checkContains(approvalText, arg, `approval native command arg documented: ${command.name}.${arg}`);
     }
+  }
+
+  for (const smoke of plan.desktopSmoke ?? []) {
+    checkContains(approvalText, smoke, `approval desktop smoke documented: ${smoke}`);
+  }
+
+  for (const nonGoal of plan.nonGoals ?? []) {
+    checkContains(approvalText, nonGoal, `approval non-goal documented: ${nonGoal}`);
   }
 }
 
