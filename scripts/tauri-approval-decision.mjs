@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import process from 'node:process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -66,6 +67,8 @@ console.log('Topos Tauri approval decision check');
 console.log(`target: ${targetRoot}`);
 console.log('mode: read-only');
 
+const readOnlyBefore = inspectReadOnlyState();
+
 for (const step of steps) {
   console.log('');
   console.log(`> ${step.name}: ${formatCommand(process.execPath, step.args)}`);
@@ -84,6 +87,17 @@ for (const step of steps) {
   }
 }
 
+const readOnlyFailures = compareReadOnlyState(readOnlyBefore, inspectReadOnlyState());
+if (readOnlyFailures.length > 0) {
+  for (const failure of readOnlyFailures) {
+    console.error(failure);
+  }
+  console.error('approval decision failed: read-only boundary was violated');
+  process.exit(1);
+}
+
+console.log('');
+console.log('ok read-only guard: target git status, package.json, and planned scaffold files unchanged');
 console.log('');
 console.log('approval decision check passed; explicit approval is still required before scaffold apply');
 
@@ -99,4 +113,85 @@ function formatCommand(command, args) {
 
 function formatArg(value) {
   return /\s/.test(value) ? JSON.stringify(value) : value;
+}
+
+function inspectReadOnlyState() {
+  return {
+    gitStatus: inspectGitStatus(),
+    packageJsonText: readIfExists(resolve(targetRoot, packageJsonPath)),
+    plannedScaffoldFiles: collectPlannedScaffoldFileStates(),
+  };
+}
+
+function inspectGitStatus() {
+  const inside = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], {
+    cwd: targetRoot,
+    encoding: 'utf8',
+  });
+
+  if (inside.status !== 0 || inside.stdout.trim() !== 'true') {
+    return null;
+  }
+
+  const status = spawnSync('git', ['status', '--porcelain=v1', '--untracked-files=all'], {
+    cwd: targetRoot,
+    encoding: 'utf8',
+  });
+
+  return status.status === 0 ? status.stdout : null;
+}
+
+function collectPlannedScaffoldFileStates() {
+  const plan = readJsonIfExists(resolve(targetRoot, planPath));
+  if (!plan || !Array.isArray(plan.scaffoldFiles)) {
+    return [];
+  }
+
+  return plan.scaffoldFiles
+    .filter((file) => isRecord(file) && typeof file.path === 'string')
+    .map((file) => ({
+      path: file.path,
+      exists: existsSync(resolve(targetRoot, file.path)),
+    }));
+}
+
+function compareReadOnlyState(before, after) {
+  const failures = [];
+
+  if (before.gitStatus !== null && after.gitStatus !== null && before.gitStatus !== after.gitStatus) {
+    failures.push('approval decision read-only violation: target git status changed');
+  }
+
+  if (before.packageJsonText !== after.packageJsonText) {
+    failures.push(`approval decision read-only violation: ${packageJsonPath} changed`);
+  }
+
+  const beforeFiles = new Map(before.plannedScaffoldFiles.map((file) => [file.path, file.exists]));
+  for (const file of after.plannedScaffoldFiles) {
+    if (beforeFiles.has(file.path) && beforeFiles.get(file.path) !== file.exists) {
+      failures.push(`approval decision read-only violation: planned scaffold file state changed: ${file.path}`);
+    }
+  }
+
+  return failures;
+}
+
+function readIfExists(path) {
+  return existsSync(path) ? readFileSync(path, 'utf8') : null;
+}
+
+function readJsonIfExists(path) {
+  if (!existsSync(path)) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function isRecord(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

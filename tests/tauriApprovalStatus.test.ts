@@ -333,6 +333,7 @@ test('Tauri approval decision runs the read-only ready, preflight, and packet ch
   assert.ok(result.stdout.includes('> approval ready:'));
   assert.ok(result.stdout.includes('> apply preflight:'));
   assert.ok(result.stdout.includes('> approval packet:'));
+  assert.ok(result.stdout.includes('ok read-only guard: target git status, package.json, and planned scaffold files unchanged'));
   assert.ok(result.stdout.includes('approval decision check passed; explicit approval is still required before scaffold apply'));
 });
 

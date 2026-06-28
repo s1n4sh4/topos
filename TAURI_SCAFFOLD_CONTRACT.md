@@ -44,7 +44,10 @@ be safe relative slash paths, planned scaffold files must declare
 before an approval packet can be treated as ready.
 `npm run tauri:approval:decision` is the final read-only go/no-go check before
 granting scaffold approval; it runs approval-ready, apply-preflight, and the
-approval packet without writing files.
+approval packet without writing files. It also snapshots target git status,
+`package.json`, and planned scaffold file existence before and after those
+checks, failing if the decision path mutates the target while presenting itself
+as read-only.
 
 ## Dependency Boundary
 
