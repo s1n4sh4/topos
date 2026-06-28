@@ -4,6 +4,7 @@ import { nanoid } from 'nanoid';
 import type { CommandDispatcher } from '../commands/dispatch';
 import type { Camera } from '../camera/types';
 import type { DocumentSessionState } from '../model/documentRepository';
+import { workspaceModeLabel } from '../model/documentMode';
 
 interface ToolbarProps {
   dispatcher: CommandDispatcher;
@@ -16,8 +17,11 @@ interface ToolbarProps {
   onDelete: () => void;
   onAddText: () => void;
   onAddFormula: () => void;
+  onNewDoc: () => void;
+  onNewCanvas: () => void;
   onOpenDocument: () => void;
   onSaveDocument: () => void;
+  canStartNewDocument: boolean;
 }
 
 interface ToolbarMenuProps {
@@ -107,8 +111,11 @@ export function Toolbar({
   onDelete,
   onAddText,
   onAddFormula,
+  onNewDoc,
+  onNewCanvas,
   onOpenDocument,
   onSaveDocument,
+  canStartNewDocument,
 }: ToolbarProps) {
   useSyncExternalStore(dispatcher.onStackChange, dispatcher.getStackKey, dispatcher.getStackKey);
   const canUndo = dispatcher.canUndo();
@@ -166,6 +173,20 @@ export function Toolbar({
     <div className="toolbar">
       <div className="menu-bar" role="menubar" aria-label="Topos command menus">
         <ToolbarMenu label="File" openMenu={openMenu} setOpenMenu={setOpenMenu}>
+          <MenuItem
+            label="New Doc"
+            onClick={onNewDoc}
+            closeMenu={closeMenu}
+            disabled={!canStartNewDocument}
+            title={canStartNewDocument ? 'Start a clean Doc workspace' : 'Save or finish editing before starting a new document'}
+          />
+          <MenuItem
+            label="New Canvas"
+            onClick={onNewCanvas}
+            closeMenu={closeMenu}
+            disabled={!canStartNewDocument}
+            title={canStartNewDocument ? 'Start a clean Canvas workspace' : 'Save or finish editing before starting a new document'}
+          />
           <MenuItem
             label="Open"
             shortcut="Cmd/Ctrl+O"
@@ -227,6 +248,9 @@ export function Toolbar({
         </ToolbarMenu>
       </div>
       <div className="toolbar-status" aria-label="Document status">
+        <span className="workspace-mode" title="Workspace mode">
+          {workspaceModeLabel(documentState.workspaceMode)}
+        </span>
         <span
           className={`doc-title${documentState.dirty ? ' dirty' : ''}`}
           title={documentError ?? documentState.displayName}

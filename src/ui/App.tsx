@@ -3,6 +3,8 @@ import { nanoid } from 'nanoid';
 import { ModelStore } from '../model/store';
 import { CommandDispatcher } from '../commands/dispatch';
 import { DocumentSession } from '../model/documentRepository';
+import { createEmptySnapshot } from '../model/documentTemplates';
+import { type WorkspaceMode, workspaceModeLabel } from '../model/documentMode';
 import { createRuntimeDocumentRepository } from '../platform/runtimeDocumentRepository';
 import { useSnapshot } from './useSnapshot';
 import { useDocumentSessionState } from './useDocumentSessionState';
@@ -28,6 +30,7 @@ export function App() {
     () => new DocumentSession(store, dispatcher, documentRuntime.repository),
   );
   const [documentError, setDocumentError] = useState<string | null>(null);
+  const [workspaceEntryOpen, setWorkspaceEntryOpen] = useState(true);
   const snapshot = useSnapshot(store);
   const documentState = useDocumentSessionState(documentSession);
 
@@ -55,6 +58,7 @@ export function App() {
     handleExit,
     resetZoom,
     deleteSelection,
+    clearSelection,
     startLineEndpoint,
   } = useInteraction({ dispatcher, snapshot });
 
@@ -125,6 +129,21 @@ export function App() {
     }
   };
 
+  const chooseWorkspaceMode = (workspaceMode: WorkspaceMode): void => {
+    documentSession.setWorkspaceMode(workspaceMode);
+    setWorkspaceEntryOpen(false);
+  };
+
+  const startNewDocument = (workspaceMode: WorkspaceMode): void => {
+    if (documentState.dirty || editingId) return;
+    handleExit();
+    clearSelection();
+    documentSession.newUntitled(workspaceMode, createEmptySnapshot());
+    resetZoom();
+    setDocumentError(null);
+    setWorkspaceEntryOpen(false);
+  };
+
   const editingObj = editingId ? snapshot.objects.get(editingId) : undefined;
 
   return (
@@ -140,15 +159,25 @@ export function App() {
         onDelete={deleteSelection}
         onAddText={addText}
         onAddFormula={addFormula}
+        onNewDoc={() => startNewDocument('doc')}
+        onNewCanvas={() => startNewDocument('canvas')}
         onOpenDocument={() => void openDocument()}
         onSaveDocument={() => void saveDocument()}
+        canStartNewDocument={!documentState.dirty && editingId === null}
       />
+      {workspaceEntryOpen && (
+        <WorkspaceEntry
+          mode={documentState.workspaceMode}
+          onChoose={chooseWorkspaceMode}
+        />
+      )}
       <div
         ref={viewportRef}
-        className={`viewport${spaceHeld ? ' space' : ''}`}
+        className={`viewport ${documentState.workspaceMode}-mode${spaceHeld ? ' space' : ''}`}
         {...handlers}
       >
         <div ref={worldRef} className="world">
+          {documentState.workspaceMode === 'doc' && <div className="doc-page-guide" aria-hidden="true" />}
           {renderedObjects}
           {lineEndpointObj && (
             <LineEndpointHandles
@@ -170,6 +199,30 @@ export function App() {
         <div ref={marqueeRef} className="marquee" style={{ display: 'none' }} />
       </div>
     </>
+  );
+}
+
+function WorkspaceEntry({
+  mode,
+  onChoose,
+}: {
+  mode: WorkspaceMode;
+  onChoose: (mode: WorkspaceMode) => void;
+}) {
+  return (
+    <div className="workspace-entry" aria-label="Workspace entry">
+      {(['doc', 'canvas'] as const).map((entryMode) => (
+        <button
+          key={entryMode}
+          type="button"
+          className={entryMode === mode ? 'active' : ''}
+          onClick={() => onChoose(entryMode)}
+          title={`Use ${workspaceModeLabel(entryMode)} workspace`}
+        >
+          {workspaceModeLabel(entryMode)}
+        </button>
+      ))}
+    </div>
   );
 }
 

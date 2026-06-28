@@ -236,6 +236,31 @@ handle adornments that follow body-drag transforms, and one-step undo for endpoi
     Tab focused `File`, set `aria-expanded=true`, displayed the File panel, and
     exposed `Open` / `Save`.
 
+### Doc And Canvas Workspace Entry
+
+- Runtime: Vite dev server at `http://127.0.0.1:5173/` after restart on
+  `codex/phase2-doc-canvas-entry`, with IndexedDB cleared before the scenario.
+- Startup entry:
+  - startup entry exposed `Doc` and `Canvas`
+  - default mode was `Canvas`
+  - initial toolbar title was `Untitled.topos`, dirty marker was absent, and
+    object count was `4`
+- Doc entry:
+  - choosing `Doc` hid the startup entry and changed the toolbar mode to `Doc`
+  - Doc entry switched viewport to `doc-mode`
+  - doc page guide measured `720x960`
+  - existing scene graph object count stayed `4`
+  - Undo stayed disabled
+- File menu new-document paths:
+  - File menu exposed `New Doc` and `New Canvas`, both enabled while the
+    document was clean.
+  - New Canvas produced object count `0`, toolbar mode `Canvas`, viewport
+    class `canvas-mode`, no doc page guide, no dirty marker, and undo stayed
+    disabled.
+  - New Doc returned mode `Doc` with object count `0`, viewport class
+    `doc-mode`, a `720x960` doc page guide, no dirty marker, and new document
+    undo stayed disabled.
+
 Conclusion: inline math, formula double-click editing, and object clipboard
 copy/paste/cut still pass on top of the current Tauri gate branch, and text
 editing no longer renders a per-object floating format menu or forced opaque
@@ -246,4 +271,6 @@ so blank space inside a text block falls through to the canvas while visible
 text remains selectable and draggable. The top toolbar now groups commands
 under File/Edit/Insert/View while keeping the document title, dirty state, and
 zoom visible, and menu commands still dispatch the existing create/undo/reset
-paths.
+paths. Doc/Canvas entries now exist at startup and in the File menu; new Doc and
+new Canvas sessions replace the scene through `DocumentSession`, clear undo, and
+keep the document clean while sharing the same scene graph and command layer.

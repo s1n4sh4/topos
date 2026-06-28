@@ -258,6 +258,31 @@
             "View menu exposes reset zoom",
             "keyboard focus reveals menu contents"
           ]
+        },
+        {
+          "id": "phase2-doc-canvas-workspace-entry",
+          "title": "Doc and Canvas workspace entry",
+          "issues": ["TESS-010"],
+          "requiredEvidenceTokens": [
+            "Doc And Canvas Workspace Entry",
+            "startup entry exposed `Doc` and `Canvas`",
+            "default mode was `Canvas`",
+            "Doc entry switched viewport to `doc-mode`",
+            "doc page guide measured `720x960`",
+            "File menu exposed `New Doc` and `New Canvas`",
+            "New Canvas produced object count `0`",
+            "New Doc returned mode `Doc` with object count `0`",
+            "new document undo stayed disabled"
+          ],
+          "assertions": [
+            "startup exposes Doc and Canvas workspace entries",
+            "Doc mode changes the shell state without changing the scene graph contract",
+            "Doc mode renders a document-width page guide",
+            "File menu exposes New Doc and New Canvas",
+            "New Canvas creates a clean empty canvas session",
+            "New Doc creates a clean empty doc session",
+            "new document replacement clears undo history"
+          ]
         }
       ]
     },

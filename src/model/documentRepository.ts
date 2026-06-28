@@ -1,6 +1,7 @@
 import type { CommandDispatcher } from '../commands/dispatch';
 import type { ModelStore } from './store';
 import type { Snapshot } from './types';
+import { DEFAULT_WORKSPACE_MODE, type WorkspaceMode } from './documentMode';
 import { parseToposDocument, stringifyToposDocument } from './documentFile';
 
 export const UNTITLED_DOCUMENT_NAME = 'Untitled.topos';
@@ -20,6 +21,7 @@ export interface DocumentSessionState {
   ref: DocumentRef | null;
   displayName: string;
   dirty: boolean;
+  workspaceMode: WorkspaceMode;
 }
 
 export class DocumentRepositoryError extends Error {
@@ -66,6 +68,7 @@ export class DocumentSession {
     private readonly dispatcher: CommandDispatcher,
     private readonly repository: DocumentRepository,
     initialRef: DocumentRef | null = null,
+    initialWorkspaceMode: WorkspaceMode = DEFAULT_WORKSPACE_MODE,
   ) {
     this.savedContents = stringifyToposDocument(store.getSnapshot());
     this.dirtyTrackingReady = store.isReady;
@@ -73,6 +76,7 @@ export class DocumentSession {
       ref: initialRef,
       displayName: initialRef?.name ?? UNTITLED_DOCUMENT_NAME,
       dirty: false,
+      workspaceMode: initialWorkspaceMode,
     };
     this.unsubscribeStore = store.subscribe(() => this.refreshDirty());
     if (!this.dirtyTrackingReady) {
@@ -95,6 +99,14 @@ export class DocumentSession {
     this.replaceWithSnapshot(ref, snapshot);
   }
 
+  newUntitled(workspaceMode: WorkspaceMode, snapshot: Snapshot): void {
+    this.replaceWithSnapshot(null, snapshot, workspaceMode);
+  }
+
+  setWorkspaceMode(workspaceMode: WorkspaceMode): void {
+    this.setState({ ...this.state, workspaceMode });
+  }
+
   async save(): Promise<DocumentRef> {
     const ref = this.state.ref;
     if (!ref) throw repositoryError('cannot save an untitled document without saveAs');
@@ -111,11 +123,15 @@ export class DocumentSession {
     return savedRef;
   }
 
-  replaceWithSnapshot(ref: DocumentRef | null, snapshot: Snapshot): void {
+  replaceWithSnapshot(
+    ref: DocumentRef | null,
+    snapshot: Snapshot,
+    workspaceMode: WorkspaceMode = this.state.workspaceMode,
+  ): void {
     this.store.replaceSnapshot(snapshot);
     this.dispatcher.clearHistory();
     this.dirtyTrackingReady = true;
-    this.markSaved(ref, stringifyToposDocument(this.store.getSnapshot()));
+    this.markSaved(ref, stringifyToposDocument(this.store.getSnapshot()), workspaceMode);
   }
 
   destroy(): void {
@@ -138,12 +154,17 @@ export class DocumentSession {
     this.setState({ ...this.state, dirty: false });
   }
 
-  private markSaved(ref: DocumentRef | null, contents: string): void {
+  private markSaved(
+    ref: DocumentRef | null,
+    contents: string,
+    workspaceMode: WorkspaceMode = this.state.workspaceMode,
+  ): void {
     this.savedContents = contents;
     this.setState({
       ref,
       displayName: ref?.name ?? UNTITLED_DOCUMENT_NAME,
       dirty: false,
+      workspaceMode,
     });
   }
 
@@ -152,7 +173,8 @@ export class DocumentSession {
       this.state.ref?.id === state.ref?.id &&
       this.state.ref?.name === state.ref?.name &&
       this.state.displayName === state.displayName &&
-      this.state.dirty === state.dirty
+      this.state.dirty === state.dirty &&
+      this.state.workspaceMode === state.workspaceMode
     ) {
       return;
     }

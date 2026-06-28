@@ -65,6 +65,11 @@ changes from `TAURI_SCAFFOLD_PLAN.json`; actual writes require
 
 ## What to click (manual verification)
 
+- **Choose workspace**: use the startup **Doc** / **Canvas** entry. **Doc**
+  shows a document-width page guide; **Canvas** keeps the open infinite canvas.
+- **New workspace**: **File → New Doc** or **File → New Canvas** starts a clean,
+  untitled session and clears undo history. These entries are disabled while the
+  current document is dirty or an editor is active.
 - **Pan**: scroll (two-finger / wheel), or hold **Space** and drag, or drag with
   the middle mouse button.
 - **Zoom**: hold **Ctrl/Cmd** and scroll. The point under the cursor stays put.

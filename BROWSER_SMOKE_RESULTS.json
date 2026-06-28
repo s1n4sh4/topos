@@ -4,7 +4,7 @@
     "name": "documented-playwright-browser-smoke",
     "mode": "playwright-plus-recorded-verification",
     "devServerUrl": "http://127.0.0.1:5173/",
-    "commit": "codex/phase2-toolbar-menus pre-commit verification"
+    "commit": "codex/phase2-doc-canvas-entry pre-commit verification"
   },
   "results": [
     {
@@ -180,6 +180,23 @@
       ],
       "evidence": [
         "PHASE2_VERIFICATION.md records Toolbar Menu Groups on http://127.0.0.1:5173/: menu groups: File, Edit, Insert, View; document title stayed `Untitled.topos`; zoom stayed visible at `100%`; Insert menu created a rectangle; Edit menu Undo restored object count; View menu Reset stayed discoverable; keyboard focus opened File menu."
+      ]
+    },
+    {
+      "id": "phase2-doc-canvas-workspace-entry",
+      "status": "passed",
+      "sourceDocument": "PHASE2_VERIFICATION.md",
+      "assertions": [
+        "startup exposes Doc and Canvas workspace entries",
+        "Doc mode changes the shell state without changing the scene graph contract",
+        "Doc mode renders a document-width page guide",
+        "File menu exposes New Doc and New Canvas",
+        "New Canvas creates a clean empty canvas session",
+        "New Doc creates a clean empty doc session",
+        "new document replacement clears undo history"
+      ],
+      "evidence": [
+        "PHASE2_VERIFICATION.md records Doc And Canvas Workspace Entry on http://127.0.0.1:5173/: startup entry exposed `Doc` and `Canvas`; default mode was `Canvas`; Doc entry switched viewport to `doc-mode`; doc page guide measured `720x960`; File menu exposed `New Doc` and `New Canvas`; New Canvas produced object count `0`; New Doc returned mode `Doc` with object count `0`; new document undo stayed disabled."
       ]
     },
     {

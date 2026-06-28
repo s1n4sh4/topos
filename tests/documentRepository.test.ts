@@ -7,7 +7,9 @@ import {
   MemoryDocumentRepository,
   UNTITLED_DOCUMENT_NAME,
 } from '../src/model/documentRepository';
+import { DEFAULT_WORKSPACE_MODE, type WorkspaceMode } from '../src/model/documentMode';
 import { LEGACY_TESSERA_FILE_FORMAT, stringifyToposDocument, TOPOS_FILE_FORMAT } from '../src/model/documentFile';
+import { createEmptySnapshot } from '../src/model/documentTemplates';
 import { ModelStore } from '../src/model/store';
 import { textDocFromString } from '../src/model/textContent';
 import type { Obj, Snapshot } from '../src/model/types';
@@ -41,12 +43,17 @@ function snapshotFor(...objs: Obj[]): Snapshot {
   return { objects: new Map(objs.map((obj) => [obj.id, obj])), z: objs.map((obj) => obj.id) };
 }
 
+function modeState(mode: WorkspaceMode = DEFAULT_WORKSPACE_MODE): { workspaceMode: WorkspaceMode } {
+  return { workspaceMode: mode };
+}
+
 test('starts as an untitled clean document and tracks command dirtiness', () => {
   const { store, dispatcher, session } = createRuntime();
   assert.deepEqual(session.getState(), {
     ref: null,
     displayName: UNTITLED_DOCUMENT_NAME,
     dirty: false,
+    ...modeState(),
   });
 
   dispatcher.dispatch({ kind: 'addObject', obj: rect('a') });
@@ -150,6 +157,35 @@ test('open replaces the scene, clears undo history, and starts clean', async () 
 
   dispatcher.undo();
   assert.deepEqual(store.getSnapshot().z, ['loaded-text', 'loaded-formula']);
+
+  store.destroy();
+  session.destroy();
+});
+
+test('newUntitled replaces the scene, clears undo history, and sets workspace mode', () => {
+  const { store, dispatcher, session } = createRuntime();
+  dispatcher.dispatch({ kind: 'addObject', obj: rect('old') });
+  assert.equal(dispatcher.canUndo(), true);
+  assert.equal(session.getState().dirty, true);
+
+  session.newUntitled('doc', createEmptySnapshot());
+
+  assert.deepEqual(store.getSnapshot().z, []);
+  assert.deepEqual(session.getState(), {
+    ref: null,
+    displayName: UNTITLED_DOCUMENT_NAME,
+    dirty: false,
+    ...modeState('doc'),
+  });
+  assert.equal(dispatcher.canUndo(), false);
+
+  session.setWorkspaceMode('canvas');
+  assert.deepEqual(session.getState(), {
+    ref: null,
+    displayName: UNTITLED_DOCUMENT_NAME,
+    dirty: false,
+    ...modeState('canvas'),
+  });
 
   store.destroy();
   session.destroy();

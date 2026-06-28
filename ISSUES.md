@@ -223,17 +223,34 @@
   `npm run build`, and `git diff --check` all passed. `BROWSER_SMOKE_MANIFEST.json`
   and `BROWSER_SMOKE_RESULTS.json` include `phase2-toolbar-menu-groups`.
 
-## Open
-
 ### TESS-010 — Doc 和空白 Canvas 需要成为两个清晰入口
 
-- Status: open
-- 完成状态: [ ] 未完成
+- Status: done
+- 完成状态: [x] 已完成
 - Phase: Product direction
 - Source: User report 2026-06-28
 - Summary: 现在所有内容都进入同一个自由 canvas；用户希望有 Doc 和空白 Canvas 两种入口。Doc 底层仍可基于 canvas，但视觉和交互应更像 editor-like 文档；Canvas 入口则保持自由摆放。
 - Expected: 启动/新建时提供 Doc 和 Canvas 两个入口。Doc 模式以文档编辑体验为主，有更明确的阅读宽度、文本流或页面感；Canvas 模式保留无限画布、自由对象、pan/zoom 和空间组织。
 - Notes: 需要先定义同一 scene graph 下的 mode/session 表达方式，避免把 Doc 做成独立的非 canvas 文档系统；也要明确两种入口是否共享文件格式、命令层和对象模型。
+- Fix: `codex/phase2-doc-canvas-entry` adds a session-level
+  `workspaceMode` shared by Doc and Canvas, a startup Doc/Canvas entry,
+  File-menu `New Doc` / `New Canvas` actions, a Doc-mode page guide, and a
+  `DocumentSession.newUntitled(...)` path that replaces the same scene graph,
+  clears undo, and starts clean without changing the `.topos` file schema.
+- Verification: Playwright on `http://127.0.0.1:5173/` verified the startup
+  entry exposed `Doc` and `Canvas`, default mode was `Canvas`, Doc entry switched
+  the viewport to `doc-mode` with a `720x960` page guide, File menu exposed
+  `New Doc` and `New Canvas`, New Canvas produced object count `0`, New Doc
+  returned mode `Doc` with object count `0`, and new-document undo stayed
+  disabled.
+- Current re-verification: `npm run typecheck`, `npm run test`,
+  `npm run browser:smoke:manifest`, `npm run browser:smoke:verified`,
+  `npm run issues:gate`, `npm run foundation:gate`, `npm run tauri:gate`,
+  `npm run build`, and `git diff --check` all passed.
+  `BROWSER_SMOKE_MANIFEST.json` and `BROWSER_SMOKE_RESULTS.json` include
+  `phase2-doc-canvas-workspace-entry`.
+
+## Open
 
 ### TESS-012 — Popout 应拆分为原处两个可独立拖动编辑的 text block
 

@@ -87,6 +87,7 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
       'phase2-paired-delimiter-input',
       'phase2-text-content-hit-target',
       'phase2-toolbar-menu-groups',
+      'phase2-doc-canvas-workspace-entry',
       'tauri-web-fallback-save-open-disabled',
     ],
   );
@@ -125,6 +126,12 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
   assert.ok(toolbarMenus.assertions.includes('top-level commands are grouped under File, Edit, Insert, and View menus'));
   assert.ok(toolbarMenus.requiredEvidenceTokens.includes('menu groups: File, Edit, Insert, View'));
   assert.ok(toolbarMenus.requiredEvidenceTokens.includes('keyboard focus opened File menu'));
+  const workspaceEntry = scenarios.find((scenario) => scenario.id === 'phase2-doc-canvas-workspace-entry');
+  assert.ok(workspaceEntry);
+  assert.deepEqual(workspaceEntry.issues, ['TESS-010']);
+  assert.ok(workspaceEntry.assertions.includes('startup exposes Doc and Canvas workspace entries'));
+  assert.ok(workspaceEntry.requiredEvidenceTokens.includes('Doc entry switched viewport to `doc-mode`'));
+  assert.ok(workspaceEntry.requiredEvidenceTokens.includes('New Canvas produced object count `0`'));
   const webFallback = scenarios.find((scenario) => scenario.id === 'tauri-web-fallback-save-open-disabled');
   assert.ok(webFallback);
   assert.equal(webFallback.phase, 'Tauri Pre-Scaffold');
