@@ -43,6 +43,7 @@ function scanFile(file, source) {
 
   scanSuppressionDirectives(file, source, violations);
   scanAnyTokens(file, source, violations);
+  scanInteractionRenderImports(file, source, violations);
 
   return violations;
 }
@@ -112,6 +113,21 @@ function scanAnyTokens(file, source, violations) {
       if (ch === '`') state = 'code';
     }
   }
+}
+
+function scanInteractionRenderImports(file, source, violations) {
+  if (!isInteractionSource(file)) return;
+  const pattern = /(?:\bfrom\s+|import\s*\(\s*)['"]\.\.\/render\/render['"]/g;
+  for (const match of source.matchAll(pattern)) {
+    violations.push(
+      `${file}:${lineFor(source, match.index ?? 0)} interaction code must not import React render components: ../render/render`,
+    );
+  }
+}
+
+function isInteractionSource(file) {
+  const normalized = file.replaceAll('\\', '/');
+  return normalized.includes('/src/interaction/') || normalized.startsWith('src/interaction/');
 }
 
 function startsWord(source, index, word) {

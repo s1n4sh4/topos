@@ -1,17 +1,14 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactElement } from 'react';
-import type { BBox, Id, Obj, Snapshot } from '../model/types';
-import { textContentFromDoc } from '../model/textContent';
+import type { Id, Obj, Snapshot } from '../model/types';
 import { textContentToHtml, hydrateMath } from './textHtml';
 import { KaTeXView } from './KaTeXView';
-import { getMeasuredSize, setMeasuredSize } from './measure';
+import { setMeasuredSize } from './measure';
 
 // Pure render: a function of (snapshot, selection) -> DOM/SVG. No camera read
 // (objects live in world coords inside the .world div, which carries the camera
 // transform), no Yjs, no mutation. Selection highlight is driven by the Set.
 
 const SELECTED_OUTLINE = '2px solid #6366f1';
-const TEXT_LINE_HEIGHT = 20; // px per line (fontSize 14 * 1.4 ≈ 19.6)
-const TEXT_PADDING = 16; // 8px top + 8px bottom
 
 export function renderObjects(
   snapshot: Snapshot,
@@ -229,37 +226,4 @@ function boxStyle(
     outlineOffset: 1,
     ...extra,
   };
-}
-
-// Bounding box in world units for hit-test + marquee. (Text height is estimated;
-// the rendered selection outline uses the div's real auto-height, so the visual
-// is accurate — only hit-testing uses this estimate.)
-export function objBBox(obj: Obj): BBox {
-  switch (obj.type) {
-    case 'rect':
-    case 'ellipse':
-      return { x: obj.x, y: obj.y, w: obj.w, h: obj.h };
-    case 'text': {
-      const m = getMeasuredSize(obj.id);
-      if (m) return { x: obj.x, y: obj.y, w: m.w, h: m.h };
-      const text = textContentFromDoc(obj.content);
-      const lines = Math.max(1, text.split('\n').length);
-      return { x: obj.x, y: obj.y, w: obj.w, h: lines * TEXT_LINE_HEIGHT + TEXT_PADDING };
-    }
-    case 'formula': {
-      const m = getMeasuredSize(obj.id);
-      return { x: obj.x, y: obj.y, w: m?.w ?? obj.w, h: m?.h ?? 56 };
-    }
-    case 'line':
-    case 'arrow': {
-      const minX = Math.min(obj.x1, obj.x2);
-      const minY = Math.min(obj.y1, obj.y2);
-      return {
-        x: minX,
-        y: minY,
-        w: Math.max(1, Math.abs(obj.x2 - obj.x1)),
-        h: Math.max(1, Math.abs(obj.y2 - obj.y1)),
-      };
-    }
-  }
 }

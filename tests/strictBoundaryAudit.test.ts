@@ -1,17 +1,17 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 
 const auditScript = resolve(process.cwd(), 'scripts/strict-boundary-audit.mjs');
 
-function runAudit(source: string) {
+function runAudit(source: string, relativePath = 'sample.ts') {
   const root = join(tmpdir(), `tessera-strict-boundary-${process.pid}-${Math.random().toString(36).slice(2)}`);
   rmSync(root, { recursive: true, force: true });
-  mkdirSync(root, { recursive: true });
-  const file = join(root, 'sample.ts');
+  const file = join(root, relativePath);
+  mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, source);
 
   return spawnSync(process.execPath, [auditScript, '--file', file], {
@@ -63,4 +63,21 @@ export const value: unknown = 1;
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('TypeScript suppression directive is not allowed'));
+});
+
+test('strict boundary audit rejects interaction imports from render components', () => {
+  const result = runAudit(
+    `
+import { objBBox } from '../render/render';
+
+export function readBox(): unknown {
+  return objBBox;
+}
+`,
+    'src/interaction/sample.ts',
+  );
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('interaction code must not import React render components'));
 });

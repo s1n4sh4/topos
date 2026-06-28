@@ -1,5 +1,5 @@
 import type { BBox, Id, Snapshot } from '../model/types';
-import { objBBox } from '../render/render';
+import { objBBox } from './objectBounds';
 
 // Selection helpers. Selection is UI state (a Set<Id>), kept outside Yjs.
 

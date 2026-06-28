@@ -166,9 +166,8 @@ export function App() {
 
   const arrangeNearbyTextBlocks = (): void => {
     if (editingId !== null) return;
-    const placements = planArrangeNearbyTextBlocks(snapshot.objects, selection);
-    if (placements.length === 0) return;
-    dispatcher.dispatch({ kind: 'arrangeTextBlocks', placements });
+    if (arrangeTextBlockPlacements.length === 0) return;
+    dispatcher.dispatch({ kind: 'arrangeTextBlocks', placements: arrangeTextBlockPlacements });
     setDocumentError(null);
   };
 
