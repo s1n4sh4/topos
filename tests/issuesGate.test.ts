@@ -59,6 +59,8 @@ test('issue registry gate accepts the current issue list and browser smoke manif
   assert.ok(result.stdout.includes('Tessera issue registry gate passed'));
   assert.ok(result.stdout.includes('TESS-004 covered by browser smoke manifest'));
   assert.ok(result.stdout.includes('browser smoke scenario links done issue: phase2-line-arrow-body-drag-endpoint-resize -> TESS-001'));
+  assert.ok(result.stdout.includes('TESS-013 covered by browser smoke manifest'));
+  assert.ok(result.stdout.includes('browser smoke scenario links done issue: phase2-text-content-hit-target -> TESS-013'));
   assert.ok(result.stdout.includes('TESS-014 remains open'));
 });
 

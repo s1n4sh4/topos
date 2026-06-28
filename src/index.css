@@ -167,6 +167,15 @@ body {
 .rich-text {
   white-space: pre-wrap;
 }
+.rich-text-hit {
+  cursor: move;
+}
+.viewport.space .rich-text-hit {
+  cursor: grab;
+}
+.viewport.space.panning .rich-text-hit {
+  cursor: grabbing;
+}
 .tiptap-edit p,
 .rich-text p {
   margin: 0;

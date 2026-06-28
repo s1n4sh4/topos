@@ -186,8 +186,32 @@ handle adornments that follow body-drag transforms, and one-step undo for endpoi
 - After commit: clicking empty space unmounted the editor, committed text
   included `**bold**`, and browser selection stayed empty.
 
+### Text Content Hit Target
+
+- Runtime: Vite dev server at `http://127.0.0.1:5173/` after restart on
+  `codex/phase2-foundation-hardening`, with IndexedDB cleared before the scenario.
+- Scenario: create a short text block through `+ Text`, type `short`, commit it,
+  then compare the movable text object root with the visible content hit target.
+- Geometry:
+  - outer text object root: outer width `300`, `pointer-events: none`
+  - visible content hit target: content hit width `49.640625`,
+    `pointer-events: auto`
+- Blank-area hit:
+  - clicked inside the text object's right-side blank area at the same vertical
+    center as the content.
+  - elementAtBlank was `viewport`
+  - blank click selected count stayed `0`
+- Content hit:
+  - clicking the visible content selected the text object:
+    content click selected `short`
+  - dragging from the visible content moved the text object root by exactly
+    dragDelta was `(60,30)` and cleared the live transform after pointerup.
+
 Conclusion: inline math, formula double-click editing, and object clipboard
 copy/paste/cut still pass on top of the current Tauri gate branch, and text
 editing no longer renders a per-object floating format menu or forced opaque
 editing background. Paired delimiter input now preserves editable source markers
-for `$`, `$$`, `*`, and `**`, including selection wrapping.
+for `$`, `$$`, `*`, and `**`, including selection wrapping. Static text now
+keeps the command-layer drag root separate from the visible content hit target,
+so blank space inside a text block falls through to the canvas while visible
+text remains selectable and draggable.

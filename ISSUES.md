@@ -154,6 +154,29 @@
   line/arrow body-drag and endpoint-resize scenario, and
   `BROWSER_SMOKE_RESULTS.json` records the current passing evidence.
 
+### TESS-013 — text block 选中命中应只落在文字内容上
+
+- Status: done
+- 完成状态: [x] 已完成
+- Phase: Phase 2
+- Source: User report 2026-06-28
+- Summary: 为了能选中 embed 在一个 block 里的子 block，text block 不能再用整个矩形空白区域作为选中命中面；点击 text block 内部空白处不应选中外层 block。
+- Expected: 普通选择 text block 时，只有点在文字、公式、可见内容或明确 handle 上才选中该 block；点在 block 空白处应穿透到 canvas 或内部/下层对象。拖动 text block 的交互也要相应调整：拖动应从文字内容、明确 drag affordance 或选中后的边框/handle 开始，而不是任意空白处。
+- Fix: `codex/phase2-foundation-hardening` separates the static text object's
+  movable root from its visible content hit target. The root keeps the stable
+  `data-id` used by drag collection and command-layer movement, while the
+  content layer uses `data-hit-id` and `pointer-events: auto`; the root uses
+  `pointer-events: none`, so blank space inside the model width falls through to
+  the canvas instead of selecting the text object.
+- Verification: Playwright on `http://127.0.0.1:5173/` created a short text
+  block, verified the outer root width was `300` while the content hit target
+  width was `49.640625`, clicked the right-side blank area and saw
+  `elementAtBlank was viewport` with selected count `0`, then clicked visible
+  content to select `short` and dragged from content by `dragDelta was (60,30)`.
+- Current re-verification: `BROWSER_SMOKE_MANIFEST.json` links TESS-013 to the
+  text content hit-target scenario, and `BROWSER_SMOKE_RESULTS.json` records the
+  current passing evidence.
+
 ## Open
 
 ### TESS-008 — 项目命名需要从 Tessera 统一改为 Topos
@@ -195,16 +218,6 @@
 - Summary: 当前 popout 逻辑会把内容弹出到新的位置或新的浮层。用户期望 popout 后仍在原处表达结构变化：一个 block 变成两个 text block，二者都可以自由拖动和编辑。
 - Expected: 触发 popout 后，在原位置附近生成两个独立 text block，保留可编辑内容和相对位置；两个 block 都进入普通 canvas 对象体系，可单独选中、拖动、编辑、复制/粘贴和 undo/redo。该变化必须通过命令层提交，不能直接改 DOM。
 - Notes: 这会影响 text block 的点击命中和嵌套/内嵌 block 模型。建议不要把“内嵌 block”做成真实 DOM 嵌套的来源事实；更稳的方案是模型层表达 parent/anchor/flow relation，渲染时看起来嵌在一个 block 中，popout 时把 relation 拆成两个独立对象。
-
-### TESS-013 — text block 选中命中应只落在文字内容上
-
-- Status: open
-- 完成状态: [ ] 未完成
-- Phase: Phase 2
-- Source: User report 2026-06-28
-- Summary: 为了能选中 embed 在一个 block 里的子 block，text block 不能再用整个矩形空白区域作为选中命中面；点击 text block 内部空白处不应选中外层 block。
-- Expected: 普通选择 text block 时，只有点在文字、公式、可见内容或明确 handle 上才选中该 block；点在 block 空白处应穿透到 canvas 或内部/下层对象。拖动 text block 的交互也要相应调整：拖动应从文字内容、明确 drag affordance 或选中后的边框/handle 开始，而不是任意空白处。
-- Notes: 这是比单纯样式更深的命中测试改动。需要覆盖单击选中、双击编辑、拖动、marquee、嵌入对象命中、空白处创建/取消选择，以及浏览器文本 selection 不介入。建议先定义命中优先级：编辑器文本节点/内嵌对象 > 选中对象 handle > 外层 block 内容 > canvas 空白。
 
 ### TESS-014 — Phase 3 四角 resize handles 必须复用 adornment hot path
 

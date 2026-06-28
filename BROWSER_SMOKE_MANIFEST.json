@@ -214,6 +214,26 @@
             "committing text after paired delimiter input still works",
             "browser text selection stays empty after commit"
           ]
+        },
+        {
+          "id": "phase2-text-content-hit-target",
+          "title": "Text content hit target",
+          "issues": ["TESS-013"],
+          "requiredEvidenceTokens": [
+            "Text Content Hit Target",
+            "outer width `300`",
+            "content hit width `49.640625`",
+            "elementAtBlank was `viewport`",
+            "blank click selected count stayed `0`",
+            "content click selected `short`",
+            "dragDelta was `(60,30)`"
+          ],
+          "assertions": [
+            "static text separates the movable object root from the content hit target",
+            "clicking text block blank area falls through to the viewport",
+            "clicking visible text content selects the text object",
+            "dragging from visible text content moves the text object"
+          ]
         }
       ]
     },

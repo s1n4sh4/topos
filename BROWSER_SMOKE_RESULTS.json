@@ -3,8 +3,8 @@
   "runner": {
     "name": "documented-playwright-browser-smoke",
     "mode": "playwright-plus-recorded-verification",
-    "devServerUrl": "http://127.0.0.1:5174/",
-    "commit": "codex/phase1-adornment-issue-closure pre-commit verification"
+    "devServerUrl": "http://127.0.0.1:5173/",
+    "commit": "codex/phase2-foundation-hardening pre-commit verification"
   },
   "results": [
     {
@@ -149,6 +149,20 @@
       ],
       "evidence": [
         "PHASE2_VERIFICATION.md records Paired Delimiter Input with Empty cursor math input: pressing `$` produced `$$`, pressing `$` again upgraded it to `$$$$`, and left editable source as `$$x+1$$`; Selected text math wrapping: pressing `$` produced `$alpha$`, pressing `$` again upgraded it to `$$alpha$$`; Markdown emphasis input: pressing `*` produced `**`, pressing `*` again upgraded it to `****`, and left editable source as `**bold**`; after commit browser selection stayed empty."
+      ]
+    },
+    {
+      "id": "phase2-text-content-hit-target",
+      "status": "passed",
+      "sourceDocument": "PHASE2_VERIFICATION.md",
+      "assertions": [
+        "static text separates the movable object root from the content hit target",
+        "clicking text block blank area falls through to the viewport",
+        "clicking visible text content selects the text object",
+        "dragging from visible text content moves the text object"
+      ],
+      "evidence": [
+        "PHASE2_VERIFICATION.md records Text Content Hit Target on http://127.0.0.1:5173/: outer width `300`, content hit width `49.640625`, elementAtBlank was `viewport`, blank click selected count stayed `0`, content click selected `short`, and dragDelta was `(60,30)`."
       ]
     },
     {

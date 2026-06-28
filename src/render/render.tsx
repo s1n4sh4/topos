@@ -155,17 +155,30 @@ function TextView({ obj, selected }: { obj: Extract<Obj, { type: 'text' }>; sele
   }, [obj.id]);
   return (
     <div
-      ref={ref}
       data-id={obj.id}
-      className="obj text rich-text"
-      style={boxStyle(obj.x, obj.y, obj.w, undefined, selected, {
-        padding: 8,
-        fontFamily: 'system-ui, sans-serif',
-        fontSize: 14,
-        lineHeight: 1.4,
-        color: '#111',
+      className="obj text"
+      style={boxStyle(obj.x, obj.y, obj.w, undefined, false, {
+        pointerEvents: 'none',
       })}
-    />
+    >
+      <div
+        ref={ref}
+        data-hit-id={obj.id}
+        className="rich-text rich-text-hit"
+        style={{
+          display: 'inline-block',
+          maxWidth: '100%',
+          padding: 8,
+          fontFamily: 'system-ui, sans-serif',
+          fontSize: 14,
+          lineHeight: 1.4,
+          color: '#111',
+          outline: selected ? SELECTED_OUTLINE : undefined,
+          outlineOffset: 1,
+          pointerEvents: 'auto',
+        }}
+      />
+    </div>
   );
 }
 

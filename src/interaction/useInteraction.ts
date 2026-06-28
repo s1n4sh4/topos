@@ -122,6 +122,9 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   // Resolve the object element under a pointer (or null if empty space).
   const objectAt = useCallback((target: EventTarget | null): Id | null => {
     if (!(target instanceof Element)) return null;
+    const hit = target.closest('[data-hit-id]');
+    const hitId = hit?.getAttribute('data-hit-id');
+    if (hitId) return hitId;
     const el = target.closest('[data-id]');
     return el?.getAttribute('data-id') ?? null;
   }, []);
@@ -147,7 +150,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     (e: React.MouseEvent<HTMLDivElement>) => {
       rememberPointerScreen(e.clientX, e.clientY);
       const under = document.elementFromPoint(e.clientX, e.clientY);
-      const domId = under instanceof Element ? under.closest('[data-id]')?.getAttribute('data-id') ?? null : null;
+      const domId = objectAt(under);
       if (domId && snapshotRef.current.objects.has(domId)) {
         const obj = snapshotRef.current.objects.get(domId);
         if (obj && (obj.type === 'text' || obj.type === 'formula')) beginEdit(domId, false);
@@ -162,7 +165,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       });
       beginEdit(newId, true);
     },
-    [beginEdit, dispatcher, rememberPointerScreen],
+    [beginEdit, dispatcher, objectAt, rememberPointerScreen],
   );
 
   // --- Pointer handlers (attached to the viewport) -------------------------

@@ -124,6 +124,7 @@ test('browser smoke results lists required scenarios from the real manifest', ()
       'phase2-text-floating-menu-removed',
       'phase2-text-edit-transparent-background',
       'phase2-paired-delimiter-input',
+      'phase2-text-content-hit-target',
       'tauri-web-fallback-save-open-disabled',
     ],
   );
@@ -148,7 +149,7 @@ test('browser smoke results prints a pending result template from the real manif
   assert.equal(template.schemaVersion, 1);
   assert.equal(template.runner.mode, 'manual');
   assert.equal(template.runner.devServerUrl, 'http://127.0.0.1:5173/');
-  assert.equal(template.results.length, 11);
+  assert.equal(template.results.length, 12);
   assert.equal(template.results[0]?.id, 'phase1-marquee-multiselect-group-drag');
   assert.equal(template.results[0]?.status, 'pending');
   assert.ok(template.results[0]?.assertions.includes('marquee selects intersecting objects'));
@@ -171,6 +172,11 @@ test('browser smoke results prints a pending result template from the real manif
   assert.ok(pairedDelimiters.assertions.includes('asterisk input supports italic and bold source markers'));
   assert.ok(pairedDelimiters.requiredEvidenceTokens.includes('Selected text math wrapping'));
   assert.ok(pairedDelimiters.requiredEvidenceTokens.includes('left editable source as `$$x+1$$`'));
+  const textHitTarget = template.results.find((result) => result.id === 'phase2-text-content-hit-target');
+  assert.ok(textHitTarget);
+  assert.ok(textHitTarget.assertions.includes('clicking visible text content selects the text object'));
+  assert.ok(textHitTarget.requiredEvidenceTokens.includes('elementAtBlank was `viewport`'));
+  assert.ok(textHitTarget.requiredEvidenceTokens.includes('dragDelta was `(60,30)`'));
   const webFallback = template.results.find((result) => result.id === 'tauri-web-fallback-save-open-disabled');
   assert.ok(webFallback);
   assert.ok(webFallback.assertions.includes('web fallback has no native open picker and keeps Open disabled'));
@@ -190,6 +196,7 @@ test('browser smoke results validates the committed observed result file', () =>
   assert.ok(result.stdout.includes('smoke passed: phase2-text-floating-menu-removed'));
   assert.ok(result.stdout.includes('smoke passed: phase2-text-edit-transparent-background'));
   assert.ok(result.stdout.includes('smoke passed: phase2-paired-delimiter-input'));
+  assert.ok(result.stdout.includes('smoke passed: phase2-text-content-hit-target'));
   assert.ok(result.stdout.includes('smoke passed: tauri-web-fallback-save-open-disabled'));
   assert.ok(result.stdout.includes('evidence tokens covered: tauri-web-fallback-save-open-disabled'));
   assert.ok(result.stdout.includes('source evidence tokens covered: tauri-web-fallback-save-open-disabled'));
