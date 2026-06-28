@@ -82,6 +82,7 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
       'phase2-inline-math-static-render',
       'phase2-formula-double-click-edit',
       'phase2-object-clipboard',
+      'tauri-web-fallback-save-open-disabled',
     ],
   );
   assert.ok(scenarios.every((scenario) => scenario.assertions.length > 0));
@@ -93,6 +94,12 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
   assert.ok(lineArrow.requiredEvidenceTokens.includes('handles hidden or absent during fresh drag'));
   assert.ok(lineArrow.requiredEvidenceTokens.includes('Adornment follow body drag'));
   assert.ok(lineArrow.requiredEvidenceTokens.includes('handleTransforms=[translate(70px, 35px), translate(70px, 35px)]'));
+  const webFallback = scenarios.find((scenario) => scenario.id === 'tauri-web-fallback-save-open-disabled');
+  assert.ok(webFallback);
+  assert.equal(webFallback.phase, 'Tauri Pre-Scaffold');
+  assert.equal(webFallback.sourceDocument, 'TAURI_PRE_SCAFFOLD_VERIFICATION.md');
+  assert.ok(webFallback.assertions.includes('web fallback has no native open picker and keeps Open disabled'));
+  assert.ok(webFallback.requiredEvidenceTokens.includes('Open button disabled after save in web fallback: `true`'));
 });
 
 test('Tauri desktop smoke manifest lists required desktop promotion scenarios', () => {

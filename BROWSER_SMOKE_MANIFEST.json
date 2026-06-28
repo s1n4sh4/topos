@@ -147,6 +147,32 @@
           ]
         }
       ]
+    },
+    {
+      "id": "tauri-pre-scaffold-web-fallback",
+      "phase": "Tauri Pre-Scaffold",
+      "sourceDocument": "TAURI_PRE_SCAFFOLD_VERIFICATION.md",
+      "scenarios": [
+        {
+          "id": "tauri-web-fallback-save-open-disabled",
+          "title": "Web fallback save and disabled open",
+          "requiredEvidenceTokens": [
+            "Web Fallback Save And Open Disabled",
+            "Open button disabled in web fallback: `true`",
+            "Dirty title after create: `true`",
+            "Save button enabled after create: `true`",
+            "Open button disabled after save in web fallback: `true`",
+            "Save cleared dirty title: `true`",
+            "object count stayed `5`"
+          ],
+          "assertions": [
+            "web fallback has no native open picker and keeps Open disabled",
+            "model mutation marks the document dirty and enables Save",
+            "web fallback Save clears dirtiness through the in-memory repository",
+            "saving does not mutate object count"
+          ]
+        }
+      ]
     }
   ]
 }

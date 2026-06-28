@@ -87,6 +87,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   - run `npm run issues:gate`
   - run `npm run foundation:gate`
   - run `npm run browser:smoke:manifest`
+  - browser smoke includes the pre-scaffold web fallback: Open stays disabled
+    without a native bridge, while Save/dirty still works through the in-memory
+    repository
   - run `npm run tauri:scaffold:plan`
   - run `npm run tauri:scaffold:template`
   - run `npm run tauri:scaffold:materialize`

@@ -51,6 +51,8 @@ older broad Phase 2/3 prototype branch.
   `codex/tauri-runbook-order-gate`
 - Current Tauri approval status gate:
   `codex/tauri-approval-status-gate`
+- Current Tauri web fallback smoke:
+  `codex/tauri-web-fallback-smoke`
 - Current Phase 1 Tauri-gate verification:
   `codex/phase1-tauri-gate-verification`
 - Current Phase 1 strict-boundary gate:
@@ -146,6 +148,7 @@ older broad Phase 2/3 prototype branch.
 | `codex/tauri-post-approval-runbook-gate` | verified separately | Adds a checked `postApprovalRunbook` to `TAURI_SCAFFOLD_PLAN.json` and teaches `npm run tauri:scaffold:plan` to validate that the approval checklist, scaffold contract, and Tauri plan document the approved apply/install/readiness/gate/dev/smoke sequence. Verified with `npm run tauri:scaffold:plan`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-runbook-order-gate` | verified separately | Tightens `npm run tauri:scaffold:plan` so the post-approval scaffold runbook must keep the exact approved order: apply scaffold, install dependencies, readiness, promotion gate, desktop launch, smoke template, smoke result validation. Verified with `npm run tauri:scaffold:plan`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-approval-status-gate` | verified separately | Adds `npm run tauri:approval:status`, a read-only approval-boundary check that reports `waiting-for-explicit-approval` before scaffold approval, rejects planned Tauri packages/scripts/lockfile entries before `src-tauri/`, and passes after a complete scaffold contains the planned files and package entries. `npm run foundation:gate` and `npm run tauri:gate` now run it. No Tauri dependencies or real `src-tauri/` are added. |
+| `codex/tauri-web-fallback-smoke` | verified separately | Adds `TAURI_PRE_SCAFFOLD_VERIFICATION.md` and browser smoke manifest coverage proving the pre-scaffold web fallback keeps Open disabled without a native picker, while a model mutation enables Save and Save clears dirty state through the in-memory repository. Verified with Playwright on the Vite dev server, `npm run browser:smoke:manifest`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. No Tauri dependencies or real `src-tauri/` are added. |
 
 ## Foundation Gate Integration
 
