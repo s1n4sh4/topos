@@ -68,6 +68,7 @@ function writePackageJson(root: string, options: FixtureOptions): void {
     'tauri:scaffold:plan': 'node scripts/tauri-scaffold-plan.mjs',
     'tauri:scaffold:template': 'node scripts/tauri-scaffold-template.mjs',
     'tauri:scaffold:materialize': 'node scripts/tauri-scaffold-materialize.mjs',
+    'tauri:scaffold:apply-preflight': 'node scripts/tauri-scaffold-materialize.mjs --check-apply-target',
     'tauri:approval:status': 'node scripts/tauri-approval-status.mjs',
     'tauri:smoke:manifest': 'node scripts/browser-smoke-manifest.mjs --file TAURI_DESKTOP_SMOKE_MANIFEST.json',
     'tauri:smoke:required': 'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --list-required',

@@ -9,6 +9,7 @@ const templateRoot = getArgValue('--template-root') ?? 'templates/tauri-scaffold
 const targetRoot = getArgValue('--target') ?? '.';
 const packagePath = join(targetRoot, 'package.json');
 const shouldApply = process.argv.includes('--apply');
+const shouldCheckApplyTarget = process.argv.includes('--check-apply-target');
 const shouldList = process.argv.includes('--list');
 const approvalToken = getArgValue('--approval-token');
 const requiredApprovalToken = 'APPLY_TAURI_SCAFFOLD';
@@ -198,6 +199,20 @@ function applyRows(rows, packageRows, packageJson) {
     return;
   }
 
+  checkApplyReadiness(rows, packageRows, packageJson);
+  if (failures.length > 0) return;
+
+  for (const row of rows) {
+    if (!row.templateExists) continue;
+    mkdirSync(dirname(row.destinationPath), { recursive: true });
+    writeFileSync(row.destinationPath, readText(row.templatePath));
+    pass(`wrote scaffold file: ${row.destinationPath}`);
+  }
+
+  applyPackageChanges(packageJson, packageRows);
+}
+
+function checkApplyReadiness(rows, packageRows, packageJson) {
   const applyBranchName = isNonEmptyString(plan?.applyBranchName)
     ? plan.applyBranchName
     : null;
@@ -213,16 +228,6 @@ function applyRows(rows, packageRows, packageJson) {
   }
 
   checkPackageConflicts(packageJson, packageRows);
-  if (failures.length > 0) return;
-
-  for (const row of rows) {
-    if (!row.templateExists) continue;
-    mkdirSync(dirname(row.destinationPath), { recursive: true });
-    writeFileSync(row.destinationPath, readText(row.templatePath));
-    pass(`wrote scaffold file: ${row.destinationPath}`);
-  }
-
-  applyPackageChanges(packageJson, packageRows);
 }
 
 function checkGitApplyBoundary(applyBranchName) {
@@ -290,7 +295,7 @@ function printResults(rows, packageRows) {
   console.log(`template root: ${templateRoot}`);
   console.log(`target root: ${targetRoot}`);
   console.log(`package: ${packagePath}`);
-  console.log(shouldApply ? 'mode: apply' : 'mode: dry-run');
+  console.log(shouldApply ? 'mode: apply' : shouldCheckApplyTarget ? 'mode: apply-preflight' : 'mode: dry-run');
 
   for (const row of rows) {
     console.log(`file ${row.path}`);
@@ -303,7 +308,9 @@ function printResults(rows, packageRows) {
     console.log(`package ${row.section}.${row.name}: ${row.value}`);
   }
 
-  if (!shouldApply) {
+  if (shouldCheckApplyTarget) {
+    console.log('apply-preflight only; no scaffold files or package.json changes were written');
+  } else if (!shouldApply) {
     console.log(`dry-run only; use --apply --approval-token ${requiredApprovalToken} to write scaffold files and package.json changes`);
   }
 
@@ -321,17 +328,25 @@ const rows = createMaterializationPlan(plan);
 const packageRows = checkPackageChanges(plan) ?? [];
 const targetPackageJson = fileExists(packagePath) ? readJson(packagePath) : null;
 
-if (failures.length === 0 && !shouldApply) {
+if (shouldApply && shouldCheckApplyTarget) {
+  fail('--check-apply-target cannot be combined with --apply');
+}
+
+if (failures.length === 0 && !shouldApply && !shouldCheckApplyTarget) {
   for (const row of rows) {
     checkExistingDestinationMatchesTemplate(row);
   }
   checkExistingPackageValues(targetPackageJson, packageRows);
 }
 
-if (failures.length === 0 && shouldApply) {
+if (failures.length === 0 && (shouldApply || shouldCheckApplyTarget)) {
   const packageJson = targetPackageJson ?? readTargetPackageJson();
   if (failures.length === 0) {
-    applyRows(rows, packageRows, packageJson);
+    if (shouldApply) {
+      applyRows(rows, packageRows, packageJson);
+    } else {
+      checkApplyReadiness(rows, packageRows, packageJson);
+    }
   }
 }
 

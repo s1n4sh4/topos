@@ -198,6 +198,7 @@ test('Tauri approval packet prints the scoped scaffold handoff', () => {
   assert.ok(result.stdout.includes('Explicit approval required: yes'));
   assert.ok(result.stdout.includes('Approval checklist: TAURI_SCAFFOLD_APPROVAL.md'));
   assert.ok(result.stdout.includes('Apply branch: codex/tauri-scaffold-real-materialization'));
+  assert.ok(result.stdout.includes('npm run tauri:scaffold:apply-preflight'));
   assert.ok(result.stdout.includes('npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD'));
   assert.ok(result.stdout.includes('dependencies.@tauri-apps/api: 2'));
   assert.ok(result.stdout.includes('dependencies.@tauri-apps/plugin-dialog: 2'));

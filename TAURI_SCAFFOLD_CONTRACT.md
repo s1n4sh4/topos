@@ -136,6 +136,7 @@ The scaffold commit must include the matching `package-lock.json` updates for
 
 Post-approval scaffold runbook:
 
+- `npm run tauri:scaffold:apply-preflight`
 - `npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD`
 - `npm install`
 - `npm run tauri:readiness`
@@ -146,7 +147,8 @@ Post-approval scaffold runbook:
 
 Run the apply command from `codex/tauri-scaffold-real-materialization`, not from
 `master`, a Phase integration branch, this branch-guard branch, or another
-shared branch.
+shared branch. The apply-preflight step checks that branch and clean-worktree
+boundary without writing files or requiring the approval token.
 
 `npm run tauri:gate` remains the promotion gate and must pass before merging
 desktop work back into a stable integration branch. It runs the browser smoke

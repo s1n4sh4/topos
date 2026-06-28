@@ -216,6 +216,64 @@ test('Tauri scaffold materialize applies into a clean git worktree', () => {
   assert.equal(readFileSync(join(root, 'out/src-tauri/Cargo.toml'), 'utf8'), '[dependencies]\ntauri = "2"\n');
 });
 
+test('Tauri scaffold materialize apply preflight checks target without writing', () => {
+  const root = createFixture('apply-preflight-clean-git-worktree');
+  writePlan(root);
+  writeTemplates(root);
+  writePackage(root);
+  commitTargetPackage(root);
+
+  const result = runMaterialize(['--target', 'out', '--check-apply-target'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.equal(result.status, 0, output);
+  assert.ok(output.includes('mode: apply-preflight'));
+  assert.ok(output.includes('target git branch allowed for scaffold apply: codex/tauri-scaffold-real-materialization'));
+  assert.ok(output.includes('target git worktree clean before scaffold apply'));
+  assert.ok(output.includes('apply-preflight only; no scaffold files or package.json changes were written'));
+  assert.equal(existsSync(join(root, 'out/src-tauri/Cargo.toml')), false);
+  assert.equal(readFileSync(join(root, 'out/package.json'), 'utf8').includes('"@tauri-apps/api"'), false);
+});
+
+test('Tauri scaffold materialize apply preflight refuses a non-apply branch without requiring token', () => {
+  const root = createFixture('apply-preflight-wrong-branch');
+  writePlan(root);
+  writeTemplates(root);
+  writePackage(root);
+  commitTargetPackage(root, 'codex/tauri-scaffold-branch-guard');
+
+  const result = runMaterialize(['--target', 'out', '--check-apply-target'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(!output.includes('--apply requires --approval-token APPLY_TAURI_SCAFFOLD'));
+  assert.ok(
+    output.includes(
+      'target git branch must be codex/tauri-scaffold-real-materialization before scaffold apply (current: codex/tauri-scaffold-branch-guard)',
+    ),
+  );
+  assert.equal(existsSync(join(root, 'out/src-tauri/Cargo.toml')), false);
+  assert.equal(readFileSync(join(root, 'out/package.json'), 'utf8').includes('"@tauri-apps/api"'), false);
+});
+
+test('Tauri scaffold materialize rejects combining apply and apply preflight', () => {
+  const root = createFixture('apply-preflight-with-apply');
+  writePlan(root);
+  writeTemplates(root);
+  writePackage(root);
+
+  const result = runMaterialize(
+    ['--target', 'out', '--apply', '--check-apply-target', '--approval-token', 'APPLY_TAURI_SCAFFOLD'],
+    root,
+  );
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('--check-apply-target cannot be combined with --apply'));
+  assert.equal(existsSync(join(root, 'out/src-tauri/Cargo.toml')), false);
+  assert.equal(readFileSync(join(root, 'out/package.json'), 'utf8').includes('"@tauri-apps/api"'), false);
+});
+
 test('Tauri scaffold materialize refuses to apply from a non-scaffold git branch', () => {
   const root = createFixture('wrong-git-branch');
   writePlan(root);
