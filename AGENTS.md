@@ -1,10 +1,10 @@
-# AGENTS.md — Tessera (working name; rename me)
+# AGENTS.md — Topos
 
 This file is the source of truth for how to build this project. Read it fully before writing code. If a decision is ambiguous, would add a dependency, or conflicts with these rules, **stop and ask** instead of guessing.
 
 ## What we are building
 
-Tessera is a **focused, local-first, plugin-friendly note app** built on a **DOM-based infinite canvas**. Any object (text, formula, shape, embed) can be freely positioned and moved. The mental model: *Obsidian-grade ownership and plugin-friendliness, but the host surface is a free 2D canvas instead of a top-to-bottom document.*
+Topos is a **focused, local-first, plugin-friendly note app** built on a **DOM-based infinite canvas**. Any object (text, formula, shape, embed) can be freely positioned and moved. The mental model: *Obsidian-grade ownership and plugin-friendliness, but the host surface is a free 2D canvas instead of a top-to-bottom document.*
 
 It is **NOT** a mindmap or kanban tool, and **NOT** a `<canvas>`/WebGL pixel app. Rendering is plain DOM.
 

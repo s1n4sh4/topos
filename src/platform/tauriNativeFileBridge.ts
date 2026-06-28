@@ -4,12 +4,14 @@ import {
   type NativeSaveFileOptions,
 } from './nativeDocumentRepository';
 import {
-  TESSERA_NATIVE_FILE_BRIDGE_KEY,
+  TOPOS_NATIVE_FILE_BRIDGE_KEY,
   type RuntimeDocumentRepositoryHost,
 } from './runtimeDocumentRepository';
 
-export const TAURI_READ_TEXT_FILE_COMMAND = 'tessera_read_text_file';
-export const TAURI_WRITE_TEXT_FILE_COMMAND = 'tessera_write_text_file';
+export const TAURI_READ_TEXT_FILE_COMMAND = 'topos_read_text_file';
+export const TAURI_WRITE_TEXT_FILE_COMMAND = 'topos_write_text_file';
+export const LEGACY_TAURI_READ_TEXT_FILE_COMMAND = 'tessera_read_text_file';
+export const LEGACY_TAURI_WRITE_TEXT_FILE_COMMAND = 'tessera_write_text_file';
 
 export interface TauriCommandInvoker {
   invoke<T>(command: string, args: Record<string, unknown>): Promise<T>;
@@ -30,9 +32,19 @@ export function createTauriNativeFileBridge(
 ): NativeFileBridge {
   return {
     readTextFile: (path) =>
-      deps.commands.invoke<string>(TAURI_READ_TEXT_FILE_COMMAND, { path }),
+      invokeWithLegacyCommandFallback<string>(
+        deps.commands,
+        TAURI_READ_TEXT_FILE_COMMAND,
+        LEGACY_TAURI_READ_TEXT_FILE_COMMAND,
+        { path },
+      ),
     writeTextFile: async (path, contents) => {
-      await deps.commands.invoke<void>(TAURI_WRITE_TEXT_FILE_COMMAND, { path, contents });
+      await invokeWithLegacyCommandFallback<void>(
+        deps.commands,
+        TAURI_WRITE_TEXT_FILE_COMMAND,
+        LEGACY_TAURI_WRITE_TEXT_FILE_COMMAND,
+        { path, contents },
+      );
     },
     pickSaveFile: (options) => deps.dialogs.save(options),
     pickOpenFile: async (options) => normalizeOpenPath(await deps.dialogs.open({ ...options, multiple: false })),
@@ -44,8 +56,27 @@ export function installTauriNativeFileBridge(
   host: RuntimeDocumentRepositoryHost = globalThis as RuntimeDocumentRepositoryHost,
 ): NativeFileBridge {
   const bridge = createTauriNativeFileBridge(deps);
-  host[TESSERA_NATIVE_FILE_BRIDGE_KEY] = bridge;
+  host[TOPOS_NATIVE_FILE_BRIDGE_KEY] = bridge;
   return bridge;
+}
+
+async function invokeWithLegacyCommandFallback<T>(
+  commands: TauriCommandInvoker,
+  primaryCommand: string,
+  legacyCommand: string,
+  args: Record<string, unknown>,
+): Promise<T> {
+  try {
+    return await commands.invoke<T>(primaryCommand, args);
+  } catch (err) {
+    if (!isMissingTauriCommandError(err)) throw err;
+    return commands.invoke<T>(legacyCommand, args);
+  }
+}
+
+function isMissingTauriCommandError(err: unknown): boolean {
+  const message = err instanceof Error ? err.message : String(err);
+  return /unknown command|command not found|not found/i.test(message);
 }
 
 function normalizeOpenPath(path: string | string[] | null): string | null {

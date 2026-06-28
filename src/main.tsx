@@ -1,5 +1,5 @@
 import './index.css';
 import 'katex/dist/katex.min.css';
-import { mountTesseraApp } from './ui/mountApp';
+import { mountToposApp } from './ui/mountApp';
 
-mountTesseraApp();
+mountToposApp();

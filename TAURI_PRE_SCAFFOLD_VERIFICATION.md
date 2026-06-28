@@ -16,7 +16,7 @@ stay true before the real desktop scaffold is approved.
   bridge, create one rectangle through the toolbar, then save through the
   in-memory repository.
 - Before mutation:
-  - document title: `Untitled.tessera`
+  - document title: `Untitled.topos`
   - Open button disabled in web fallback: `true`
   - Save button disabled before mutation: `true`
   - object count: `4`

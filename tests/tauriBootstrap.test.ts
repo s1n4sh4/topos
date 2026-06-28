@@ -6,10 +6,10 @@ import type {
 } from '../src/platform/nativeDocumentRepository';
 import {
   createRuntimeDocumentRepository,
-  TESSERA_NATIVE_FILE_BRIDGE_KEY,
+  TOPOS_NATIVE_FILE_BRIDGE_KEY,
   type RuntimeDocumentRepositoryHost,
 } from '../src/platform/runtimeDocumentRepository';
-import { bootstrapTesseraTauriApp } from '../src/platform/tauriBootstrap';
+import { bootstrapToposTauriApp } from '../src/platform/tauriBootstrap';
 import {
   TAURI_READ_TEXT_FILE_COMMAND,
   TAURI_WRITE_TEXT_FILE_COMMAND,
@@ -33,22 +33,22 @@ class FakeCommands implements TauriCommandInvoker {
 
 class FakeDialogs implements TauriDialogAdapter {
   async save(_options: NativeSaveFileOptions): Promise<string | null> {
-    return '/vault/bootstrap-save.tessera';
+    return '/vault/bootstrap-save.topos';
   }
 
   async open(_options: NativeOpenFileOptions & { multiple: false }): Promise<string | string[] | null> {
-    return '/vault/bootstrap-open.tessera';
+    return '/vault/bootstrap-open.topos';
   }
 }
 
-test('bootstrapTesseraTauriApp installs the native bridge before mounting', async () => {
+test('bootstrapToposTauriApp installs the native bridge before mounting', async () => {
   const commands = new FakeCommands();
   const dialogs = new FakeDialogs();
   const host: RuntimeDocumentRepositoryHost = {};
   const root = { id: 'root' } as HTMLElement;
   const observedModes: string[] = [];
 
-  const result = bootstrapTesseraTauriApp({
+  const result = bootstrapToposTauriApp({
     deps: { commands, dialogs },
     host,
     root,
@@ -61,25 +61,25 @@ test('bootstrapTesseraTauriApp installs the native bridge before mounting', asyn
 
   assert.equal(result.mounted, 'mounted');
   assert.equal(observedModes.join(','), 'native');
-  assert.equal(typeof host[TESSERA_NATIVE_FILE_BRIDGE_KEY], 'object');
+  assert.equal(typeof host[TOPOS_NATIVE_FILE_BRIDGE_KEY], 'object');
 
-  assert.equal(await result.bridge.readTextFile('/vault/bootstrap-open.tessera'), 'loaded');
-  await result.bridge.writeTextFile('/vault/bootstrap-save.tessera', 'contents');
+  assert.equal(await result.bridge.readTextFile('/vault/bootstrap-open.topos'), 'loaded');
+  await result.bridge.writeTextFile('/vault/bootstrap-save.topos', 'contents');
   assert.deepEqual(commands.calls, [
-    { command: TAURI_READ_TEXT_FILE_COMMAND, args: { path: '/vault/bootstrap-open.tessera' } },
+    { command: TAURI_READ_TEXT_FILE_COMMAND, args: { path: '/vault/bootstrap-open.topos' } },
     {
       command: TAURI_WRITE_TEXT_FILE_COMMAND,
-      args: { path: '/vault/bootstrap-save.tessera', contents: 'contents' },
+      args: { path: '/vault/bootstrap-save.topos', contents: 'contents' },
     },
   ]);
 });
 
-test('bootstrapTesseraTauriApp returns the native repository mode during a real runtime lookup', async () => {
+test('bootstrapToposTauriApp returns the native repository mode during a real runtime lookup', async () => {
   const commands = new FakeCommands();
   const dialogs = new FakeDialogs();
   const host: RuntimeDocumentRepositoryHost = {};
 
-  bootstrapTesseraTauriApp({
+  bootstrapToposTauriApp({
     deps: { commands, dialogs },
     host,
     mount() {
@@ -92,13 +92,13 @@ test('bootstrapTesseraTauriApp returns the native repository mode during a real 
 
   assert.equal(runtime.mode, 'native');
   assert.deepEqual(ref, {
-    id: '/vault/bootstrap-save.tessera',
-    name: 'bootstrap-save.tessera',
+    id: '/vault/bootstrap-save.topos',
+    name: 'bootstrap-save.topos',
   });
   assert.deepEqual(commands.calls, [
     {
       command: TAURI_WRITE_TEXT_FILE_COMMAND,
-      args: { path: '/vault/bootstrap-save.tessera', contents: 'payload' },
+      args: { path: '/vault/bootstrap-save.topos', contents: 'payload' },
     },
   ]);
 });

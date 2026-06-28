@@ -8,9 +8,11 @@ import {
   type NativeFileBridge,
 } from './nativeDocumentRepository';
 
+export const TOPOS_NATIVE_FILE_BRIDGE_KEY = '__TOPOS_NATIVE_FILE_BRIDGE__';
 export const TESSERA_NATIVE_FILE_BRIDGE_KEY = '__TESSERA_NATIVE_FILE_BRIDGE__';
 
 export interface RuntimeDocumentRepositoryHost {
+  __TOPOS_NATIVE_FILE_BRIDGE__?: unknown;
   __TESSERA_NATIVE_FILE_BRIDGE__?: unknown;
 }
 
@@ -27,7 +29,7 @@ export interface RuntimeDocumentRepository {
 export function createRuntimeDocumentRepository(
   host: RuntimeDocumentRepositoryHost = globalThis as RuntimeDocumentRepositoryHost,
 ): RuntimeDocumentRepository {
-  const bridge = host[TESSERA_NATIVE_FILE_BRIDGE_KEY];
+  const bridge = host[TOPOS_NATIVE_FILE_BRIDGE_KEY] ?? host[TESSERA_NATIVE_FILE_BRIDGE_KEY];
   if (bridge == null) {
     return {
       repository: new MemoryDocumentRepository(),

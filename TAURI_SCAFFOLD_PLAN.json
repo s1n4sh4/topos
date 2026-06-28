@@ -63,6 +63,8 @@
       "purpose": "Rust command boundary for Topos file read/write operations.",
       "requiredTokens": [
         "#[tauri::command]",
+        "topos_read_text_file",
+        "topos_write_text_file",
         "tessera_read_text_file",
         "tessera_write_text_file",
         "tauri_plugin_dialog::init()",
@@ -77,7 +79,7 @@
         "katex/dist/katex.min.css",
         "@tauri-apps/api/core",
         "@tauri-apps/plugin-dialog",
-        "bootstrapTesseraTauriApp",
+        "bootstrapToposTauriApp",
         "deps",
         "commands",
         "dialogs",
@@ -89,14 +91,26 @@
   ],
   "nativeCommands": [
     {
-      "name": "tessera_read_text_file",
+      "name": "topos_read_text_file",
       "args": ["path"],
       "return": "Result<String, String>"
     },
     {
-      "name": "tessera_write_text_file",
+      "name": "topos_write_text_file",
       "args": ["path", "contents"],
       "return": "Result<(), String>"
+    },
+    {
+      "name": "tessera_read_text_file",
+      "args": ["path"],
+      "return": "Result<String, String>",
+      "compatibility": "legacy alias"
+    },
+    {
+      "name": "tessera_write_text_file",
+      "args": ["path", "contents"],
+      "return": "Result<(), String>",
+      "compatibility": "legacy alias"
     }
   ],
   "desktopSmoke": [
@@ -107,8 +121,9 @@
     "npm run tauri:gate",
     "npm run browser:smoke:verified",
     "npm run tauri:dev launches the desktop shell",
-    "Save As writes a .tessera file and marks the document clean",
-    "Open validates a .tessera file before replacing the scene",
+    "Save As writes a .topos file and marks the document clean",
+    "Open validates a .topos file before replacing the scene",
+    "Open still accepts a legacy .tessera file before replacing the scene",
     "Open clears undo/redo history from the previous document",
     "picker cancellation leaves the current dirty document intact",
     "close/reopen restores object positions, z-order, text, formulas, and shapes",

@@ -7,7 +7,7 @@ import {
   MemoryDocumentRepository,
   UNTITLED_DOCUMENT_NAME,
 } from '../src/model/documentRepository';
-import { stringifyTesseraDocument } from '../src/model/documentFile';
+import { LEGACY_TESSERA_FILE_FORMAT, stringifyToposDocument, TOPOS_FILE_FORMAT } from '../src/model/documentFile';
 import { ModelStore } from '../src/model/store';
 import { textDocFromString } from '../src/model/textContent';
 import type { Obj, Snapshot } from '../src/model/types';
@@ -82,7 +82,7 @@ test('notifies subscribers when document session state changes', async () => {
   assert.equal(session.getState().dirty, true);
   assert.equal(notifications, 1);
 
-  await session.saveAs('example.tessera');
+  await session.saveAs('example.topos');
   assert.equal(session.getState().dirty, false);
   assert.equal(notifications, 2);
 
@@ -99,12 +99,12 @@ test('saveAs writes the current Phase 2 snapshot and marks the session clean', a
   const { store, dispatcher, repository, session } = createRuntime();
   dispatcher.dispatch({ kind: 'addObjects', objs: [text('text', 'Saved $a^2$'), formula('formula')] });
 
-  const ref = await session.saveAs('example.tessera');
+  const ref = await session.saveAs('example.topos');
 
-  assert.equal(ref.name, 'example.tessera');
+  assert.equal(ref.name, 'example.topos');
   assert.equal(session.getState().ref?.id, ref.id);
   assert.equal(session.getState().dirty, false);
-  assert.equal(repository.get(ref), stringifyTesseraDocument(store.getSnapshot()));
+  assert.equal(repository.get(ref), stringifyToposDocument(store.getSnapshot()));
 
   store.destroy();
   session.destroy();
@@ -113,7 +113,7 @@ test('saveAs writes the current Phase 2 snapshot and marks the session clean', a
 test('save updates an existing document reference', async () => {
   const { store, dispatcher, repository, session } = createRuntime();
   dispatcher.dispatch({ kind: 'addObject', obj: rect('a') });
-  const ref = await session.saveAs('example.tessera');
+  const ref = await session.saveAs('example.topos');
 
   dispatcher.dispatch({ kind: 'moveObjects', ids: ['a'], dx: 15, dy: 0 });
   assert.equal(session.getState().dirty, true);
@@ -121,7 +121,7 @@ test('save updates an existing document reference', async () => {
   const savedRef = await session.save();
   assert.deepEqual(savedRef, ref);
   assert.equal(session.getState().dirty, false);
-  assert.equal(repository.get(ref), stringifyTesseraDocument(store.getSnapshot()));
+  assert.equal(repository.get(ref), stringifyToposDocument(store.getSnapshot()));
 
   store.destroy();
   session.destroy();
@@ -133,8 +133,8 @@ test('open replaces the scene, clears undo history, and starts clean', async () 
   assert.equal(dispatcher.canUndo(), true);
 
   const ref = await repository.create(
-    'loaded.tessera',
-    stringifyTesseraDocument(snapshotFor(text('loaded-text', 'Loaded $x$'), formula('loaded-formula'))),
+    'loaded.topos',
+    stringifyToposDocument(snapshotFor(text('loaded-text', 'Loaded $x$'), formula('loaded-formula'))),
   );
   await session.open(ref);
 
@@ -155,15 +155,31 @@ test('open replaces the scene, clears undo history, and starts clean', async () 
   session.destroy();
 });
 
+test('open accepts legacy Tessera document format contents', async () => {
+  const { store, repository, session } = createRuntime();
+  const legacyContents = stringifyToposDocument(snapshotFor(text('legacy-text', 'Legacy $x$')))
+    .replace(TOPOS_FILE_FORMAT, LEGACY_TESSERA_FILE_FORMAT);
+  const ref = await repository.create('legacy.tessera', legacyContents);
+
+  await session.open(ref);
+
+  assert.deepEqual(store.getSnapshot().z, ['legacy-text']);
+  assert.equal(session.getState().displayName, 'legacy.tessera');
+  assert.equal(session.getState().dirty, false);
+
+  store.destroy();
+  session.destroy();
+});
+
 test('opening invalid contents does not mutate the active document', async () => {
   const { store, dispatcher, repository, session } = createRuntime();
   dispatcher.dispatch({ kind: 'addObject', obj: rect('active') });
-  const before = stringifyTesseraDocument(store.getSnapshot());
-  const ref = await repository.create('bad.tessera', '{ bad json');
+  const before = stringifyToposDocument(store.getSnapshot());
+  const ref = await repository.create('bad.topos', '{ bad json');
 
   await expectRejects(() => session.open(ref));
 
-  assert.equal(stringifyTesseraDocument(store.getSnapshot()), before);
+  assert.equal(stringifyToposDocument(store.getSnapshot()), before);
   assert.equal(session.getState().dirty, true);
 
   store.destroy();

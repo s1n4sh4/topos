@@ -49,7 +49,7 @@ function writePlan(root: string): void {
           },
           {
             path: 'src/main.tauri.tsx',
-            requiredTokens: ['bootstrapTesseraTauriApp'],
+            requiredTokens: ['bootstrapToposTauriApp'],
           },
         ],
         packageChanges: {
@@ -75,7 +75,7 @@ function writeTemplates(root: string): void {
   writeText(
     root,
     'templates/tauri-scaffold/src/main.tauri.tsx',
-    'bootstrapTesseraTauriApp({ deps: {} });\n',
+    'bootstrapToposTauriApp({ deps: {} });\n',
   );
 }
 
@@ -161,7 +161,7 @@ test('Tauri scaffold materialize applies templates to an approved target', () =>
   assert.equal(readFileSync(join(root, 'out/src-tauri/Cargo.toml'), 'utf8'), '[dependencies]\ntauri = "2"\n');
   assert.equal(
     readFileSync(join(root, 'out/src/main.tauri.tsx'), 'utf8'),
-    'bootstrapTesseraTauriApp({ deps: {} });\n',
+    'bootstrapToposTauriApp({ deps: {} });\n',
   );
   const packageJson = JSON.parse(readFileSync(join(root, 'out/package.json'), 'utf8')) as {
     dependencies: Record<string, string>;
@@ -285,7 +285,7 @@ test('Tauri scaffold materialize dry-run validates existing scaffold files and p
     },
   });
   writeText(root, 'out/src-tauri/Cargo.toml', '[dependencies]\ntauri = "2"\n');
-  writeText(root, 'out/src/main.tauri.tsx', 'bootstrapTesseraTauriApp({ deps: {} });\n');
+  writeText(root, 'out/src/main.tauri.tsx', 'bootstrapToposTauriApp({ deps: {} });\n');
 
   const result = runMaterialize(['--target', 'out'], root);
   const output = result.stdout + result.stderr;

@@ -1,9 +1,9 @@
 import type { CommandDispatcher } from '../commands/dispatch';
 import type { ModelStore } from './store';
 import type { Snapshot } from './types';
-import { parseTesseraDocument, stringifyTesseraDocument } from './documentFile';
+import { parseToposDocument, stringifyToposDocument } from './documentFile';
 
-export const UNTITLED_DOCUMENT_NAME = 'Untitled.tessera';
+export const UNTITLED_DOCUMENT_NAME = 'Untitled.topos';
 
 export interface DocumentRef {
   id: string;
@@ -67,7 +67,7 @@ export class DocumentSession {
     private readonly repository: DocumentRepository,
     initialRef: DocumentRef | null = null,
   ) {
-    this.savedContents = stringifyTesseraDocument(store.getSnapshot());
+    this.savedContents = stringifyToposDocument(store.getSnapshot());
     this.dirtyTrackingReady = store.isReady;
     this.state = {
       ref: initialRef,
@@ -91,21 +91,21 @@ export class DocumentSession {
 
   async open(ref: DocumentRef): Promise<void> {
     const contents = await this.repository.read(ref);
-    const snapshot = parseTesseraDocument(contents);
+    const snapshot = parseToposDocument(contents);
     this.replaceWithSnapshot(ref, snapshot);
   }
 
   async save(): Promise<DocumentRef> {
     const ref = this.state.ref;
     if (!ref) throw repositoryError('cannot save an untitled document without saveAs');
-    const contents = stringifyTesseraDocument(this.store.getSnapshot());
+    const contents = stringifyToposDocument(this.store.getSnapshot());
     const savedRef = await this.repository.write(ref, contents);
     this.markSaved(savedRef, contents);
     return savedRef;
   }
 
   async saveAs(name: string): Promise<DocumentRef> {
-    const contents = stringifyTesseraDocument(this.store.getSnapshot());
+    const contents = stringifyToposDocument(this.store.getSnapshot());
     const savedRef = await this.repository.create(name, contents);
     this.markSaved(savedRef, contents);
     return savedRef;
@@ -115,7 +115,7 @@ export class DocumentSession {
     this.store.replaceSnapshot(snapshot);
     this.dispatcher.clearHistory();
     this.dirtyTrackingReady = true;
-    this.markSaved(ref, stringifyTesseraDocument(this.store.getSnapshot()));
+    this.markSaved(ref, stringifyToposDocument(this.store.getSnapshot()));
   }
 
   destroy(): void {
@@ -126,14 +126,14 @@ export class DocumentSession {
 
   private refreshDirty(): void {
     if (!this.dirtyTrackingReady) return;
-    const dirty = stringifyTesseraDocument(this.store.getSnapshot()) !== this.savedContents;
+    const dirty = stringifyToposDocument(this.store.getSnapshot()) !== this.savedContents;
     if (dirty === this.state.dirty) return;
     this.setState({ ...this.state, dirty });
   }
 
   private markInitialSnapshotClean(): void {
     if (this.destroyed) return;
-    this.savedContents = stringifyTesseraDocument(this.store.getSnapshot());
+    this.savedContents = stringifyToposDocument(this.store.getSnapshot());
     this.dirtyTrackingReady = true;
     this.setState({ ...this.state, dirty: false });
   }

@@ -1,22 +1,36 @@
 import type { Id, Obj, Snapshot, TextContent, TextNode } from './types';
 
-export const TESSERA_FILE_FORMAT = 'tessera.scene';
-export const TESSERA_FILE_VERSION = 1;
+export const TOPOS_FILE_FORMAT = 'topos.scene';
+export const LEGACY_TESSERA_FILE_FORMAT = 'tessera.scene';
+export const TOPOS_FILE_VERSION = 1;
 
-export interface TesseraDocumentFileV1 {
-  format: typeof TESSERA_FILE_FORMAT;
-  version: typeof TESSERA_FILE_VERSION;
+export const TESSERA_FILE_FORMAT = LEGACY_TESSERA_FILE_FORMAT;
+export const TESSERA_FILE_VERSION = TOPOS_FILE_VERSION;
+
+export interface ToposDocumentFileV1 {
+  format: typeof TOPOS_FILE_FORMAT;
+  version: typeof TOPOS_FILE_VERSION;
   objects: Obj[];
   z: Id[];
 }
 
-export type TesseraDocumentFile = TesseraDocumentFileV1;
-
-export class TesseraDocumentFileError extends Error {
-  override name = 'TesseraDocumentFileError';
+export interface LegacyTesseraDocumentFileV1 {
+  format: typeof LEGACY_TESSERA_FILE_FORMAT;
+  version: typeof TOPOS_FILE_VERSION;
+  objects: Obj[];
+  z: Id[];
 }
 
-export function snapshotToDocumentFile(snapshot: Snapshot): TesseraDocumentFile {
+export type ToposDocumentFile = ToposDocumentFileV1;
+export type TesseraDocumentFile = LegacyTesseraDocumentFileV1;
+
+export class ToposDocumentFileError extends Error {
+  override name = 'ToposDocumentFileError';
+}
+
+export { ToposDocumentFileError as TesseraDocumentFileError };
+
+export function snapshotToDocumentFile(snapshot: Snapshot): ToposDocumentFile {
   const seen = new Set<Id>();
   const objects: Obj[] = [];
   for (const id of snapshot.z) {
@@ -34,8 +48,8 @@ export function snapshotToDocumentFile(snapshot: Snapshot): TesseraDocumentFile 
   }
 
   return {
-    format: TESSERA_FILE_FORMAT,
-    version: TESSERA_FILE_VERSION,
+    format: TOPOS_FILE_FORMAT,
+    version: TOPOS_FILE_VERSION,
     objects,
     z: [...snapshot.z],
   };
@@ -67,11 +81,11 @@ export function documentFileToSnapshot(input: unknown): Snapshot {
   return { objects, z };
 }
 
-export function stringifyTesseraDocument(snapshot: Snapshot): string {
+export function stringifyToposDocument(snapshot: Snapshot): string {
   return `${JSON.stringify(snapshotToDocumentFile(snapshot), null, 2)}\n`;
 }
 
-export function parseTesseraDocument(source: string): Snapshot {
+export function parseToposDocument(source: string): Snapshot {
   let parsed: unknown;
   try {
     parsed = JSON.parse(source);
@@ -82,15 +96,20 @@ export function parseTesseraDocument(source: string): Snapshot {
   return documentFileToSnapshot(parsed);
 }
 
-function readDocumentFile(input: unknown): TesseraDocumentFile {
+export const stringifyTesseraDocument = stringifyToposDocument;
+export const parseTesseraDocument = parseToposDocument;
+
+function readDocumentFile(input: unknown): ToposDocumentFile {
   const file = readRecord(input, 'document');
-  if (file.format !== TESSERA_FILE_FORMAT) throw fileError('unsupported document format');
-  if (file.version !== TESSERA_FILE_VERSION) throw fileError('unsupported document version');
+  if (file.format !== TOPOS_FILE_FORMAT && file.format !== LEGACY_TESSERA_FILE_FORMAT) {
+    throw fileError('unsupported document format');
+  }
+  if (file.version !== TOPOS_FILE_VERSION) throw fileError('unsupported document version');
   if (!Array.isArray(file.objects)) throw fileError('objects must be an array');
   if (!Array.isArray(file.z)) throw fileError('z must be an array');
   return {
-    format: TESSERA_FILE_FORMAT,
-    version: TESSERA_FILE_VERSION,
+    format: TOPOS_FILE_FORMAT,
+    version: TOPOS_FILE_VERSION,
     objects: file.objects.map(readObj),
     z: readStringArray(file.z, 'z'),
   };
@@ -269,6 +288,6 @@ function readNonNegativeNumber(input: unknown, label: string): number {
   return value;
 }
 
-function fileError(message: string): TesseraDocumentFileError {
-  return new TesseraDocumentFileError(message);
+function fileError(message: string): ToposDocumentFileError {
+  return new ToposDocumentFileError(message);
 }

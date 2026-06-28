@@ -23,12 +23,16 @@ Approving this scaffold means approving only these new app files:
 
 The native command boundary stays fixed:
 
-- `tessera_read_text_file` with `{ path }` returning `Result<String, String>`
-- `tessera_write_text_file` with `{ path, contents }` returning
+- `topos_read_text_file` with `{ path }` returning `Result<String, String>`
+- `topos_write_text_file` with `{ path, contents }` returning
   `Result<(), String>`
+- `tessera_read_text_file` with `{ path }` returning `Result<String, String>`
+  as a legacy alias
+- `tessera_write_text_file` with `{ path, contents }` returning
+  `Result<(), String>` as a legacy alias
 
-These command names are compatibility protocol names for the first scaffold.
-The desktop product name is `Topos`.
+The primary command names follow the `Topos` product name. The `tessera_*`
+aliases are compatibility protocol names for existing bridge callers.
 
 ## Pre-Approval Gates
 
@@ -95,8 +99,9 @@ The first scaffold slice is not promotable until this scope is checked:
 - `npm run tauri:gate`
 - `npm run browser:smoke:verified`
 - `npm run tauri:dev launches the desktop shell`
-- `Save As writes a .tessera file and marks the document clean`
-- `Open validates a .tessera file before replacing the scene`
+- `Save As writes a .topos file and marks the document clean`
+- `Open validates a .topos file before replacing the scene`
+- `Open still accepts a legacy .tessera file before replacing the scene`
 - `Open clears undo/redo history from the previous document`
 - `picker cancellation leaves the current dirty document intact`
 - `close/reopen restores object positions, z-order, text, formulas, and shapes`

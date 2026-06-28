@@ -120,21 +120,33 @@ function checkTemplateRustCommands() {
   const text = readText(path);
   checkPattern(
     text,
-    /(?:pub\s+)?(?:async\s+)?fn\s+tessera_read_text_file\s*\(\s*path\s*:\s*String\s*\)\s*->\s*Result\s*</s,
+    /(?:pub\s+)?(?:async\s+)?fn\s+topos_read_text_file\s*\(\s*path\s*:\s*String\s*\)\s*->\s*Result\s*</s,
     'template read command accepts { path } as path: String',
     'template read command must accept { path } as path: String and return Result',
   );
   checkPattern(
     text,
-    /(?:pub\s+)?(?:async\s+)?fn\s+tessera_write_text_file\s*\(\s*path\s*:\s*String\s*,\s*contents\s*:\s*String\s*\)\s*->\s*Result\s*</s,
+    /(?:pub\s+)?(?:async\s+)?fn\s+topos_write_text_file\s*\(\s*path\s*:\s*String\s*,\s*contents\s*:\s*String\s*\)\s*->\s*Result\s*</s,
     'template write command accepts { path, contents } as Strings',
     'template write command must accept { path, contents } as Strings and return Result',
   );
   checkPattern(
     text,
-    /tauri::generate_handler!\s*\[[^\]]*\btessera_read_text_file\b[^\]]*\btessera_write_text_file\b[^\]]*\]/s,
-    'template registers both compatibility file commands in one handler',
-    'template must register both compatibility file commands in one tauri::generate_handler![...]',
+    /(?:pub\s+)?(?:async\s+)?fn\s+tessera_read_text_file\s*\(\s*path\s*:\s*String\s*\)\s*->\s*Result\s*</s,
+    'template legacy read command alias accepts { path } as path: String',
+    'template legacy read command alias must accept { path } as path: String and return Result',
+  );
+  checkPattern(
+    text,
+    /(?:pub\s+)?(?:async\s+)?fn\s+tessera_write_text_file\s*\(\s*path\s*:\s*String\s*,\s*contents\s*:\s*String\s*\)\s*->\s*Result\s*</s,
+    'template legacy write command alias accepts { path, contents } as Strings',
+    'template legacy write command alias must accept { path, contents } as Strings and return Result',
+  );
+  checkPattern(
+    text,
+    /tauri::generate_handler!\s*\[[^\]]*\btopos_read_text_file\b[^\]]*\btopos_write_text_file\b[^\]]*\btessera_read_text_file\b[^\]]*\btessera_write_text_file\b[^\]]*\]/s,
+    'template registers Topos commands and legacy aliases in one handler',
+    'template must register Topos commands and legacy aliases in one tauri::generate_handler![...]',
   );
 }
 
@@ -145,9 +157,9 @@ function checkTemplateFrontendEntry() {
   const text = readText(path);
   checkPattern(
     text,
-    /bootstrapTesseraTauriApp\s*\(\s*\{[\s\S]*deps\s*:/,
-    'template frontend passes deps into bootstrapTesseraTauriApp',
-    'template frontend must pass deps into bootstrapTesseraTauriApp',
+    /bootstrapToposTauriApp\s*\(\s*\{[\s\S]*deps\s*:/,
+    'template frontend passes deps into bootstrapToposTauriApp',
+    'template frontend must pass deps into bootstrapToposTauriApp',
   );
   checkPattern(
     text,

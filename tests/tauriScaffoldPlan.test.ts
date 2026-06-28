@@ -71,6 +71,8 @@ function createFixture(name: string): string {
       '@tauri-apps/cli',
       'src/main.tauri.tsx',
       'src-tauri/Cargo.toml',
+      'topos_read_text_file',
+      'topos_write_text_file',
       'tessera_read_text_file',
       'path',
       'contents',
@@ -115,6 +117,8 @@ function createFixture(name: string): string {
       '@tauri-apps/cli',
       'src/main.tauri.tsx',
       'src-tauri/Cargo.toml',
+      'topos_read_text_file',
+      'topos_write_text_file',
       'tessera_read_text_file',
       'tessera_write_text_file',
       'path',
@@ -205,7 +209,7 @@ function writePlan(root: string, overrides: Record<string, unknown> = {}): void 
       {
         path: 'src/main.tauri.tsx',
         purpose: 'entry',
-        requiredTokens: ['bootstrapTesseraTauriApp'],
+        requiredTokens: ['bootstrapToposTauriApp'],
       },
       {
         path: 'src-tauri/Cargo.toml',
@@ -215,14 +219,26 @@ function writePlan(root: string, overrides: Record<string, unknown> = {}): void 
     ],
     nativeCommands: [
       {
+        name: 'topos_read_text_file',
+        args: ['path'],
+        return: 'Result<String, String>',
+      },
+      {
+        name: 'topos_write_text_file',
+        args: ['path', 'contents'],
+        return: 'Result<(), String>',
+      },
+      {
         name: 'tessera_read_text_file',
         args: ['path'],
         return: 'Result<String, String>',
+        compatibility: 'legacy alias',
       },
       {
         name: 'tessera_write_text_file',
         args: ['path', 'contents'],
         return: 'Result<(), String>',
+        compatibility: 'legacy alias',
       },
     ],
     desktopSmoke: ['npm run tauri:gate'],
@@ -278,12 +294,12 @@ test('Tauri scaffold plan rejects duplicate scaffold files', () => {
       {
         path: 'src/main.tauri.tsx',
         purpose: 'entry',
-        requiredTokens: ['bootstrapTesseraTauriApp'],
+        requiredTokens: ['bootstrapToposTauriApp'],
       },
       {
         path: 'src/main.tauri.tsx',
         purpose: 'entry copy',
-        requiredTokens: ['bootstrapTesseraTauriApp'],
+        requiredTokens: ['bootstrapToposTauriApp'],
       },
     ],
   });

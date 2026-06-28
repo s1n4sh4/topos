@@ -9,6 +9,8 @@ import { createRuntimeDocumentRepository } from '../src/platform/runtimeDocument
 import {
   createTauriNativeFileBridge,
   installTauriNativeFileBridge,
+  LEGACY_TAURI_READ_TEXT_FILE_COMMAND,
+  LEGACY_TAURI_WRITE_TEXT_FILE_COMMAND,
   TAURI_READ_TEXT_FILE_COMMAND,
   TAURI_WRITE_TEXT_FILE_COMMAND,
   type TauriCommandInvoker,
@@ -23,18 +25,23 @@ interface InvokeCall {
 class FakeTauriCommands implements TauriCommandInvoker {
   readonly calls: InvokeCall[] = [];
   readResult = 'loaded document';
+  legacyOnly = false;
 
   async invoke<T>(command: string, args: Record<string, unknown>): Promise<T> {
     this.calls.push({ command, args });
-    return (command === TAURI_READ_TEXT_FILE_COMMAND ? this.readResult : undefined) as T;
+    if (this.legacyOnly && (command === TAURI_READ_TEXT_FILE_COMMAND || command === TAURI_WRITE_TEXT_FILE_COMMAND)) {
+      throw new Error(`unknown command: ${command}`);
+    }
+    const isReadCommand = command === TAURI_READ_TEXT_FILE_COMMAND || command === LEGACY_TAURI_READ_TEXT_FILE_COMMAND;
+    return (isReadCommand ? this.readResult : undefined) as T;
   }
 }
 
 class FakeTauriDialogs implements TauriDialogAdapter {
   readonly saveCalls: NativeSaveFileOptions[] = [];
   readonly openCalls: (NativeOpenFileOptions & { multiple: false })[] = [];
-  saveResult: string | null = '/vault/saved.tessera';
-  openResult: string | string[] | null = '/vault/opened.tessera';
+  saveResult: string | null = '/vault/saved.topos';
+  openResult: string | string[] | null = '/vault/opened.topos';
 
   async save(options: NativeSaveFileOptions): Promise<string | null> {
     this.saveCalls.push(options);
@@ -47,10 +54,26 @@ class FakeTauriDialogs implements TauriDialogAdapter {
   }
 }
 
-const filter: NativeFileFilter = { name: 'Topos Document', extensions: ['tessera'] };
+const filter: NativeFileFilter = { name: 'Topos Document', extensions: ['topos', 'tessera'] };
 
-test('Tauri native file bridge reads and writes through stable command names', async () => {
+test('Tauri native file bridge reads and writes through Topos command names', async () => {
   const commands = new FakeTauriCommands();
+  const dialogs = new FakeTauriDialogs();
+  const bridge = createTauriNativeFileBridge({ commands, dialogs });
+
+  const loaded = await bridge.readTextFile('/vault/a.topos');
+  await bridge.writeTextFile('/vault/a.topos', 'updated');
+
+  assert.equal(loaded, 'loaded document');
+  assert.deepEqual(commands.calls, [
+    { command: TAURI_READ_TEXT_FILE_COMMAND, args: { path: '/vault/a.topos' } },
+    { command: TAURI_WRITE_TEXT_FILE_COMMAND, args: { path: '/vault/a.topos', contents: 'updated' } },
+  ]);
+});
+
+test('Tauri native file bridge falls back to legacy Tessera command aliases', async () => {
+  const commands = new FakeTauriCommands();
+  commands.legacyOnly = true;
   const dialogs = new FakeTauriDialogs();
   const bridge = createTauriNativeFileBridge({ commands, dialogs });
 
@@ -60,7 +83,9 @@ test('Tauri native file bridge reads and writes through stable command names', a
   assert.equal(loaded, 'loaded document');
   assert.deepEqual(commands.calls, [
     { command: TAURI_READ_TEXT_FILE_COMMAND, args: { path: '/vault/a.tessera' } },
+    { command: LEGACY_TAURI_READ_TEXT_FILE_COMMAND, args: { path: '/vault/a.tessera' } },
     { command: TAURI_WRITE_TEXT_FILE_COMMAND, args: { path: '/vault/a.tessera', contents: 'updated' } },
+    { command: LEGACY_TAURI_WRITE_TEXT_FILE_COMMAND, args: { path: '/vault/a.tessera', contents: 'updated' } },
   ]);
 });
 
@@ -69,12 +94,12 @@ test('Tauri native file bridge passes picker options through dialog adapters', a
   const dialogs = new FakeTauriDialogs();
   const bridge = createTauriNativeFileBridge({ commands, dialogs });
 
-  const savePath = await bridge.pickSaveFile({ defaultName: 'Lesson.tessera', filters: [filter] });
+  const savePath = await bridge.pickSaveFile({ defaultName: 'Lesson.topos', filters: [filter] });
   const openPath = await bridge.pickOpenFile({ filters: [filter] });
 
-  assert.equal(savePath, '/vault/saved.tessera');
-  assert.equal(openPath, '/vault/opened.tessera');
-  assert.deepEqual(dialogs.saveCalls, [{ defaultName: 'Lesson.tessera', filters: [filter] }]);
+  assert.equal(savePath, '/vault/saved.topos');
+  assert.equal(openPath, '/vault/opened.topos');
+  assert.deepEqual(dialogs.saveCalls, [{ defaultName: 'Lesson.topos', filters: [filter] }]);
   assert.deepEqual(dialogs.openCalls, [{ filters: [filter], multiple: false }]);
 });
 
@@ -83,8 +108,8 @@ test('Tauri open dialog array results normalize to one path or null', async () =
   const dialogs = new FakeTauriDialogs();
   const bridge = createTauriNativeFileBridge({ commands, dialogs });
 
-  dialogs.openResult = ['/vault/first.tessera', '/vault/second.tessera'];
-  assert.equal(await bridge.pickOpenFile({ filters: [filter] }), '/vault/first.tessera');
+  dialogs.openResult = ['/vault/first.topos', '/vault/second.tessera'];
+  assert.equal(await bridge.pickOpenFile({ filters: [filter] }), '/vault/first.topos');
 
   dialogs.openResult = [];
   assert.equal(await bridge.pickOpenFile({ filters: [filter] }), null);
@@ -103,8 +128,8 @@ test('installTauriNativeFileBridge registers the bridge for runtime repository s
   const ref = await runtime.repository.create('from-runtime', 'contents');
 
   assert.equal(runtime.mode, 'native');
-  assert.deepEqual(ref, { id: '/vault/saved.tessera', name: 'saved.tessera' });
+  assert.deepEqual(ref, { id: '/vault/saved.topos', name: 'saved.topos' });
   assert.deepEqual(commands.calls, [
-    { command: TAURI_WRITE_TEXT_FILE_COMMAND, args: { path: '/vault/saved.tessera', contents: 'contents' } },
+    { command: TAURI_WRITE_TEXT_FILE_COMMAND, args: { path: '/vault/saved.topos', contents: 'contents' } },
   ]);
 });

@@ -3,7 +3,7 @@
   "displayName": "Topos Tauri desktop smoke",
   "runtime": {
     "devServerUrl": "tauri://localhost launched by npm run tauri:dev",
-    "resetState": "start from a clean .tessera fixture and no unsaved dirty document"
+    "resetState": "start from a clean .topos fixture and no unsaved dirty document"
   },
   "suites": [
     {
@@ -31,12 +31,12 @@
           "title": "Save As clean state and document roundtrip",
           "requiredEvidenceTokens": [
             "New document starts as untitled and dirty only after a model mutation.",
-            "Save As writes a `.tessera` file and marks the session clean.",
+            "Save As writes a `.topos` file and marks the session clean.",
             "Close/reopen restores the same objects and z-order from the file."
           ],
           "assertions": [
             "new document dirtiness follows model mutations",
-            "Save As writes a .tessera file",
+            "Save As writes a .topos file",
             "Save As marks the document session clean",
             "close and reopen restores objects and z-order from the saved file"
           ]
@@ -50,7 +50,7 @@
             "Native picker cancellation leaves the current dirty document intact."
           ],
           "assertions": [
-            "Open validates a .tessera file before replacing the scene",
+            "Open validates a .topos file before replacing the scene",
             "invalid open does not mutate the active document",
             "Open clears undo and redo history from the previous document",
             "native picker cancellation leaves the current dirty document intact"

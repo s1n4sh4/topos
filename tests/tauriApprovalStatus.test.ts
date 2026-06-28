@@ -90,7 +90,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
   );
 
   if (options.includeScaffold) {
-    writeText(root, 'src/main.tauri.tsx', 'bootstrapTesseraTauriApp({ deps: {} });\n');
+    writeText(root, 'src/main.tauri.tsx', 'bootstrapToposTauriApp({ deps: {} });\n');
     writeText(root, 'src-tauri/Cargo.toml', '[dependencies]\ntauri = "2"\n');
   }
 

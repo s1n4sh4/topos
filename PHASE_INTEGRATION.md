@@ -73,6 +73,8 @@ older broad Phase 2/3 prototype branch.
   `codex/phase2-foundation-hardening`
 - Current Topos naming boundary:
   `codex/topos-naming-boundary`
+- Current Topos protocol compatibility:
+  `codex/topos-protocol-compatibility`
 - Current Phase 2 hot-path hardening: `codex/phase2-hotpath-hardening`
 - Current Phase 1 wheel hot-path gate:
   `codex/phase1-wheel-hotpath-gate`
@@ -160,7 +162,8 @@ older broad Phase 2/3 prototype branch.
 
 | Slice | Status | Verification |
 | --- | --- | --- |
-| `codex/topos-naming-boundary` | in progress | Starts `TESS-008` by moving user-facing web and planned Tauri desktop product names to Topos while preserving compatibility protocol names for `.tessera`, `tessera.scene`, `application/x-tessera-objects+json`, and `tessera_read_text_file` / `tessera_write_text_file`. Verified with `npm run typecheck`, `npm run tauri:scaffold:template`, `npm run tauri:readiness`, `npm run issues:gate`, and `npm run test`. |
+| `codex/topos-naming-boundary` | verified separately | Starts `TESS-008` by moving user-facing web and planned Tauri desktop product names to Topos while documenting the protocol compatibility boundary. Verified with `npm run typecheck`, `npm run tauri:scaffold:template`, `npm run tauri:readiness`, `npm run issues:gate`, and `npm run test`. |
+| `codex/topos-protocol-compatibility` | verified separately | Closes `TESS-008` by promoting `.topos`, `topos.scene`, `application/x-topos-objects+json`, `topos_read_text_file` / `topos_write_text_file`, `bootstrapToposTauriApp`, `mountToposApp`, and `__TOPOS_NATIVE_FILE_BRIDGE__` to primary names, while keeping `.tessera`, `tessera.scene`, `application/x-tessera-objects+json`, `tessera_read_text_file` / `tessera_write_text_file`, and old TypeScript entry names as compatibility paths. Verified with `npm run typecheck`, `npm run test`, `npm run issues:gate`, `npm run tauri:scaffold:template`, `npm run tauri:scaffold:plan`, `npm run tauri:readiness`, `npm run foundation:gate`, `npm run build`, and `npm run tauri:gate`; Playwright live check on `http://127.0.0.1:5173/` confirmed `Untitled.topos` and Topos seed text. |
 
 ## Desktop Readiness Slices
 

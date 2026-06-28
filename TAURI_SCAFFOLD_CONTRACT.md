@@ -57,10 +57,10 @@ Required shape:
 - import app CSS/fonts just like `src/main.tsx`
 - import `invoke` from `@tauri-apps/api/core`
 - import `open` and `save` from `@tauri-apps/plugin-dialog`
-- call `bootstrapTesseraTauriApp(...)`
+- call `bootstrapToposTauriApp(...)`
 - pass adapters through the existing dependency shape:
-  `bootstrapTesseraTauriApp({ deps: { commands: { invoke }, dialogs: { open, save } } })`
-- mount through the existing `mountTesseraApp` boundary, not a second app root
+  `bootstrapToposTauriApp({ deps: { commands: { invoke }, dialogs: { open, save } } })`
+- mount through the existing `mountToposApp` boundary, not a second app root
 
 The existing web entry remains `src/main.tsx`; browser dev mode must continue to
 use the in-memory repository fallback.
@@ -69,12 +69,13 @@ use the in-memory repository fallback.
 
 The Rust side must expose exactly these command names:
 
+- `topos_read_text_file`
+- `topos_write_text_file`
 - `tessera_read_text_file`
 - `tessera_write_text_file`
 
-These stay under the old `tessera_*` names for the first scaffold so the
-frontend bridge and planned tests remain backward compatible while the product
-name migrates to Topos.
+The `topos_*` commands are primary. The `tessera_*` commands are legacy aliases
+so pre-migration bridge callers and fixtures remain backward compatible.
 
 Command argument names must stay aligned with the current frontend bridge:
 
@@ -159,8 +160,9 @@ The first scaffold is not complete until these checks pass:
 - `npm run tauri:gate`
 - `npm run browser:smoke:verified`
 - `npm run tauri:dev` launches the desktop shell
-- Save As writes a `.tessera` file and marks the document clean
-- Open validates a `.tessera` file before replacing the scene
+- Save As writes a `.topos` file and marks the document clean
+- Open validates a `.topos` file before replacing the scene
+- Open still accepts a legacy `.tessera` file before replacing the scene
 - Open clears undo/redo history from the previous document
 - picker cancellation leaves the current dirty document intact
 - close/reopen restores object positions, z-order, text, formulas, and shapes

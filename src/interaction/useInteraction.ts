@@ -20,7 +20,8 @@ const DRAG_THRESHOLD = 3; // world px — a click smaller than this is not a dra
 const MARQUEE_CLICK_THRESHOLD = 3; // screen px — empty click, not box-select
 const WHEEL_COMMIT_DELAY = 100; // ms — collapse a wheel burst into one React commit
 const PASTE_TEXT_WIDTH = 300;
-const OBJECT_CLIPBOARD_MIME = 'application/x-tessera-objects+json';
+const OBJECT_CLIPBOARD_MIME = 'application/x-topos-objects+json';
+const LEGACY_OBJECT_CLIPBOARD_MIME = 'application/x-tessera-objects+json';
 
 interface UseInteractionArgs {
   dispatcher: CommandDispatcher;
@@ -558,7 +559,9 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       const objects = selectedObjectsForClipboard(snapshotRef.current, selectionRef.current);
       if (objects.length === 0) return null;
       e.preventDefault();
-      e.clipboardData.setData(OBJECT_CLIPBOARD_MIME, serializeObjectClipboard(objects));
+      const payload = serializeObjectClipboard(objects);
+      e.clipboardData.setData(OBJECT_CLIPBOARD_MIME, payload);
+      e.clipboardData.setData(LEGACY_OBJECT_CLIPBOARD_MIME, payload);
       e.clipboardData.setData('text/plain', objectClipboardPlainText(objects));
       return objects;
     };
@@ -576,7 +579,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
     const onPaste = (e: ClipboardEvent): void => {
       if (modeRef.current.kind === 'editing' || isEditableTarget(e.target)) return;
-      const copiedObjects = parseObjectClipboard(e.clipboardData?.getData(OBJECT_CLIPBOARD_MIME) ?? '');
+      const copiedObjects = parseObjectClipboard(readObjectClipboardPayload(e.clipboardData));
       if (copiedObjects && copiedObjects.length > 0) {
         e.preventDefault();
         const pasted = cloneObjectsForPasteAt(copiedObjects, pasteWorldAnchor());
@@ -854,6 +857,11 @@ function parseObjectClipboard(data: string): Obj[] | null {
     objects.push(obj);
   }
   return objects;
+}
+
+function readObjectClipboardPayload(clipboardData: DataTransfer | null | undefined): string {
+  if (!clipboardData) return '';
+  return clipboardData.getData(OBJECT_CLIPBOARD_MIME) || clipboardData.getData(LEGACY_OBJECT_CLIPBOARD_MIME);
 }
 
 function cloneObjectsForPasteAt(objects: Obj[], anchor: { wx: number; wy: number }): Obj[] {

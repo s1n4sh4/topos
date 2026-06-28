@@ -160,6 +160,7 @@ function writeRequiredFrontendFiles(root: string): void {
     root,
     'src/platform/runtimeDocumentRepository.ts',
     [
+      'export const TOPOS_NATIVE_FILE_BRIDGE_KEY = "__TOPOS_NATIVE_FILE_BRIDGE__";',
       'export const TESSERA_NATIVE_FILE_BRIDGE_KEY = "__TESSERA_NATIVE_FILE_BRIDGE__";',
       'export class NativeDocumentRepository {}',
       'export class MemoryDocumentRepository {}',
@@ -169,8 +170,10 @@ function writeRequiredFrontendFiles(root: string): void {
     root,
     'src/platform/tauriNativeFileBridge.ts',
     [
-      'export const TAURI_READ_TEXT_FILE_COMMAND = "tessera_read_text_file";',
-      'export const TAURI_WRITE_TEXT_FILE_COMMAND = "tessera_write_text_file";',
+      'export const TAURI_READ_TEXT_FILE_COMMAND = "topos_read_text_file";',
+      'export const TAURI_WRITE_TEXT_FILE_COMMAND = "topos_write_text_file";',
+      'export const LEGACY_TAURI_READ_TEXT_FILE_COMMAND = "tessera_read_text_file";',
+      'export const LEGACY_TAURI_WRITE_TEXT_FILE_COMMAND = "tessera_write_text_file";',
       'export function installTauriNativeFileBridge() {}',
     ].join('\n'),
   );
@@ -179,13 +182,17 @@ function writeRequiredFrontendFiles(root: string): void {
     'src/platform/tauriBootstrap.ts',
     [
       'import { installTauriNativeFileBridge } from "./tauriNativeFileBridge";',
+      'export function bootstrapToposTauriApp({ mount }: { mount: () => void }) {',
+      '  installTauriNativeFileBridge();',
+      '  mount();',
+      '}',
       'export function bootstrapTesseraTauriApp({ mount }: { mount: () => void }) {',
       '  installTauriNativeFileBridge();',
       '  mount();',
       '}',
     ].join('\n'),
   );
-  writeText(root, 'src/ui/mountApp.tsx', 'export function mountTesseraApp() {}\n');
+  writeText(root, 'src/ui/mountApp.tsx', 'export function mountToposApp() {}\nexport const mountTesseraApp = mountToposApp;\n');
 }
 
 function writeCompleteScaffold(root: string): void {
@@ -222,13 +229,17 @@ function writeCompleteScaffold(root: string): void {
     'src-tauri/src/lib.rs',
     [
       '#[tauri::command]',
+      'fn topos_read_text_file(path: String) -> Result<String, String> { Ok(path) }',
+      '#[tauri::command]',
+      'fn topos_write_text_file(path: String, contents: String) -> Result<(), String> { Ok(()) }',
+      '#[tauri::command]',
       'fn tessera_read_text_file(path: String) -> Result<String, String> { Ok(path) }',
       '#[tauri::command]',
       'fn tessera_write_text_file(path: String, contents: String) -> Result<(), String> { Ok(()) }',
       'pub fn run() {',
       '  tauri::Builder::default()',
       '    .plugin(tauri_plugin_dialog::init())',
-      '    .invoke_handler(tauri::generate_handler![tessera_read_text_file, tessera_write_text_file]);',
+      '    .invoke_handler(tauri::generate_handler![topos_read_text_file, topos_write_text_file, tessera_read_text_file, tessera_write_text_file]);',
       '}',
     ].join('\n'),
   );
@@ -240,8 +251,8 @@ function writeCompleteScaffold(root: string): void {
       'import "katex/dist/katex.min.css";',
       'import { invoke } from "@tauri-apps/api/core";',
       'import { open, save } from "@tauri-apps/plugin-dialog";',
-      'import { bootstrapTesseraTauriApp } from "./platform/tauriBootstrap";',
-      'bootstrapTesseraTauriApp({ deps: { commands: { invoke }, dialogs: { open, save } } });',
+      'import { bootstrapToposTauriApp } from "./platform/tauriBootstrap";',
+      'bootstrapToposTauriApp({ deps: { commands: { invoke }, dialogs: { open, save } } });',
     ].join('\n'),
   );
 }
@@ -366,8 +377,8 @@ test('Tauri readiness rejects scaffold contract drift', () => {
     [
       'import { invoke } from "@tauri-apps/api/core";',
       'import { open, save } from "@tauri-apps/plugin-dialog";',
-      'import { bootstrapTesseraTauriApp } from "./platform/tauriBootstrap";',
-      'bootstrapTesseraTauriApp({ invoke, open, save });',
+      'import { bootstrapToposTauriApp } from "./platform/tauriBootstrap";',
+      'bootstrapToposTauriApp({ invoke, open, save });',
     ].join('\n'),
   );
 
@@ -377,9 +388,9 @@ test('Tauri readiness rejects scaffold contract drift', () => {
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('src-tauri/src/lib.rs read command must accept { path } as path: String and return Result'));
   assert.ok(output.includes('src-tauri/src/lib.rs write command must accept { path, contents } as Strings and return Result'));
-  assert.ok(output.includes('src-tauri/src/lib.rs must register both compatibility file commands in one tauri::generate_handler![...]'));
+  assert.ok(output.includes('src-tauri/src/lib.rs must register Topos commands and legacy aliases in one tauri::generate_handler![...]'));
   assert.ok(output.includes('src/main.tauri.tsx must contain ./index.css'));
-  assert.ok(output.includes('src/main.tauri.tsx must pass deps into bootstrapTesseraTauriApp'));
+  assert.ok(output.includes('src/main.tauri.tsx must pass deps into bootstrapToposTauriApp'));
 });
 
 test('Tauri promotion gate includes browser handoff, scaffold, and desktop smoke checks', () => {

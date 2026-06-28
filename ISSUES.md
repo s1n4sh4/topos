@@ -68,7 +68,7 @@
 - Source: `codex/phase2-3-archive`
 - Summary: 选中图形时，text 也出现浏览器文本选区；复制粘贴只复制文字，不复制图形对象。
 - Expected: 对象选中态不应触发浏览器文本 selection；复制/粘贴选中对象应走对象级 clipboard，而不是浏览器默认文字复制。
-- Fix: `codex/phase2-integration-clean` adapts the `codex/phase2-object-clipboard-core` design to structured text/formula objects. Non-editing canvas objects use `user-select: none`; object copy/cut/paste writes and reads `application/x-tessera-objects+json`; pasted objects get new ids, preserve relative geometry, land at the last canvas cursor position, and are selected after paste. Plain text paste still creates a text object when no internal object payload is present.
+- Fix: `codex/phase2-integration-clean` adapts the `codex/phase2-object-clipboard-core` design to structured text/formula objects. Non-editing canvas objects use `user-select: none`; object copy/cut/paste writes and reads a Topos object MIME payload, with the legacy `application/x-tessera-objects+json` MIME kept as a compatibility fallback; pasted objects get new ids, preserve relative geometry, land at the last canvas cursor position, and are selected after paste. Plain text paste still creates a text object when no internal object payload is present.
 - Verification: `npm run typecheck`, `npm run test`, `npm run build`, and Playwright verified text+rect multi-select leaves `window.getSelection()` empty, copy writes the Topos object MIME payload plus plain text fallback, paste clones selected objects with preserved text/math and selects the clones, cut removes the selected clones, undo restores them, formula copy/paste preserves static KaTeX, and plain text paste still works.
 - Current re-verification: `codex/phase2-interaction-regression-verification`
   re-smoked the current Tauri gate branch with Playwright: rect+text
@@ -177,23 +177,30 @@
   text content hit-target scenario, and `BROWSER_SMOKE_RESULTS.json` records the
   current passing evidence.
 
-## Open
-
 ### TESS-008 — 项目命名需要从 Tessera 统一改为 Topos
 
-- Status: in-progress
-- 完成状态: [ ] 未完成
+- Status: done
+- 完成状态: [x] 已完成
 - Phase: Project hygiene
 - Source: User report 2026-06-28
 - Summary: 代码、文档、UI、包名、文件扩展名、MIME 类型和 Tauri 命令中仍大量使用 Tessera/tessera；项目现在应统一命名为 Topos/topos。
 - Expected: 用户可见文案、Markdown 文档、package metadata、保存文件类型、clipboard MIME、测试/验证输出、Tauri plan/contract 中的命名统一迁移到 Topos/topos，并保留必要的向后兼容读取路径。
 - Notes: 这是跨代码、测试、文档和文件格式的迁移，不能用简单全局替换直接做完。需要先确认 `.tessera` 文件扩展名、`application/x-tessera-objects+json` MIME、Rust command 名和历史文档是否要同步重命名或保留兼容别名。
-- Current progress: `codex/topos-naming-boundary` makes Topos the
+- Prior progress: `codex/topos-naming-boundary` makes Topos the
   user-facing package, README, seed text, toolbar tooltip, and planned Tauri
-  desktop product name. `TOPOS_NAMING.md` records the compatibility boundary:
-  `.tessera`, `tessera.scene`, `application/x-tessera-objects+json`, and
-  `tessera_read_text_file` / `tessera_write_text_file` remain intentionally
-  preserved until a separate backward-compatible protocol migration is designed.
+  desktop product name and establishes the compatibility boundary.
+- Fix: `codex/topos-protocol-compatibility` promotes `.topos`,
+  `topos.scene`, `application/x-topos-objects+json`, and `topos_*` Tauri file
+  commands to the primary protocol while keeping `.tessera`, `tessera.scene`,
+  the legacy object MIME, `tessera_*` commands, and old internal TS entry names
+  as compatibility paths.
+- Verification: `npm run typecheck` and `npm run test` verify Topos-primary
+  document serialization, legacy Tessera document parsing, `.topos` save
+  defaults with `.tessera` open compatibility, Topos clipboard MIME with legacy
+  fallback, Topos Tauri command names with legacy command fallback, Topos
+  bootstrap/root API names, and the naming-boundary registry.
+
+## Open
 
 ### TESS-009 — 顶部菜单需要改成更直观简洁的多级菜单
 

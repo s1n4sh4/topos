@@ -2,11 +2,12 @@ import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import { DocumentRepositoryError } from '../src/model/documentRepository';
 import {
-  ensureTesseraExtension,
+  ensureToposExtension,
+  LEGACY_TESSERA_FILE_EXTENSION,
   NativeDocumentRepository,
   refFromPath,
-  TESSERA_FILE_EXTENSION,
-  TESSERA_FILE_FILTER,
+  TOPOS_FILE_EXTENSION,
+  TOPOS_FILE_FILTER,
   type NativeFileBridge,
   type NativeOpenFileOptions,
   type NativeSaveFileOptions,
@@ -42,17 +43,17 @@ class FakeNativeFileBridge implements NativeFileBridge {
 
 test('creates a document through the native save picker and returns a path ref', async () => {
   const bridge = new FakeNativeFileBridge();
-  bridge.savePath = '/vault/math-notes.tessera';
+  bridge.savePath = '/vault/math-notes.topos';
   const repository = new NativeDocumentRepository(bridge);
 
   const ref = await repository.create('math-notes', 'contents');
 
-  assert.deepEqual(ref, { id: '/vault/math-notes.tessera', name: 'math-notes.tessera' });
-  assert.equal(bridge.files.get('/vault/math-notes.tessera'), 'contents');
+  assert.deepEqual(ref, { id: '/vault/math-notes.topos', name: 'math-notes.topos' });
+  assert.equal(bridge.files.get('/vault/math-notes.topos'), 'contents');
   assert.deepEqual(bridge.saveOptions, [
     {
-      defaultName: 'math-notes.tessera',
-      filters: [TESSERA_FILE_FILTER],
+      defaultName: 'math-notes.topos',
+      filters: [TOPOS_FILE_FILTER],
     },
   ]);
 });
@@ -60,7 +61,7 @@ test('creates a document through the native save picker and returns a path ref',
 test('write and read use the document ref path directly', async () => {
   const bridge = new FakeNativeFileBridge();
   const repository = new NativeDocumentRepository(bridge);
-  const ref = refFromPath('/vault/algebra.tessera');
+  const ref = refFromPath('/vault/algebra.topos');
 
   const savedRef = await repository.write(ref, 'updated');
   const contents = await repository.read(ref);
@@ -74,7 +75,7 @@ test('pickOpenRef returns a path ref or null when the native picker is canceled'
   const repository = new NativeDocumentRepository(bridge);
 
   assert.equal(await repository.pickOpenRef(), null);
-  assert.deepEqual(bridge.openOptions, [{ filters: [TESSERA_FILE_FILTER] }]);
+  assert.deepEqual(bridge.openOptions, [{ filters: [TOPOS_FILE_FILTER] }]);
 
   bridge.openPath = '/vault/geometry.tessera';
   assert.deepEqual(await repository.pickOpenRef(), {
@@ -92,13 +93,15 @@ test('canceling saveAs rejects without writing a file', async () => {
 });
 
 test('normalizes document filenames for native save dialogs', () => {
-  assert.equal(TESSERA_FILE_EXTENSION, 'tessera');
-  assert.equal(ensureTesseraExtension('Lesson'), 'Lesson.tessera');
-  assert.equal(ensureTesseraExtension('Lesson.tessera'), 'Lesson.tessera');
-  assert.equal(ensureTesseraExtension('  '), 'Untitled.tessera');
-  assert.deepEqual(refFromPath('C:\\vault\\linear.tessera'), {
-    id: 'C:\\vault\\linear.tessera',
-    name: 'linear.tessera',
+  assert.equal(TOPOS_FILE_EXTENSION, 'topos');
+  assert.equal(LEGACY_TESSERA_FILE_EXTENSION, 'tessera');
+  assert.equal(ensureToposExtension('Lesson'), 'Lesson.topos');
+  assert.equal(ensureToposExtension('Lesson.topos'), 'Lesson.topos');
+  assert.equal(ensureToposExtension('Lesson.tessera'), 'Lesson.tessera');
+  assert.equal(ensureToposExtension('  '), 'Untitled.topos');
+  assert.deepEqual(refFromPath('C:\\vault\\linear.topos'), {
+    id: 'C:\\vault\\linear.topos',
+    name: 'linear.topos',
   });
 });
 

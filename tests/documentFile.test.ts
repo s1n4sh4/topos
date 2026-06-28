@@ -3,12 +3,15 @@ import * as assert from 'node:assert/strict';
 import { CommandDispatcher } from '../src/commands/dispatch';
 import {
   documentFileToSnapshot,
+  LEGACY_TESSERA_FILE_FORMAT,
+  parseToposDocument,
   parseTesseraDocument,
   snapshotToDocumentFile,
+  stringifyToposDocument,
   stringifyTesseraDocument,
-  TESSERA_FILE_FORMAT,
-  TESSERA_FILE_VERSION,
-  TesseraDocumentFileError,
+  TOPOS_FILE_FORMAT,
+  TOPOS_FILE_VERSION,
+  ToposDocumentFileError,
 } from '../src/model/documentFile';
 import { ModelStore } from '../src/model/store';
 import { textDocFromString } from '../src/model/textContent';
@@ -30,15 +33,15 @@ function snapshot(): Snapshot {
   };
 }
 
-test('serializes the current Phase 2 scene graph to a versioned Tessera document file', () => {
+test('serializes the current Phase 2 scene graph to a versioned Topos document file', () => {
   const file = snapshotToDocumentFile(snapshot());
-  assert.equal(file.format, TESSERA_FILE_FORMAT);
-  assert.equal(file.version, TESSERA_FILE_VERSION);
+  assert.equal(file.format, TOPOS_FILE_FORMAT);
+  assert.equal(file.version, TOPOS_FILE_VERSION);
   assert.deepEqual(file.z, ['text', 'formula', 'rect', 'ellipse', 'line', 'arrow']);
   assert.deepEqual(file.objects, objs);
 });
 
-test('parses a Tessera document file back into a snapshot', () => {
+test('parses a Topos document file back into a snapshot', () => {
   const file = snapshotToDocumentFile(snapshot());
   const parsed = documentFileToSnapshot(file);
   assert.deepEqual(parsed.z, snapshot().z);
@@ -46,21 +49,36 @@ test('parses a Tessera document file back into a snapshot', () => {
 });
 
 test('round-trips through formatted JSON text', () => {
-  const text = stringifyTesseraDocument(snapshot());
+  const text = stringifyToposDocument(snapshot());
   assert.ok(text.endsWith('\n'));
+  assert.ok(text.includes(`"format": "${TOPOS_FILE_FORMAT}"`));
 
-  const parsed = parseTesseraDocument(text);
+  const parsed = parseToposDocument(text);
   assert.deepEqual(parsed.z, snapshot().z);
   assert.deepEqual([...parsed.objects.values()], objs);
 });
 
+test('parses legacy Tessera document files for backward compatibility', () => {
+  const legacyText = stringifyToposDocument(snapshot()).replace(TOPOS_FILE_FORMAT, LEGACY_TESSERA_FILE_FORMAT);
+  const parsed = parseToposDocument(legacyText);
+  assert.deepEqual(parsed.z, snapshot().z);
+  assert.deepEqual([...parsed.objects.values()], objs);
+});
+
+test('keeps legacy Tessera document helpers as aliases', () => {
+  const text = stringifyTesseraDocument(snapshot());
+  assert.ok(text.includes(`"format": "${TOPOS_FILE_FORMAT}"`));
+  const parsed = parseTesseraDocument(text);
+  assert.deepEqual(parsed.z, snapshot().z);
+});
+
 test('rejects invalid or inconsistent document files', () => {
   expectDocumentFileError(() => documentFileToSnapshot({ format: 'other', version: 1, objects: [], z: [] }));
-  expectDocumentFileError(() => documentFileToSnapshot({ format: TESSERA_FILE_FORMAT, version: 99, objects: [], z: [] }));
-  expectDocumentFileError(() => documentFileToSnapshot({ format: TESSERA_FILE_FORMAT, version: 1, objects: [objs[0]], z: [] }));
-  expectDocumentFileError(() => documentFileToSnapshot({ format: TESSERA_FILE_FORMAT, version: 1, objects: [objs[0]], z: ['missing'] }));
+  expectDocumentFileError(() => documentFileToSnapshot({ format: TOPOS_FILE_FORMAT, version: 99, objects: [], z: [] }));
+  expectDocumentFileError(() => documentFileToSnapshot({ format: TOPOS_FILE_FORMAT, version: 1, objects: [objs[0]], z: [] }));
+  expectDocumentFileError(() => documentFileToSnapshot({ format: TOPOS_FILE_FORMAT, version: 1, objects: [objs[0]], z: ['missing'] }));
   expectDocumentFileError(() => documentFileToSnapshot({
-    format: TESSERA_FILE_FORMAT,
+    format: TOPOS_FILE_FORMAT,
     version: 1,
     objects: [{ id: 'legacy', type: 'text', x: 0, y: 0, w: 100, content: 'legacy string' }],
     z: ['legacy'],
@@ -73,7 +91,7 @@ test('replaces a ModelStore scene from a parsed document snapshot', () => {
   dispatcher.dispatch({ kind: 'addObject', obj: { id: 'old', type: 'text', x: 0, y: 0, w: 100, content: textDocFromString('old') } });
   assert.equal(dispatcher.canUndo(), true);
 
-  store.replaceSnapshot(parseTesseraDocument(stringifyTesseraDocument(snapshot())));
+  store.replaceSnapshot(parseToposDocument(stringifyToposDocument(snapshot())));
 
   const current = store.getSnapshot();
   assert.deepEqual(current.z, snapshot().z);
@@ -93,5 +111,5 @@ function expectDocumentFileError(fn: () => void): void {
   } catch (err) {
     thrown = err;
   }
-  assert.ok(thrown instanceof TesseraDocumentFileError);
+  assert.ok(thrown instanceof ToposDocumentFileError);
 }

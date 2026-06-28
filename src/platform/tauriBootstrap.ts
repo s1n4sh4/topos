@@ -4,7 +4,7 @@ import {
   installTauriNativeFileBridge,
   type TauriNativeFileBridgeDependencies,
 } from './tauriNativeFileBridge';
-import { mountTesseraApp } from '../ui/mountApp';
+import { mountToposApp } from '../ui/mountApp';
 
 export interface TauriAppBootstrapOptions<Mounted> {
   deps: TauriNativeFileBridgeDependencies;
@@ -18,14 +18,16 @@ export interface TauriAppBootstrapResult<Mounted> {
   mounted: Mounted;
 }
 
-export function bootstrapTesseraTauriApp<Mounted = ReturnType<typeof mountTesseraApp>>(
+export function bootstrapToposTauriApp<Mounted = ReturnType<typeof mountToposApp>>(
   options: TauriAppBootstrapOptions<Mounted>,
 ): TauriAppBootstrapResult<Mounted> {
   const host = options.host ?? (globalThis as RuntimeDocumentRepositoryHost);
   const bridge = installTauriNativeFileBridge(options.deps, host);
-  const mount = options.mount ?? (mountTesseraApp as (root?: HTMLElement) => Mounted);
+  const mount = options.mount ?? (mountToposApp as (root?: HTMLElement) => Mounted);
   return {
     bridge,
     mounted: mount(options.root),
   };
 }
+
+export const bootstrapTesseraTauriApp = bootstrapToposTauriApp;

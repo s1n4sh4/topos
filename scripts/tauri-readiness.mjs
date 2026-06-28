@@ -31,6 +31,8 @@ const frontendTokenChecks = [
     tokens: [
       'TAURI_READ_TEXT_FILE_COMMAND',
       'TAURI_WRITE_TEXT_FILE_COMMAND',
+      'topos_read_text_file',
+      'topos_write_text_file',
       'tessera_read_text_file',
       'tessera_write_text_file',
       'installTauriNativeFileBridge',
@@ -38,11 +40,11 @@ const frontendTokenChecks = [
   },
   {
     file: 'src/platform/tauriBootstrap.ts',
-    tokens: ['bootstrapTesseraTauriApp', 'installTauriNativeFileBridge', 'mount'],
+    tokens: ['bootstrapToposTauriApp', 'bootstrapTesseraTauriApp', 'installTauriNativeFileBridge', 'mount'],
   },
   {
     file: 'src/platform/runtimeDocumentRepository.ts',
-    tokens: ['TESSERA_NATIVE_FILE_BRIDGE_KEY', 'NativeDocumentRepository', 'MemoryDocumentRepository'],
+    tokens: ['TOPOS_NATIVE_FILE_BRIDGE_KEY', 'TESSERA_NATIVE_FILE_BRIDGE_KEY', 'NativeDocumentRepository', 'MemoryDocumentRepository'],
   },
 ];
 
@@ -68,6 +70,8 @@ const scaffoldTokenChecks = [
     file: 'src-tauri/src/lib.rs',
     tokens: [
       '#[tauri::command]',
+      'topos_read_text_file',
+      'topos_write_text_file',
       'tessera_read_text_file',
       'tessera_write_text_file',
       'tauri_plugin_dialog::init()',
@@ -81,7 +85,7 @@ const scaffoldTokenChecks = [
       'katex/dist/katex.min.css',
       '@tauri-apps/api/core',
       '@tauri-apps/plugin-dialog',
-      'bootstrapTesseraTauriApp',
+      'bootstrapToposTauriApp',
       'deps',
       'commands',
       'dialogs',
@@ -433,21 +437,33 @@ function checkScaffoldRustCommands() {
   const text = readText(file);
   checkPattern(
     text,
-    /(?:pub\s+)?(?:async\s+)?fn\s+tessera_read_text_file\s*\(\s*path\s*:\s*String\s*\)\s*->\s*Result\s*</s,
+    /(?:pub\s+)?(?:async\s+)?fn\s+topos_read_text_file\s*\(\s*path\s*:\s*String\s*\)\s*->\s*Result\s*</s,
     'src-tauri/src/lib.rs read command accepts { path } as path: String',
     'src-tauri/src/lib.rs read command must accept { path } as path: String and return Result',
   );
   checkPattern(
     text,
-    /(?:pub\s+)?(?:async\s+)?fn\s+tessera_write_text_file\s*\(\s*path\s*:\s*String\s*,\s*contents\s*:\s*String\s*\)\s*->\s*Result\s*</s,
+    /(?:pub\s+)?(?:async\s+)?fn\s+topos_write_text_file\s*\(\s*path\s*:\s*String\s*,\s*contents\s*:\s*String\s*\)\s*->\s*Result\s*</s,
     'src-tauri/src/lib.rs write command accepts { path, contents } as Strings',
     'src-tauri/src/lib.rs write command must accept { path, contents } as Strings and return Result',
   );
   checkPattern(
     text,
-    /tauri::generate_handler!\s*\[[^\]]*\btessera_read_text_file\b[^\]]*\btessera_write_text_file\b[^\]]*\]/s,
-    'src-tauri/src/lib.rs registers both compatibility file commands in one handler',
-    'src-tauri/src/lib.rs must register both compatibility file commands in one tauri::generate_handler![...]',
+    /(?:pub\s+)?(?:async\s+)?fn\s+tessera_read_text_file\s*\(\s*path\s*:\s*String\s*\)\s*->\s*Result\s*</s,
+    'src-tauri/src/lib.rs legacy read command alias accepts { path } as path: String',
+    'src-tauri/src/lib.rs legacy read command alias must accept { path } as path: String and return Result',
+  );
+  checkPattern(
+    text,
+    /(?:pub\s+)?(?:async\s+)?fn\s+tessera_write_text_file\s*\(\s*path\s*:\s*String\s*,\s*contents\s*:\s*String\s*\)\s*->\s*Result\s*</s,
+    'src-tauri/src/lib.rs legacy write command alias accepts { path, contents } as Strings',
+    'src-tauri/src/lib.rs legacy write command alias must accept { path, contents } as Strings and return Result',
+  );
+  checkPattern(
+    text,
+    /tauri::generate_handler!\s*\[[^\]]*\btopos_read_text_file\b[^\]]*\btopos_write_text_file\b[^\]]*\btessera_read_text_file\b[^\]]*\btessera_write_text_file\b[^\]]*\]/s,
+    'src-tauri/src/lib.rs registers Topos commands and legacy aliases in one handler',
+    'src-tauri/src/lib.rs must register Topos commands and legacy aliases in one tauri::generate_handler![...]',
   );
 }
 
@@ -460,9 +476,9 @@ function checkScaffoldFrontendEntry() {
   const text = readText(file);
   checkPattern(
     text,
-    /bootstrapTesseraTauriApp\s*\(\s*\{[\s\S]*deps\s*:/,
-    'src/main.tauri.tsx passes deps into bootstrapTesseraTauriApp',
-    'src/main.tauri.tsx must pass deps into bootstrapTesseraTauriApp',
+    /bootstrapToposTauriApp\s*\(\s*\{[\s\S]*deps\s*:/,
+    'src/main.tauri.tsx passes deps into bootstrapToposTauriApp',
+    'src/main.tauri.tsx must pass deps into bootstrapToposTauriApp',
   );
   checkPattern(
     text,

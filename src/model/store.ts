@@ -28,7 +28,7 @@ export class ModelStore {
   private seeded = false;
 
   constructor(options: { persist?: boolean; seed?: boolean; docName?: string } = {}) {
-    const { persist = true, seed = true, docName = 'tessera-doc' } = options;
+    const { persist = true, seed = true, docName = 'topos-doc' } = options;
     this.ready = new Promise((resolve) => {
       this.resolveReady = resolve;
     });

@@ -25,11 +25,15 @@ export interface NativeFileBridge {
   pickOpenFile(options: NativeOpenFileOptions): Promise<string | null>;
 }
 
-export const TESSERA_FILE_EXTENSION = 'tessera';
-export const TESSERA_FILE_FILTER: NativeFileFilter = {
+export const TOPOS_FILE_EXTENSION = 'topos';
+export const LEGACY_TESSERA_FILE_EXTENSION = 'tessera';
+export const TESSERA_FILE_EXTENSION = LEGACY_TESSERA_FILE_EXTENSION;
+
+export const TOPOS_FILE_FILTER: NativeFileFilter = {
   name: 'Topos Document',
-  extensions: [TESSERA_FILE_EXTENSION],
+  extensions: [TOPOS_FILE_EXTENSION, LEGACY_TESSERA_FILE_EXTENSION],
 };
+export const TESSERA_FILE_FILTER = TOPOS_FILE_FILTER;
 
 export class NativeDocumentRepository implements DocumentRepository {
   constructor(private readonly bridge: NativeFileBridge) {}
@@ -45,8 +49,8 @@ export class NativeDocumentRepository implements DocumentRepository {
 
   async create(name: string, contents: string): Promise<DocumentRef> {
     const path = await this.bridge.pickSaveFile({
-      defaultName: ensureTesseraExtension(name),
-      filters: [TESSERA_FILE_FILTER],
+      defaultName: ensureToposExtension(name),
+      filters: [TOPOS_FILE_FILTER],
     });
     if (!path) throw repositoryError('save canceled');
     await this.bridge.writeTextFile(path, contents);
@@ -54,7 +58,7 @@ export class NativeDocumentRepository implements DocumentRepository {
   }
 
   async pickOpenRef(): Promise<DocumentRef | null> {
-    const path = await this.bridge.pickOpenFile({ filters: [TESSERA_FILE_FILTER] });
+    const path = await this.bridge.pickOpenFile({ filters: [TOPOS_FILE_FILTER] });
     return path ? refFromPath(path) : null;
   }
 }
@@ -67,12 +71,19 @@ export function refFromPath(path: string): DocumentRef {
   };
 }
 
-export function ensureTesseraExtension(name: string): string {
+export function ensureToposExtension(name: string): string {
   const trimmed = name.trim();
   const safeName = trimmed.length > 0 ? trimmed : 'Untitled';
-  return safeName.toLowerCase().endsWith(`.${TESSERA_FILE_EXTENSION}`)
+  return hasSupportedDocumentExtension(safeName)
     ? safeName
-    : `${safeName}.${TESSERA_FILE_EXTENSION}`;
+    : `${safeName}.${TOPOS_FILE_EXTENSION}`;
+}
+
+export const ensureTesseraExtension = ensureToposExtension;
+
+function hasSupportedDocumentExtension(name: string): boolean {
+  const lower = name.toLowerCase();
+  return lower.endsWith(`.${TOPOS_FILE_EXTENSION}`) || lower.endsWith(`.${LEGACY_TESSERA_FILE_EXTENSION}`);
 }
 
 function baseName(path: string): string {

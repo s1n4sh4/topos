@@ -47,6 +47,8 @@ function writePlan(root: string): void {
             path: 'src-tauri/src/lib.rs',
             requiredTokens: [
               '#[tauri::command]',
+              'topos_read_text_file',
+              'topos_write_text_file',
               'tessera_read_text_file',
               'tessera_write_text_file',
               'tauri_plugin_dialog::init()',
@@ -55,7 +57,7 @@ function writePlan(root: string): void {
           },
           {
             path: 'src/main.tauri.tsx',
-            requiredTokens: ['bootstrapTesseraTauriApp', 'invoke', 'open', 'save'],
+            requiredTokens: ['bootstrapToposTauriApp', 'invoke', 'open', 'save'],
           },
         ],
       },
@@ -152,8 +154,8 @@ test('Tauri scaffold template rejects Rust and frontend entry drift', () => {
     [
       "import { invoke } from '@tauri-apps/api/core';",
       "import { open, save } from '@tauri-apps/plugin-dialog';",
-      "import { bootstrapTesseraTauriApp } from './platform/tauriBootstrap';",
-      'bootstrapTesseraTauriApp({ invoke, open, save });',
+      "import { bootstrapToposTauriApp } from './platform/tauriBootstrap';",
+      'bootstrapToposTauriApp({ invoke, open, save });',
     ].join('\n'),
   );
 
@@ -163,6 +165,6 @@ test('Tauri scaffold template rejects Rust and frontend entry drift', () => {
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('template read command must accept { path } as path: String and return Result'));
   assert.ok(output.includes('template write command must accept { path, contents } as Strings and return Result'));
-  assert.ok(output.includes('template must register both compatibility file commands in one tauri::generate_handler![...]'));
-  assert.ok(output.includes('template frontend must pass deps into bootstrapTesseraTauriApp'));
+  assert.ok(output.includes('template must register Topos commands and legacy aliases in one tauri::generate_handler![...]'));
+  assert.ok(output.includes('template frontend must pass deps into bootstrapToposTauriApp'));
 });

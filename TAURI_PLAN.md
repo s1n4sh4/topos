@@ -12,10 +12,10 @@ desktop-specific integration gates.
   or command handlers.
 - Opening a file replaces the scene and clears undo/redo history. It is not an
   undoable canvas command.
-- Saving serializes the current scene with `stringifyTesseraDocument`; loading
-  validates with `parseTesseraDocument` before mutating the active store.
+- Saving serializes the current scene with `stringifyToposDocument`; loading
+  validates with `parseToposDocument` before mutating the active store.
 - Browser IndexedDB persistence is a development convenience. A Tauri document
-  must be recoverable from a `.tessera` file alone.
+  must be recoverable from a `.topos` file alone.
 
 ## Storage Boundary
 
@@ -23,7 +23,8 @@ This branch adapts the earlier `codex/tauri-storage-prep` storage boundary onto
 the clean Phase 2 schema instead of merging that older branch directly.
 
 - `src/model/documentFile.ts`
-  - versioned `tessera.scene` format, currently version `1`
+  - versioned `topos.scene` format, currently version `1`
+  - legacy `tessera.scene` read compatibility
   - `Snapshot -> JSON text`
   - `JSON text -> Snapshot`
   - validation for object identity, z-order integrity, object shape, and version
@@ -53,39 +54,46 @@ the clean Phase 2 schema instead of merging that older branch directly.
     at startup
   - browser/dev mode falls back to `MemoryDocumentRepository`
   - native mode is enabled by providing
-    `globalThis.__TESSERA_NATIVE_FILE_BRIDGE__`
+    `globalThis.__TOPOS_NATIVE_FILE_BRIDGE__`
+  - `globalThis.__TESSERA_NATIVE_FILE_BRIDGE__` is still read as a legacy
+    compatibility key
   - `App` constructs `DocumentSession` from this runtime factory, so future
     Tauri work should only provide the bridge implementation
 - Tauri bridge contract
   - `src/platform/tauriNativeFileBridge.ts` defines the frontend side of the
     native file bridge without importing Tauri packages
-  - read/write use stable compatibility command names: `tessera_read_text_file`
-    and `tessera_write_text_file`
+  - read/write use stable command names: `topos_read_text_file` and
+    `topos_write_text_file`
+  - legacy `tessera_read_text_file` and `tessera_write_text_file` command
+    fallback remains for compatibility
   - native Open/Save dialogs are injected as adapters and normalized before they
     reach `DocumentRepository`
   - `installTauriNativeFileBridge(...)` installs the bridge on
-    `globalThis.__TESSERA_NATIVE_FILE_BRIDGE__` before React mounts
+    `globalThis.__TOPOS_NATIVE_FILE_BRIDGE__` before React mounts
   - Playwright fake-native smoke verified that the installed bridge enables
-    Open, loads a `.tessera` file, clears undo on open, disables Open while
+    Open, loads a `.topos` file, clears undo on open, disables Open while
     dirty, and saves back to the current document path
 - App bootstrap boundary
-  - `src/ui/mountApp.tsx` exports `mountTesseraApp(...)`
-  - web `src/main.tsx` imports CSS/fonts and calls `mountTesseraApp()`
-  - future Tauri entry should install `__TESSERA_NATIVE_FILE_BRIDGE__` first,
-    then call `mountTesseraApp()` so the runtime repository starts in native mode
+  - `src/ui/mountApp.tsx` exports `mountToposApp(...)`
+  - web `src/main.tsx` imports CSS/fonts and calls `mountToposApp()`
+  - future Tauri entry should install `__TOPOS_NATIVE_FILE_BRIDGE__` first,
+    then call `mountToposApp()` so the runtime repository starts in native mode
 - Tauri bootstrap contract
-  - `src/platform/tauriBootstrap.ts` exports `bootstrapTesseraTauriApp(...)`
+  - `src/platform/tauriBootstrap.ts` exports `bootstrapToposTauriApp(...)`
+  - `bootstrapTesseraTauriApp(...)` remains an internal compatibility alias
   - it installs the native file bridge before mounting the React app
   - tests verify that runtime repository selection is already in native mode
     during mount
 
 ## Naming Boundary
 
-Topos is the user-visible product name for web and desktop. The first Tauri
-scaffold still preserves compatibility protocol names where changing them would
-break existing gates or file data: `.tessera` files, `tessera.scene` document
-format, `application/x-tessera-objects+json` clipboard payloads, and
-`tessera_read_text_file` / `tessera_write_text_file` native commands.
+Topos is the user-visible product name for web and desktop. The primary
+document/protocol names are now `.topos`, `topos.scene`,
+`application/x-topos-objects+json`, and `topos_read_text_file` /
+`topos_write_text_file`. Legacy `.tessera`, `tessera.scene`,
+`application/x-tessera-objects+json`, and `tessera_*` command names remain
+read/fallback compatibility paths so existing files and pre-migration bridge
+fixtures do not break.
 
 ## Next Adapter
 
@@ -115,7 +123,7 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
     `package-lock.json` dependency boundary, and the scaffold contract without
     installing anything
   - after `src-tauri/` exists, the readiness gate also checks the agreed
-    frontend entry imports, `bootstrapTesseraTauriApp({ deps })` adapter shape,
+    frontend entry imports, `bootstrapToposTauriApp({ deps })` adapter shape,
     Rust command argument names, shared command registration, and Tauri script
     commands before desktop work can be promoted
   - do not add Tauri packages or `src-tauri/` until the dependency boundary is
@@ -165,11 +173,12 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - Update `package-lock.json` in the same scaffold slice; `npm run
   tauri:readiness` rejects Tauri lockfile entries before scaffold approval and
   rejects a scaffold whose lockfile is missing the required Tauri packages.
-- Implement Rust commands named `tessera_read_text_file` and
-  `tessera_write_text_file`.
+- Implement Rust commands named `topos_read_text_file` and
+  `topos_write_text_file`, plus `tessera_read_text_file` /
+  `tessera_write_text_file` legacy aliases.
 - Create the real frontend entry that imports CSS/fonts and passes Tauri
   `invoke`, Save dialog, and Open dialog adapters into
-  `bootstrapTesseraTauriApp(...)`.
+  `bootstrapToposTauriApp(...)`.
 
 ## Desktop MVP Gates
 
@@ -181,7 +190,8 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - `npm run tauri:gate` passes before and after the scaffold exists.
 - New document starts as untitled and dirty only after a model mutation.
 - The toolbar's dirty indicator follows `DocumentSession`, not ad hoc UI state.
-- Save As writes a `.tessera` file and marks the session clean.
+- Save As writes a `.topos` file and marks the session clean.
+- Open still accepts legacy `.tessera` files.
 - Open validates the file before replacing the scene.
 - Open clears undo/redo history from the previous document.
 - Close/reopen restores the same objects and z-order from the file.

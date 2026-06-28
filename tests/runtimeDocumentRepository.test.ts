@@ -7,14 +7,15 @@ import type {
 } from '../src/platform/nativeDocumentRepository';
 import {
   createRuntimeDocumentRepository,
+  TOPOS_NATIVE_FILE_BRIDGE_KEY,
   TESSERA_NATIVE_FILE_BRIDGE_KEY,
   type RuntimeDocumentRepositoryHost,
 } from '../src/platform/runtimeDocumentRepository';
 
 class FakeNativeFileBridge implements NativeFileBridge {
   readonly files = new Map<string, string>();
-  savePath: string | null = '/vault/runtime.tessera';
-  openPath: string | null = '/vault/opened.tessera';
+  savePath: string | null = '/vault/runtime.topos';
+  openPath: string | null = '/vault/opened.topos';
 
   async readTextFile(path: string): Promise<string> {
     return this.files.get(path) ?? '';
@@ -36,19 +37,19 @@ class FakeNativeFileBridge implements NativeFileBridge {
 test('uses an in-memory document repository when no native bridge is present', async () => {
   const runtime = createRuntimeDocumentRepository({});
 
-  const ref = await runtime.repository.create('web.tessera', 'contents');
+  const ref = await runtime.repository.create('web.topos', 'contents');
   const contents = await runtime.repository.read(ref);
 
   assert.equal(runtime.mode, 'memory');
   assert.equal(runtime.openableRepository, null);
-  assert.equal(ref.name, 'web.tessera');
+  assert.equal(ref.name, 'web.topos');
   assert.equal(contents, 'contents');
 });
 
 test('uses the native document repository when a runtime native bridge is present', async () => {
   const bridge = new FakeNativeFileBridge();
   const host: RuntimeDocumentRepositoryHost = {
-    [TESSERA_NATIVE_FILE_BRIDGE_KEY]: bridge,
+    [TOPOS_NATIVE_FILE_BRIDGE_KEY]: bridge,
   };
 
   const runtime = createRuntimeDocumentRepository(host);
@@ -56,14 +57,25 @@ test('uses the native document repository when a runtime native bridge is presen
   const openRef = await runtime.openableRepository?.pickOpenRef();
 
   assert.equal(runtime.mode, 'native');
-  assert.deepEqual(savedRef, { id: '/vault/runtime.tessera', name: 'runtime.tessera' });
-  assert.equal(bridge.files.get('/vault/runtime.tessera'), 'saved');
-  assert.deepEqual(openRef, { id: '/vault/opened.tessera', name: 'opened.tessera' });
+  assert.deepEqual(savedRef, { id: '/vault/runtime.topos', name: 'runtime.topos' });
+  assert.equal(bridge.files.get('/vault/runtime.topos'), 'saved');
+  assert.deepEqual(openRef, { id: '/vault/opened.topos', name: 'opened.topos' });
+});
+
+test('uses the legacy Tessera native bridge key as a fallback', async () => {
+  const bridge = new FakeNativeFileBridge();
+  const host: RuntimeDocumentRepositoryHost = {
+    [TESSERA_NATIVE_FILE_BRIDGE_KEY]: bridge,
+  };
+
+  const runtime = createRuntimeDocumentRepository(host);
+
+  assert.equal(runtime.mode, 'native');
 });
 
 test('rejects an invalid runtime native bridge instead of silently falling back', () => {
   const host: RuntimeDocumentRepositoryHost = {
-    [TESSERA_NATIVE_FILE_BRIDGE_KEY]: { readTextFile: 'not a function' },
+    [TOPOS_NATIVE_FILE_BRIDGE_KEY]: { readTextFile: 'not a function' },
   };
 
   let thrown: unknown;
