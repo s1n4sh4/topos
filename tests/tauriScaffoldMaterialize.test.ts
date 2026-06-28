@@ -135,6 +135,40 @@ test('Tauri scaffold materialize lists real planned destinations without writing
   assert.ok(rows.every((row) => row.templateExists));
 });
 
+test('Tauri scaffold materialize refuses list mode with apply', () => {
+  const root = createFixture('list-with-apply');
+  writePlan(root);
+  writeTemplates(root);
+  writePackage(root);
+
+  const result = runMaterialize(
+    ['--target', 'out', '--list', '--apply', '--approval-token', 'APPLY_TAURI_SCAFFOLD'],
+    root,
+  );
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('--list cannot be combined with --apply or --check-apply-target'));
+  assert.equal(existsSync(join(root, 'out/src-tauri/Cargo.toml')), false);
+  assert.equal(readFileSync(join(root, 'out/package.json'), 'utf8').includes('"@tauri-apps/api"'), false);
+});
+
+test('Tauri scaffold materialize refuses list mode with apply preflight', () => {
+  const root = createFixture('list-with-apply-preflight');
+  writePlan(root);
+  writeTemplates(root);
+  writePackage(root);
+  commitTargetPackage(root);
+
+  const result = runMaterialize(['--target', 'out', '--list', '--check-apply-target'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('--list cannot be combined with --apply or --check-apply-target'));
+  assert.equal(existsSync(join(root, 'out/src-tauri/Cargo.toml')), false);
+  assert.equal(readFileSync(join(root, 'out/package.json'), 'utf8').includes('"@tauri-apps/api"'), false);
+});
+
 test('Tauri scaffold materialize refuses to apply without the approval token', () => {
   const root = createFixture('missing-token');
   writePlan(root);

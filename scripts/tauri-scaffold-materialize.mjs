@@ -338,6 +338,10 @@ if (shouldApply && shouldCheckApplyTarget) {
   fail('--check-apply-target cannot be combined with --apply');
 }
 
+if (shouldList && (shouldApply || shouldCheckApplyTarget)) {
+  fail('--list cannot be combined with --apply or --check-apply-target');
+}
+
 if (failures.length === 0 && !shouldApply && !shouldCheckApplyTarget) {
   for (const row of rows) {
     checkExistingDestinationMatchesTemplate(row);
