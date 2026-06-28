@@ -62,8 +62,9 @@ Then run `npm install` so `package-lock.json` records the approved
 `@tauri-apps/api`, `@tauri-apps/plugin-dialog`, and `@tauri-apps/cli` entries in
 the same scaffold slice.
 
-Stop instead of continuing if materialize reports an existing destination file,
-package conflict, template drift, package drift, or any unplanned dependency.
+Stop instead of continuing if materialize reports a dirty target git worktree,
+an existing destination file, package conflict, template drift, package drift,
+or any unplanned dependency.
 
 ## Post-Approval Runbook
 

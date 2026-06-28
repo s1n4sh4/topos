@@ -127,8 +127,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   `TAURI_SCAFFOLD_PLAN.json` before they are copied into the real app tree.
 - `npm run tauri:scaffold:materialize` dry-runs that copy plan and the planned
   `package.json` changes; actual writes require
-  `--apply --approval-token APPLY_TAURI_SCAFFOLD`. Once scaffold files or
-  planned package entries exist, the dry-run also rejects drift from the
+  `--apply --approval-token APPLY_TAURI_SCAFFOLD` and, when the target is a git
+  worktree, a clean git status before any file is written. Once scaffold files
+  or planned package entries exist, the dry-run also rejects drift from the
   templates and planned package values.
 - `npm run tauri:approval:status` reports whether the current tree is still at
   the pre-scaffold approval boundary or already contains the real scaffold. In

@@ -100,6 +100,21 @@ function writePackage(root: string, overrides: Record<string, unknown> = {}): vo
   );
 }
 
+function runGit(cwd: string, args: string[]): void {
+  const result = spawnSync('git', args, {
+    cwd,
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+}
+
+function commitTargetPackage(root: string): void {
+  const target = join(root, 'out');
+  runGit(target, ['init']);
+  runGit(target, ['add', 'package.json']);
+  runGit(target, ['-c', 'user.name=Tessera Test', '-c', 'user.email=tessera@example.test', 'commit', '-m', 'init']);
+}
+
 test('Tauri scaffold materialize lists real planned destinations without writing', () => {
   const result = runMaterialize(['--list']);
 
@@ -158,6 +173,44 @@ test('Tauri scaffold materialize applies templates to an approved target', () =>
   assert.equal(packageJson.devDependencies['@tauri-apps/cli'], '2');
   assert.equal(packageJson.scripts.dev, 'vite');
   assert.equal(packageJson.scripts['tauri:dev'], 'tauri dev');
+});
+
+test('Tauri scaffold materialize refuses to apply into a dirty git worktree', () => {
+  const root = createFixture('dirty-git-worktree');
+  writePlan(root);
+  writeTemplates(root);
+  writePackage(root);
+  commitTargetPackage(root);
+  writeText(root, 'out/notes.txt', 'unrelated work in progress\n');
+
+  const result = runMaterialize(
+    ['--target', 'out', '--apply', '--approval-token', 'APPLY_TAURI_SCAFFOLD'],
+    root,
+  );
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('target git worktree must be clean before scaffold apply'));
+  assert.equal(existsSync(join(root, 'out/src-tauri/Cargo.toml')), false);
+  assert.equal(readFileSync(join(root, 'out/package.json'), 'utf8').includes('"@tauri-apps/api"'), false);
+});
+
+test('Tauri scaffold materialize applies into a clean git worktree', () => {
+  const root = createFixture('clean-git-worktree');
+  writePlan(root);
+  writeTemplates(root);
+  writePackage(root);
+  commitTargetPackage(root);
+
+  const result = runMaterialize(
+    ['--target', 'out', '--apply', '--approval-token', 'APPLY_TAURI_SCAFFOLD'],
+    root,
+  );
+  const output = result.stdout + result.stderr;
+
+  assert.equal(result.status, 0, output);
+  assert.ok(output.includes('target git worktree clean before scaffold apply'));
+  assert.equal(readFileSync(join(root, 'out/src-tauri/Cargo.toml'), 'utf8'), '[dependencies]\ntauri = "2"\n');
 });
 
 test('Tauri scaffold materialize refuses to overwrite existing target files', () => {

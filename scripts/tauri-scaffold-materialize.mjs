@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
@@ -197,6 +198,9 @@ function applyRows(rows, packageRows, packageJson) {
     return;
   }
 
+  checkCleanGitWorktree();
+  if (failures.length > 0) return;
+
   const blocked = rows.filter((row) => row.destinationExists);
   if (blocked.length > 0) {
     for (const row of blocked) {
@@ -216,6 +220,35 @@ function applyRows(rows, packageRows, packageJson) {
   }
 
   applyPackageChanges(packageJson, packageRows);
+}
+
+function checkCleanGitWorktree() {
+  const inside = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], {
+    cwd: targetRoot,
+    encoding: 'utf8',
+  });
+
+  if (inside.error || inside.status !== 0 || inside.stdout.trim() !== 'true') {
+    pass('target is not a git worktree; clean-worktree check skipped');
+    return;
+  }
+
+  const status = spawnSync('git', ['status', '--porcelain=v1', '--untracked-files=all'], {
+    cwd: targetRoot,
+    encoding: 'utf8',
+  });
+
+  if (status.error || status.status !== 0) {
+    fail(`could not inspect target git worktree: ${formatError(status.error ?? status.stderr)}`);
+    return;
+  }
+
+  const changed = status.stdout.trim();
+  if (changed.length > 0) {
+    fail('target git worktree must be clean before scaffold apply');
+  } else {
+    pass('target git worktree clean before scaffold apply');
+  }
 }
 
 function printResults(rows, packageRows) {
