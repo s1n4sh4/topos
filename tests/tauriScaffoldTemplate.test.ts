@@ -32,34 +32,34 @@ function writeText(root: string, path: string, text: string): void {
   writeFileSync(fullPath, text);
 }
 
-function writePlan(root: string): void {
+function writePlan(root: string, scaffoldFiles: unknown[] = [
+  {
+    path: 'src-tauri/tauri.conf.json',
+    requiredTokens: ['Topos', 'npm run dev', 'npm run build', '5173', '../dist'],
+  },
+  {
+    path: 'src-tauri/src/lib.rs',
+    requiredTokens: [
+      '#[tauri::command]',
+      'topos_read_text_file',
+      'topos_write_text_file',
+      'tessera_read_text_file',
+      'tessera_write_text_file',
+      'tauri_plugin_dialog::init()',
+      'tauri::generate_handler!',
+    ],
+  },
+  {
+    path: 'src/main.tauri.tsx',
+    requiredTokens: ['bootstrapToposTauriApp', 'invoke', 'open', 'save'],
+  },
+]): void {
   writeText(
     root,
     'TAURI_SCAFFOLD_PLAN.json',
     JSON.stringify(
       {
-        scaffoldFiles: [
-          {
-            path: 'src-tauri/tauri.conf.json',
-            requiredTokens: ['Topos', 'npm run dev', 'npm run build', '5173', '../dist'],
-          },
-          {
-            path: 'src-tauri/src/lib.rs',
-            requiredTokens: [
-              '#[tauri::command]',
-              'topos_read_text_file',
-              'topos_write_text_file',
-              'tessera_read_text_file',
-              'tessera_write_text_file',
-              'tauri_plugin_dialog::init()',
-              'tauri::generate_handler!',
-            ],
-          },
-          {
-            path: 'src/main.tauri.tsx',
-            requiredTokens: ['bootstrapToposTauriApp', 'invoke', 'open', 'save'],
-          },
-        ],
+        scaffoldFiles,
       },
       null,
       2,
@@ -111,6 +111,27 @@ test('Tauri scaffold template rejects missing planned template files', () => {
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('Tauri scaffold template missing: templates/tauri-scaffold/src-tauri/src/lib.rs'));
+});
+
+test('Tauri scaffold template rejects unsafe planned paths', () => {
+  const root = createFixture('unsafe-template-path');
+  writePlan(root, [
+    {
+      path: '../src-tauri/Cargo.toml',
+      requiredTokens: ['tauri'],
+    },
+    {
+      path: 'src-tauri/./tauri.conf.json',
+      requiredTokens: ['Topos'],
+    },
+  ]);
+
+  const result = runTemplate(['--plan', 'TAURI_SCAFFOLD_PLAN.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('unsafe Tauri scaffold template path: ../src-tauri/Cargo.toml'));
+  assert.ok(output.includes('unsafe Tauri scaffold template path: src-tauri/./tauri.conf.json'));
 });
 
 test('Tauri scaffold template rejects unplanned template files', () => {

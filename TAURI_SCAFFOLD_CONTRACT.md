@@ -9,6 +9,9 @@ that the plan, this file, `TAURI_PLAN.md`, and `package.json` stay aligned.
 `npm run tauri:scaffold:template` validates that those templates match
 `TAURI_SCAFFOLD_PLAN.json` before scaffold approval. The template root must not
 contain unplanned files; every file under it must appear in the scaffold plan.
+Scaffold file paths in the plan must be safe relative slash paths. Absolute
+paths, backslash paths, empty path segments, `.`, and `..` are rejected before
+template reads or scaffold writes.
 `npm run
 tauri:scaffold:materialize` dry-runs the template-to-destination file copy and
 planned `package.json` changes so the approved scaffold can be created

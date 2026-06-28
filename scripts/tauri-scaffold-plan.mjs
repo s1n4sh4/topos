@@ -167,11 +167,28 @@ function validateScaffoldFiles(scaffoldFiles) {
     }
 
     if (requireString(file.path, `${label}.path`)) {
+      checkSafeRelativePath(file.path, `${label}.path`);
       checkUnique(paths, file.path, 'scaffold file path');
     }
     requireString(file.purpose, `${label}.purpose`);
     requireStringArray(file.requiredTokens, `${label}.requiredTokens`);
   }
+}
+
+function checkSafeRelativePath(value, label) {
+  if (isSafeRelativePath(value)) {
+    pass(`safe scaffold file path: ${value}`);
+  } else {
+    fail(`${label} must be a safe relative slash path without absolute roots, dot segments, or parent traversal: ${value}`);
+  }
+}
+
+function isSafeRelativePath(value) {
+  if (typeof value !== 'string' || value.length === 0) return false;
+  if (value.startsWith('/') || value.includes('\\')) return false;
+
+  const parts = value.split('/');
+  return parts.every((part) => part.length > 0 && part !== '.' && part !== '..');
 }
 
 function validateNativeCommands(nativeCommands) {

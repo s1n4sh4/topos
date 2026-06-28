@@ -67,6 +67,10 @@ function validateTemplate(plan) {
       fail('Each scaffold file plan entry must include path and requiredTokens');
       continue;
     }
+    if (!isSafeRelativePath(file.path)) {
+      fail(`unsafe Tauri scaffold template path: ${file.path}`);
+      continue;
+    }
 
     plannedPaths.add(file.path);
     const templatePath = join(templateRoot, file.path);
@@ -92,6 +96,14 @@ function validateTemplate(plan) {
   checkTemplateFrontendEntry();
   checkTemplateFileBoundary(plannedPaths);
   return rows;
+}
+
+function isSafeRelativePath(value) {
+  if (typeof value !== 'string' || value.length === 0) return false;
+  if (value.startsWith('/') || value.includes('\\')) return false;
+
+  const parts = value.split('/');
+  return parts.every((part) => part.length > 0 && part !== '.' && part !== '..');
 }
 
 function checkTemplateFileBoundary(plannedPaths) {

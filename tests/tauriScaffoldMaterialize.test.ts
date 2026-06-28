@@ -35,7 +35,7 @@ function writeText(root: string, path: string, text: string): void {
   writeFileSync(fullPath, text);
 }
 
-function writePlan(root: string): void {
+function writePlan(root: string, overrides: Record<string, unknown> = {}): void {
   writeText(
     root,
     'TAURI_SCAFFOLD_PLAN.json',
@@ -64,6 +64,7 @@ function writePlan(root: string): void {
             'tauri:dev': 'tauri dev',
           },
         },
+        ...overrides,
       },
       null,
       2,
@@ -180,6 +181,36 @@ test('Tauri scaffold materialize refuses to apply without the approval token', (
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('--apply requires --approval-token APPLY_TAURI_SCAFFOLD'));
+});
+
+test('Tauri scaffold materialize rejects unsafe scaffold file paths before writing', () => {
+  const root = createFixture('unsafe-path');
+  writePlan(root, {
+    scaffoldFiles: [
+      {
+        path: '../escape.txt',
+        requiredTokens: ['tauri'],
+      },
+      {
+        path: 'src-tauri/./Cargo.toml',
+        requiredTokens: ['tauri'],
+      },
+    ],
+  });
+  writePackage(root);
+
+  const result = runMaterialize(
+    ['--target', 'out', '--apply', '--approval-token', 'APPLY_TAURI_SCAFFOLD'],
+    root,
+  );
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('unsafe scaffold file path: ../escape.txt'));
+  assert.ok(output.includes('unsafe scaffold file path: src-tauri/./Cargo.toml'));
+  assert.equal(existsSync(join(root, 'escape.txt')), false);
+  assert.equal(existsSync(join(root, 'out/src-tauri/Cargo.toml')), false);
+  assert.equal(readFileSync(join(root, 'out/package.json'), 'utf8').includes('"@tauri-apps/api"'), false);
 });
 
 test('Tauri scaffold materialize applies templates to an approved target', () => {

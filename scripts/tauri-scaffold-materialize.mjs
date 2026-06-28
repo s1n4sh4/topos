@@ -76,6 +76,10 @@ function createMaterializationPlan(plan) {
       fail('Each scaffold file must include a path');
       continue;
     }
+    if (!isSafeRelativePath(file.path)) {
+      fail(`unsafe scaffold file path: ${file.path}`);
+      continue;
+    }
 
     const templatePath = join(templateRoot, file.path);
     const destinationPath = join(targetRoot, file.path);
@@ -99,6 +103,14 @@ function createMaterializationPlan(plan) {
   }
 
   return rows;
+}
+
+function isSafeRelativePath(value) {
+  if (!isNonEmptyString(value)) return false;
+  if (value.startsWith('/') || value.includes('\\')) return false;
+
+  const parts = value.split('/');
+  return parts.every((part) => part.length > 0 && part !== '.' && part !== '..');
 }
 
 function checkTemplateRequiredTokens(file, templatePath) {

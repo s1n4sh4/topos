@@ -362,6 +362,59 @@ test('Tauri scaffold plan rejects duplicate scaffold files', () => {
   assert.ok(output.includes('Duplicate scaffold file path: src/main.tauri.tsx'));
 });
 
+test('Tauri scaffold plan rejects unsafe scaffold file paths', () => {
+  const root = createFixture('unsafe-file-paths');
+  writePlan(root, {
+    scaffoldFiles: [
+      {
+        path: '../src-tauri/Cargo.toml',
+        purpose: 'parent traversal',
+        requiredTokens: ['tauri'],
+      },
+      {
+        path: '/tmp/src-tauri/Cargo.toml',
+        purpose: 'absolute path',
+        requiredTokens: ['tauri'],
+      },
+      {
+        path: 'src-tauri/./Cargo.toml',
+        purpose: 'dot segment',
+        requiredTokens: ['tauri'],
+      },
+      {
+        path: 'src-tauri\\Cargo.toml',
+        purpose: 'backslash path',
+        requiredTokens: ['tauri'],
+      },
+    ],
+  });
+
+  const result = runPlan(['--plan', 'TAURI_SCAFFOLD_PLAN.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(
+    output.includes(
+      'scaffoldFiles[0].path must be a safe relative slash path without absolute roots, dot segments, or parent traversal: ../src-tauri/Cargo.toml',
+    ),
+  );
+  assert.ok(
+    output.includes(
+      'scaffoldFiles[1].path must be a safe relative slash path without absolute roots, dot segments, or parent traversal: /tmp/src-tauri/Cargo.toml',
+    ),
+  );
+  assert.ok(
+    output.includes(
+      'scaffoldFiles[2].path must be a safe relative slash path without absolute roots, dot segments, or parent traversal: src-tauri/./Cargo.toml',
+    ),
+  );
+  assert.ok(
+    output.includes(
+      'scaffoldFiles[3].path must be a safe relative slash path without absolute roots, dot segments, or parent traversal: src-tauri\\Cargo.toml',
+    ),
+  );
+});
+
 test('Tauri scaffold plan rejects post-approval runbook order drift', () => {
   const root = createFixture('runbook-order-drift');
   writePlan(root, {
