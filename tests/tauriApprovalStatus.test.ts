@@ -184,6 +184,26 @@ test('Tauri approval status reports the current repo is waiting for explicit sca
   assert.deepEqual(status.failures, []);
 });
 
+test('Tauri approval packet prints the scoped scaffold handoff', () => {
+  const result = runStatus(['--print-packet']);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(result.stdout.includes('# Topos Tauri Scaffold Approval Packet'));
+  assert.ok(result.stdout.includes('Status: waiting-for-explicit-approval'));
+  assert.ok(result.stdout.includes('Explicit approval required: yes'));
+  assert.ok(result.stdout.includes('Approval checklist: TAURI_SCAFFOLD_APPROVAL.md'));
+  assert.ok(result.stdout.includes('npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD'));
+  assert.ok(result.stdout.includes('dependencies.@tauri-apps/api: 2'));
+  assert.ok(result.stdout.includes('dependencies.@tauri-apps/plugin-dialog: 2'));
+  assert.ok(result.stdout.includes('devDependencies.@tauri-apps/cli: 2'));
+  assert.ok(result.stdout.includes('scripts.tauri:dev: tauri dev'));
+  assert.ok(result.stdout.includes('src-tauri/Cargo.toml - Rust crate manifest for the Tauri shell and plugins.'));
+  assert.ok(result.stdout.includes('topos_read_text_file(path) -> Result<String, String>'));
+  assert.ok(result.stdout.includes('npm run tauri:gate'));
+  assert.ok(result.stdout.includes('npm run tauri:dev'));
+  assert.ok(result.stdout.includes('plugin loading'));
+});
+
 test('Tauri approval status accepts a clean pre-scaffold approval fixture', () => {
   const root = createFixture('clean-pre-scaffold');
   const result = runStatus([], root);

@@ -7,6 +7,7 @@ const packageJsonPath = argValue('--package') ?? 'package.json';
 const packageLockPath = argValue('--package-lock') ?? 'package-lock.json';
 const scaffoldDir = argValue('--scaffold-dir') ?? 'src-tauri';
 const outputJson = process.argv.includes('--json');
+const printPacket = process.argv.includes('--print-packet');
 const approvalCommand = 'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD';
 
 const failures = [];
@@ -40,6 +41,8 @@ if (outputJson) {
       2,
     ),
   );
+} else if (printPacket && failures.length === 0) {
+  printApprovalPacket();
 } else {
   printResults();
 }
@@ -246,6 +249,85 @@ function printResults() {
 
   for (const message of passes) console.log(`ok  ${message}`);
   for (const message of failures) console.error(`fail ${message}`);
+}
+
+function printApprovalPacket() {
+  console.log('# Topos Tauri Scaffold Approval Packet');
+  console.log('');
+  console.log(`Status: ${status}`);
+  console.log(`Next stage: ${nextStep.stage}`);
+  console.log(`Explicit approval required: ${nextStep.requiresExplicitApproval ? 'yes' : 'no'}`);
+  console.log(`Approval checklist: ${approvalChecklistName()}`);
+  console.log(`Gate command: ${nextStep.gateCommand}`);
+  console.log('');
+  console.log('## Approval Command');
+  console.log('');
+  console.log('Run only after explicit approval:');
+  console.log('');
+  console.log('```sh');
+  console.log(approvalCommand);
+  console.log('```');
+  console.log('');
+  console.log('## Package Changes');
+  printPackageChanges();
+  console.log('');
+  console.log('## Scaffold Files');
+  printScaffoldFiles();
+  console.log('');
+  console.log('## Native Commands');
+  printNativeCommands();
+  console.log('');
+  console.log('## Pre-Approval Gates');
+  printList(plan?.preApprovalGates);
+  console.log('');
+  console.log('## Post-Approval Runbook');
+  printList(plan?.postApprovalRunbook);
+  console.log('');
+  console.log('## Desktop Smoke');
+  printList(plan?.desktopSmoke);
+  console.log('');
+  console.log('## Non-Goals');
+  printList(plan?.nonGoals);
+}
+
+function approvalChecklistName() {
+  return typeof plan?.approvalChecklist === 'string' ? plan.approvalChecklist : '(missing)';
+}
+
+function printPackageChanges() {
+  const packageChanges = isRecord(plan?.packageChanges) ? plan.packageChanges : {};
+  for (const section of ['dependencies', 'devDependencies', 'scripts']) {
+    const values = isRecord(packageChanges[section]) ? packageChanges[section] : {};
+    for (const [name, value] of Object.entries(values)) {
+      console.log(`- ${section}.${name}: ${value}`);
+    }
+  }
+}
+
+function printScaffoldFiles() {
+  if (!Array.isArray(plan?.scaffoldFiles)) return;
+  for (const file of plan.scaffoldFiles) {
+    if (!isRecord(file) || typeof file.path !== 'string') continue;
+    const purpose = typeof file.purpose === 'string' ? ` - ${file.purpose}` : '';
+    console.log(`- ${file.path}${purpose}`);
+  }
+}
+
+function printNativeCommands() {
+  if (!Array.isArray(plan?.nativeCommands)) return;
+  for (const command of plan.nativeCommands) {
+    if (!isRecord(command) || typeof command.name !== 'string') continue;
+    const args = Array.isArray(command.args) ? command.args.join(', ') : '';
+    const returnType = typeof command.return === 'string' ? command.return : '';
+    console.log(`- ${command.name}(${args}) -> ${returnType}`);
+  }
+}
+
+function printList(values) {
+  if (!isStringArray(values)) return;
+  for (const value of values) {
+    console.log(`- ${value}`);
+  }
 }
 
 function getNextStep(currentStatus) {
