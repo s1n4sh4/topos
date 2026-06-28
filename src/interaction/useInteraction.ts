@@ -40,6 +40,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   const [spaceHeld, setSpaceHeld] = useState(false);
   const [editingId, setEditingId] = useState<Id | null>(null);
   const [editingIsNew, setEditingIsNew] = useState(false);
+  const [hiddenAdornmentId, setHiddenAdornmentId] = useState<Id | null>(null);
 
   // Mirrors of state for use inside imperative handlers (which must not read
   // stale closure values).
@@ -49,6 +50,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   const spaceRef = useRef(false);
   const modeRef = useRef<PointerMode>(IDLE);
   const lastPointerScreenRef = useRef<{ sx: number; sy: number } | null>(null);
+  const hiddenAdornmentIdRef = useRef<Id | null>(null);
 
   // DOM refs.
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -76,6 +78,18 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     if (sameSelection(selectionRef.current, next)) return;
     selectionRef.current = next;
     setSelection(next);
+  }, []);
+
+  const hideDragAdornments = useCallback((id: Id) => {
+    hiddenAdornmentIdRef.current = id;
+    setHiddenAdornmentId(id);
+  }, []);
+
+  const showDragAdornments = useCallback(() => {
+    if (hiddenAdornmentIdRef.current === null) return;
+    setAdornmentVisibility(worldRef.current, hiddenAdornmentIdRef.current, true);
+    hiddenAdornmentIdRef.current = null;
+    setHiddenAdornmentId(null);
   }, []);
 
   const screenToWorldAt = useCallback((sx: number, sy: number) => {
@@ -215,7 +229,16 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         // already selected, it becomes a solo selection first.
         const sel = selectionRef.current;
         const ids = sel.has(id) ? [...sel] : [id];
-        if (!sel.has(id)) commitSelection(selectOne(id));
+        if (!sel.has(id)) {
+          const obj = snapshotRef.current.objects.get(id);
+          if (obj && (obj.type === 'line' || obj.type === 'arrow')) {
+            // Fresh line/arrow drags select the object, but hide endpoint
+            // handles until pointerup so they never appear detached mid-drag.
+            hideDragAdornments(id);
+            setAdornmentVisibility(worldRef.current, id, false);
+          }
+          commitSelection(selectOne(id));
+        }
         const els = collectEls(ids);
         setDragWillChange(els, true);
         viewportRef.current?.setPointerCapture(e.pointerId);
@@ -239,7 +262,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         base,
       };
     },
-    [commitSelection, endEdit, objectAt, rememberPointerScreen, screenToWorldAt],
+    [commitSelection, endEdit, hideDragAdornments, objectAt, rememberPointerScreen, screenToWorldAt],
   );
 
   const onPointerMove = useCallback(
@@ -351,6 +374,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         // A click (no meaningful move) is not a command — leave the model alone.
         if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) {
           clearDragEls(mode.els);
+          showDragAdornments();
           return;
         }
         // Commit synchronously so React updates each object's left/top BEFORE
@@ -359,6 +383,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
           dispatcher.dispatch({ kind: 'moveObjects', ids: mode.ids, dx, dy });
         });
         clearDragEls(mode.els);
+        showDragAdornments();
         return;
       }
 
@@ -386,7 +411,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         return;
       }
     },
-    [commitCamera, commitSelection, dispatcher, rememberPointerScreen, screenToWorldAt],
+    [commitCamera, commitSelection, dispatcher, rememberPointerScreen, screenToWorldAt, showDragAdornments],
   );
 
   const onPointerCancel = useCallback(
@@ -401,6 +426,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         commitCamera(cameraRef.current);
       } else if (mode.kind === 'drag') {
         clearDragEls(mode.els);
+        showDragAdornments();
       } else if (mode.kind === 'lineEndpoint') {
         applyLineGeometry(mode.el, mode.lineEls, mode.start);
         moveLineEndpointHandle(mode.handleEl, mode.endpoint, mode.start);
@@ -411,7 +437,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         /* noop */
       }
     },
-    [commitCamera],
+    [commitCamera, showDragAdornments],
   );
 
   // --- Wheel: plain scroll pans, ctrl/cmd+scroll zooms at the cursor --------
@@ -639,13 +665,23 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     return els;
   }
 
-  function collectAdornmentEls(world: HTMLElement, escapedId: string, els: TransformableElement[]): void {
-    for (const el of world.querySelectorAll(`[data-adornment-for="${escapedId}"]`)) {
-      if (isTransformableElement(el)) els.push(el);
+function collectAdornmentEls(world: HTMLElement, escapedId: string, els: TransformableElement[]): void {
+  for (const el of world.querySelectorAll(`[data-adornment-for="${escapedId}"]`)) {
+    if (isTransformableElement(el)) els.push(el);
+  }
+}
+
+function setAdornmentVisibility(world: HTMLElement | null, id: Id, visible: boolean): void {
+  if (!world) return;
+  const escapedId = cssEscape(id);
+  for (const el of world.querySelectorAll(`[data-adornment-for="${escapedId}"]`)) {
+    if (el instanceof HTMLElement || el instanceof SVGElement) {
+      el.style.visibility = visible ? '' : 'hidden';
     }
   }
+}
 
-  return {
+return {
     camera,
     selection,
     spaceHeld,
@@ -655,6 +691,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     viewportRef,
     worldRef,
     marqueeRef,
+    hiddenAdornmentId,
     handlers: {
       onPointerDown,
       onPointerMove,

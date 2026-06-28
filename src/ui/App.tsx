@@ -49,6 +49,7 @@ export function App() {
     viewportRef,
     worldRef,
     marqueeRef,
+    hiddenAdornmentId,
     handlers,
     beginEdit,
     handleExit,
@@ -59,7 +60,12 @@ export function App() {
 
   const soleId = selection.size === 1 ? [...selection][0] : undefined;
   const soleObj = soleId ? snapshot.objects.get(soleId) : undefined;
-  const lineEndpointObj = soleObj && (soleObj.type === 'line' || soleObj.type === 'arrow') ? soleObj : undefined;
+  const lineEndpointObj =
+    soleObj &&
+    soleObj.id !== hiddenAdornmentId &&
+    (soleObj.type === 'line' || soleObj.type === 'arrow')
+      ? soleObj
+      : undefined;
   const renderedObjects = useMemo(
     () => renderObjects(snapshot, selection, editingId),
     [snapshot, selection, editingId],

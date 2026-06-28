@@ -75,6 +75,8 @@
             "Seed Arrow",
             "Toolbar-created Line",
             "Body drag",
+            "Fresh direct body drag",
+            "handles hidden or absent during fresh drag",
             "Adornment follow body drag",
             "handleTransforms=[translate(70px, 35px), translate(70px, 35px)]",
             "End handle resize",
@@ -83,6 +85,7 @@
           "assertions": [
             "seed arrows can be dragged by body",
             "toolbar-created lines can be dragged by body",
+            "fresh line and arrow body drags hide endpoint handles instead of leaving them behind",
             "line and arrow endpoint handles follow body-drag transforms",
             "line and arrow endpoints resize geometry",
             "endpoint resize is one undo step"

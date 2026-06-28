@@ -88,6 +88,9 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
   const lineArrow = scenarios.find((scenario) => scenario.id === 'phase2-line-arrow-body-drag-endpoint-resize');
   assert.ok(lineArrow);
   assert.ok(lineArrow.assertions.includes('line and arrow endpoint handles follow body-drag transforms'));
+  assert.ok(lineArrow.assertions.includes('fresh line and arrow body drags hide endpoint handles instead of leaving them behind'));
+  assert.ok(lineArrow.requiredEvidenceTokens.includes('Fresh direct body drag'));
+  assert.ok(lineArrow.requiredEvidenceTokens.includes('handles hidden or absent during fresh drag'));
   assert.ok(lineArrow.requiredEvidenceTokens.includes('Adornment follow body drag'));
   assert.ok(lineArrow.requiredEvidenceTokens.includes('handleTransforms=[translate(70px, 35px), translate(70px, 35px)]'));
 });

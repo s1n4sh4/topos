@@ -7,6 +7,37 @@ const source = readFileSync(file, 'utf8');
 
 const checks = [
   {
+    name: 'onPointerDown',
+    start: 'const onPointerDown = useCallback(',
+    end: 'const onPointerMove = useCallback(',
+    required: [
+      'if (!sel.has(id))',
+      "obj.type === 'line' || obj.type === 'arrow'",
+      'hideDragAdornments(id)',
+      'setAdornmentVisibility(worldRef.current, id, false)',
+      'commitSelection(selectOne(id))',
+      'const els = collectEls(ids)',
+    ],
+    forbidden: [],
+    ordered: [
+      {
+        before: 'hideDragAdornments(id)',
+        after: 'setAdornmentVisibility(worldRef.current, id, false)',
+        message: 'must hide existing fresh line/arrow adornment DOM before collecting drag elements',
+      },
+      {
+        before: 'setAdornmentVisibility(worldRef.current, id, false)',
+        after: 'commitSelection(selectOne(id))',
+        message: 'must hide fresh line/arrow adornments before committing new solo selection',
+      },
+      {
+        before: 'commitSelection(selectOne(id))',
+        after: 'const els = collectEls(ids)',
+        message: 'must commit the new solo selection before collecting drag elements',
+      },
+    ],
+  },
+  {
     name: 'onPointerMove',
     start: 'const onPointerMove = useCallback(',
     end: 'const onPointerUp = useCallback(',
@@ -93,6 +124,15 @@ for (const check of checks) {
   for (const forbidden of check.forbidden) {
     for (const match of region.text.matchAll(forbidden.pattern)) {
       failures.push(`${check.name}:${lineFor(region.offset + (match.index ?? 0))} ${forbidden.message}: ${match[0]}`);
+    }
+  }
+
+  for (const order of check.ordered ?? []) {
+    const beforeIndex = region.text.indexOf(order.before);
+    const afterIndex = region.text.indexOf(order.after);
+    if (beforeIndex === -1 || afterIndex === -1) continue;
+    if (beforeIndex > afterIndex) {
+      failures.push(`${check.name} ${order.message}: ${order.before} appears after ${order.after}`);
     }
   }
 

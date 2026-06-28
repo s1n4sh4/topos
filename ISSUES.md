@@ -84,6 +84,10 @@
   selected object and its handles. `codex/phase1-adornment-smoke-contract`
   extends the browser smoke contract so future Phase 1/2 regression runs must
   include evidence that endpoint handles follow body-drag transforms.
+  `codex/phase1-line-arrow-live-hardening` covers the fresh-direct-drag case:
+  when a line/arrow was not already selected, endpoint handles stay hidden during
+  the drag and become visible only after pointerup at the moved endpoints; when
+  the line/arrow is already selected, handles still follow the object transform.
 - Notes: 当前 Phase 1/2 主线只有 line/arrow endpoint handles；未来合并 Phase 3
   四角 resize handles 前，新的 handles 也必须复用 `data-adornment-for` 并通过
   browser smoke 验证后才能关闭此 issue。

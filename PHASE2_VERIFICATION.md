@@ -61,6 +61,34 @@ Conclusion: the current Tauri gate branch still supports reliable line/arrow
 body dragging, endpoint resizing, transform-only body-drag hot paths, endpoint
 handle adornments that follow body-drag transforms, and one-step undo for endpoint edits.
 
+### Fresh Direct Body Drag Re-check
+
+- Branch: `codex/phase1-line-arrow-live-hardening`.
+- Runtime: Vite dev server at `http://127.0.0.1:5174/` after restart, with
+  IndexedDB cleared before the scenario.
+- Fresh direct body drag:
+  - seed arrow before: `left=260px`, `top=280px`, no endpoint handles rendered.
+  - seed arrow during first drag by `(70, 35)`: `transform=translate(70px, 35px)`,
+    handles hidden or absent during fresh drag: `handles=[]`.
+  - seed arrow after pointerup: `left=330px`, `top=315px`, handles visible at
+    the moved endpoints.
+  - toolbar-created line during first drag by `(35, 25)`:
+    `transform=translate(35px, 25px)`, handles hidden or absent during fresh
+    drag: `handles=[]`.
+  - toolbar-created line after pointerup: `left=285px`, `top=315px`, handles
+    visible at the moved endpoints.
+- Selected body drag still follows with adornments:
+  - selected seed arrow during body drag by `(20, 10)`:
+    `lineTransform=translate(20px, 10px)` and
+    `handleTransforms=[translate(20px, 10px), translate(20px, 10px)]`.
+- Endpoint resize still works after the fresh-drag path:
+  - seed arrow end handle resize by `(72, -36)` grew from `width=170`,
+    `height=80` to `width=242`, `height=116`; Undo restored `width=170`,
+    `height=80`.
+  - toolbar-created line end handle resize by `(-30, 45)` changed from
+    `width=170`, `height=40` to `width=140`, `height=5`; Undo restored
+    `width=170`, `height=40`.
+
 ## Text, Formula, And Object Clipboard
 
 - Tool: Playwright CLI.

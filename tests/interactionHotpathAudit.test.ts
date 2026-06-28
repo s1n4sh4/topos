@@ -22,6 +22,8 @@ function runAudit(source: string) {
 
 function sourceForPointerMove(body: string, wheelBody = validWheelHotPath): string {
   return `
+${validPointerDown}
+
 const onPointerMove = useCallback(
   (e: React.PointerEvent<HTMLDivElement>) => {
     ${body}
@@ -51,6 +53,29 @@ useEffect(() => {
 ${validCollectEls}
 `;
 }
+
+const validPointerDown = `
+const onPointerDown = useCallback(
+  (e: React.PointerEvent<HTMLDivElement>) => {
+    const id = objectAt(e.target);
+    if (id) {
+      const sel = selectionRef.current;
+      const ids = sel.has(id) ? [...sel] : [id];
+      if (!sel.has(id)) {
+        const obj = snapshotRef.current.objects.get(id);
+        if (obj && (obj.type === 'line' || obj.type === 'arrow')) {
+          hideDragAdornments(id);
+          setAdornmentVisibility(worldRef.current, id, false);
+        }
+        commitSelection(selectOne(id));
+      }
+      const els = collectEls(ids);
+      modeRef.current = { kind: 'drag', startWx: 0, startWy: 0, ids, els };
+    }
+  },
+  [],
+);
+`;
 
 const validHotPath = `
 const mode = modeRef.current;
@@ -163,6 +188,34 @@ test('interaction hot-path audit rejects missing required interaction modes', ()
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes("missing required hot-path token: mode.kind === 'lineEndpoint'"));
+});
+
+test('interaction hot-path audit rejects collecting drag elements without hiding fresh line adornments', () => {
+  const badPointerDown = `
+const onPointerDown = useCallback(
+  (e: React.PointerEvent<HTMLDivElement>) => {
+    const id = objectAt(e.target);
+    if (id) {
+      const sel = selectionRef.current;
+      const ids = sel.has(id) ? [...sel] : [id];
+      const els = collectEls(ids);
+      if (!sel.has(id)) {
+        commitSelection(selectOne(id));
+      }
+      modeRef.current = { kind: 'drag', startWx: 0, startWy: 0, ids, els };
+    }
+  },
+  [],
+);
+`;
+  const source = sourceForPointerMove(validHotPath).replace(validPointerDown, badPointerDown);
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('onPointerDown is missing required hot-path token: hideDragAdornments(id)'));
+  assert.ok(output.includes('onPointerDown is missing required hot-path token: setAdornmentVisibility(worldRef.current, id, false)'));
+  assert.ok(output.includes('must commit the new solo selection before collecting drag elements'));
 });
 
 test('interaction hot-path audit rejects wheel React commits before the burst timeout', () => {
