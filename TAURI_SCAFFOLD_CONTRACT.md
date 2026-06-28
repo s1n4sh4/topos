@@ -109,7 +109,8 @@ The scaffold commit must include the matching `package-lock.json` updates for
 `@tauri-apps/api`, `@tauri-apps/plugin-dialog`, and `@tauri-apps/cli`.
 
 `npm run tauri:gate` remains the promotion gate and must pass before merging
-desktop work back into a stable integration branch.
+desktop work back into a stable integration branch. It runs the scaffold plan,
+template, and materialize dry-run checks before typecheck, tests, and build.
 
 ## Desktop MVP Smoke
 

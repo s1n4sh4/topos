@@ -15,8 +15,20 @@ interface FixtureOptions {
   includeTauriLockEntries?: boolean;
 }
 
+interface GateCommand {
+  command: string;
+  args: string[];
+}
+
 function runReadiness(cwd: string) {
   return spawnSync(process.execPath, [readinessScript, '--skip-environment'], {
+    cwd,
+    encoding: 'utf8',
+  });
+}
+
+function runReadinessScript(args: string[], cwd = process.cwd()) {
+  return spawnSync(process.execPath, [readinessScript, ...args], {
     cwd,
     encoding: 'utf8',
   });
@@ -349,4 +361,23 @@ test('Tauri readiness rejects scaffold contract drift', () => {
   assert.ok(output.includes('src-tauri/src/lib.rs must register both Tessera commands in one tauri::generate_handler![...]'));
   assert.ok(output.includes('src/main.tauri.tsx must contain ./index.css'));
   assert.ok(output.includes('src/main.tauri.tsx must pass deps into bootstrapTesseraTauriApp'));
+});
+
+test('Tauri promotion gate includes scaffold dry-run checks before web gates', () => {
+  const result = runReadinessScript(['--list-gate']);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const commands = JSON.parse(result.stdout) as GateCommand[];
+
+  assert.deepEqual(
+    commands.map((entry) => `${entry.command} ${entry.args.join(' ')}`),
+    [
+      'npm run tauri:scaffold:plan',
+      'npm run tauri:scaffold:template',
+      'npm run tauri:scaffold:materialize',
+      'npm run typecheck',
+      'npm run test',
+      'npm run build',
+    ],
+  );
 });

@@ -6,6 +6,7 @@ import process from 'node:process';
 const root = process.cwd();
 const withWebGates = process.argv.includes('--with-web-gates');
 const skipEnvironment = process.argv.includes('--skip-environment');
+const shouldListGate = process.argv.includes('--list-gate');
 const packageJsonPath = 'package.json';
 const packageLockPath = 'package-lock.json';
 const scaffoldDir = 'src-tauri';
@@ -90,7 +91,10 @@ const scaffoldTokenChecks = [
   },
 ];
 
-const webGateCommands = [
+const promotionGateCommands = [
+  ['npm', ['run', 'tauri:scaffold:plan']],
+  ['npm', ['run', 'tauri:scaffold:template']],
+  ['npm', ['run', 'tauri:scaffold:materialize']],
   ['npm', ['run', 'typecheck']],
   ['npm', ['run', 'test']],
   ['npm', ['run', 'build']],
@@ -239,7 +243,7 @@ function checkPackage(packageJson) {
 
   if (typeof packageJson.scripts?.['tauri:gate'] === 'string') {
     if (packageJson.scripts['tauri:gate'].includes('--with-web-gates')) {
-      pass('package script tauri:gate includes web gates');
+      pass('package script tauri:gate includes promotion gates');
     } else {
       fail('package script tauri:gate must run readiness with --with-web-gates');
     }
@@ -482,8 +486,8 @@ function printResults() {
   }
 }
 
-function runWebGates() {
-  for (const [command, args] of webGateCommands) {
+function runPromotionGates() {
+  for (const [command, args] of promotionGateCommands) {
     console.log(`\n> ${command} ${args.join(' ')}`);
     const result = spawnSync(command, args, {
       stdio: 'inherit',
@@ -499,6 +503,11 @@ function runWebGates() {
       process.exit(result.status ?? 1);
     }
   }
+}
+
+if (shouldListGate) {
+  console.log(JSON.stringify(promotionGateCommands.map(([command, args]) => ({ command, args })), null, 2));
+  process.exit(0);
 }
 
 const packageJson = readJson(packageJsonPath);
@@ -519,5 +528,5 @@ if (failures.length > 0) {
 }
 
 if (withWebGates) {
-  runWebGates();
+  runPromotionGates();
 }
