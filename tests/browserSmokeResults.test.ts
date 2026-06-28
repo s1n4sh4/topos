@@ -255,6 +255,30 @@ test('browser smoke results accepts a complete passing result file', () => {
   assert.ok(result.stdout.includes('assertions covered: second'));
 });
 
+test('browser smoke results accepts evidence tokens across result line wraps', () => {
+  const root = createFixture('wrapped-evidence-token');
+  writeManifest(root, [
+    {
+      id: 'first',
+      assertions: ['a'],
+      requiredEvidenceTokens: ['handleTransforms=[translate(70px, 35px), translate(70px, 35px)]'],
+    },
+  ]);
+  writeResult(root, [
+    {
+      id: 'first',
+      status: 'passed',
+      assertions: ['a'],
+      evidence: ['handleTransforms=[translate(70px, 35px),', '  translate(70px, 35px)]'],
+    },
+  ]);
+
+  const result = runResults(['--manifest', 'BROWSER_SMOKE_MANIFEST.json', '--result', 'smoke-results.json'], root);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(result.stdout.includes('evidence tokens covered: first'));
+});
+
 test('browser smoke results rejects missing and failed scenarios', () => {
   const root = createFixture('missing-failed');
   writeManifest(root, [

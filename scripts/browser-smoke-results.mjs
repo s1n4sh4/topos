@@ -59,6 +59,14 @@ function isStringArray(value) {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
+function normalizeEvidenceText(text) {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+function containsEvidenceToken(evidenceText, token) {
+  return evidenceText.includes(token) || normalizeEvidenceText(evidenceText).includes(normalizeEvidenceText(token));
+}
+
 function flattenScenarios(manifest) {
   if (!manifest || !Array.isArray(manifest.suites)) {
     fail(`${manifestPath} must contain suites`);
@@ -194,7 +202,7 @@ function coversAssertions(requiredAssertions, actualAssertions) {
 function coversEvidenceTokens(requiredTokens, actualEvidence) {
   if (!isStringArray(requiredTokens) || requiredTokens.length === 0) return false;
   const evidenceText = actualEvidence.join('\n');
-  return requiredTokens.every((token) => evidenceText.includes(token));
+  return requiredTokens.every((token) => containsEvidenceToken(evidenceText, token));
 }
 
 function createResultTemplate(manifest, requiredScenarios) {

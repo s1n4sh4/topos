@@ -47,6 +47,14 @@ function isStringArray(value) {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
 
+function normalizeEvidenceText(text) {
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+function containsEvidenceToken(sourceText, token) {
+  return sourceText.includes(token) || normalizeEvidenceText(sourceText).includes(normalizeEvidenceText(token));
+}
+
 function requireString(value, label) {
   if (typeof value === 'string' && value.length > 0) {
     return true;
@@ -174,7 +182,7 @@ function validateScenario({ scenario, scenarioLabel, sourceText, scenarioIds, is
 
   if (isStringArray(scenario.requiredEvidenceTokens)) {
     for (const token of scenario.requiredEvidenceTokens) {
-      if (sourceText.includes(token)) {
+      if (containsEvidenceToken(sourceText, token)) {
         pass(`${scenario.id} evidence token: ${token}`);
       } else {
         fail(`${scenario.id} missing evidence token in source document: ${token}`);

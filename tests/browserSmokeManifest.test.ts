@@ -151,3 +151,25 @@ test('browser smoke manifest rejects missing evidence and issue links', () => {
   assert.ok(output.includes('references missing issue: TESS-999'));
   assert.ok(output.includes('missing-evidence missing evidence token in source document: gamma evidence'));
 });
+
+test('browser smoke manifest accepts evidence tokens across Markdown line wraps', () => {
+  const root = createFixture('wrapped-evidence');
+  writeText(root, 'PHASE.md', 'alpha evidence\nhandleTransforms=[translate(70px, 35px),\n  translate(70px, 35px)]\n');
+  writeManifest(root, [
+    {
+      id: 'wrapped-evidence',
+      title: 'Wrapped evidence',
+      requiredEvidenceTokens: ['handleTransforms=[translate(70px, 35px), translate(70px, 35px)]'],
+      assertions: ['assertion'],
+    },
+  ]);
+
+  const result = runManifest(['--file', 'BROWSER_SMOKE_MANIFEST.json'], root);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(
+    result.stdout.includes(
+      'wrapped-evidence evidence token: handleTransforms=[translate(70px, 35px), translate(70px, 35px)]',
+    ),
+  );
+});
