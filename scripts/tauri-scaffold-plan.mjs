@@ -8,6 +8,7 @@ const contractPath = getArgValue('--contract') ?? 'TAURI_SCAFFOLD_CONTRACT.md';
 const tauriPlanPath = getArgValue('--tauri-plan') ?? 'TAURI_PLAN.md';
 const listFiles = process.argv.includes('--list-files');
 const listPackageChanges = process.argv.includes('--list-package-changes');
+const listPostApprovalRunbook = process.argv.includes('--list-post-approval-runbook');
 const failures = [];
 const passes = [];
 
@@ -89,6 +90,7 @@ function validatePlan(plan) {
 
   requireString(plan.approvalChecklist, 'approvalChecklist');
   requireStringArray(plan.preApprovalGates, 'preApprovalGates');
+  requireStringArray(plan.postApprovalRunbook, 'postApprovalRunbook');
   validatePackageChanges(plan.packageChanges);
   validateScaffoldFiles(plan.scaffoldFiles);
   validateNativeCommands(plan.nativeCommands);
@@ -195,6 +197,12 @@ function checkDocs(plan) {
     checkContains(approvalText, gate, `approval pre-approval gate documented: ${gate}`);
   }
 
+  for (const step of plan.postApprovalRunbook ?? []) {
+    checkContains(contractText, step, `contract post-approval runbook documented: ${step}`);
+    checkContains(tauriPlanText, step, `Tauri plan post-approval runbook documented: ${step}`);
+    checkContains(approvalText, step, `approval post-approval runbook documented: ${step}`);
+  }
+
   for (const section of ['dependencies', 'devDependencies']) {
     for (const name of Object.keys(plan.packageChanges?.[section] ?? {})) {
       checkContains(contractText, name, `${section} documented: ${name}`);
@@ -267,13 +275,32 @@ function checkPackageScript(plan) {
   }
 
   for (const gate of plan.preApprovalGates ?? []) {
-    const scriptName = gate.replace(/^npm run /, '');
-    if (gate.startsWith('npm run ') && typeof packageJson.scripts?.[scriptName] === 'string') {
+    const scriptName = getNpmRunScriptName(gate);
+    if (scriptName && typeof packageJson.scripts?.[scriptName] === 'string') {
       pass(`pre-approval package script exists: ${scriptName}`);
-    } else if (gate.startsWith('npm run ')) {
+    } else if (scriptName) {
       fail(`pre-approval package script missing: ${scriptName}`);
     }
   }
+
+  for (const step of plan.postApprovalRunbook ?? []) {
+    const scriptName = getNpmRunScriptName(step);
+    if (!scriptName) continue;
+
+    if (
+      typeof packageJson.scripts?.[scriptName] === 'string' ||
+      typeof plan.packageChanges?.scripts?.[scriptName] === 'string'
+    ) {
+      pass(`post-approval package script exists or planned: ${scriptName}`);
+    } else {
+      fail(`post-approval package script missing or unplanned: ${scriptName}`);
+    }
+  }
+}
+
+function getNpmRunScriptName(command) {
+  const match = command.match(/^npm run ([^\s]+)/);
+  return match?.[1] ?? null;
 }
 
 function printResults() {
@@ -298,6 +325,8 @@ if (failures.length === 0 && listFiles) {
   console.log(JSON.stringify(plan.scaffoldFiles, null, 2));
 } else if (failures.length === 0 && listPackageChanges) {
   console.log(JSON.stringify(plan.packageChanges, null, 2));
+} else if (failures.length === 0 && listPostApprovalRunbook) {
+  console.log(JSON.stringify(plan.postApprovalRunbook, null, 2));
 } else {
   printResults();
 }

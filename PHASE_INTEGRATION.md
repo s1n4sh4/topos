@@ -43,6 +43,8 @@ older broad Phase 2/3 prototype branch.
   `codex/tauri-approval-issue-gate`
 - Current Tauri issue registry promotion step:
   `codex/tauri-gate-issue-registry-step`
+- Current Tauri post-approval runbook gate:
+  `codex/tauri-post-approval-runbook-gate`
 - Current Phase 1 Tauri-gate verification:
   `codex/phase1-tauri-gate-verification`
 - Current Phase 1 strict-boundary gate:
@@ -110,6 +112,7 @@ older broad Phase 2/3 prototype branch.
 | `codex/tauri-approval-readiness-gate` | verified separately | Adds `TAURI_SCAFFOLD_APPROVAL.md` to `npm run tauri:readiness` required contract files so the approval packet is checked even when readiness is run without the full promotion gate. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-approval-issue-gate` | verified separately | Adds `npm run issues:gate` to the Tauri scaffold pre-approval gate list in `TAURI_SCAFFOLD_PLAN.json`, `TAURI_SCAFFOLD_APPROVAL.md`, `TAURI_SCAFFOLD_CONTRACT.md`, and `TAURI_PLAN.md`, so the Phase 1/2 issue registry must be clean before the first real Tauri scaffold is approved. Verified with `npm run tauri:scaffold:plan`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-gate-issue-registry-step` | verified separately | Runs `npm run issues:gate` directly as the first `npm run tauri:gate` promotion step and adds `issues:gate` to Tauri readiness required package scripts, so the desktop promotion entry point itself fails fast if Phase 1/2 issue coverage drifts. Verified with `npm run tauri:scaffold:plan`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. No Tauri dependencies or real `src-tauri/` are added. |
+| `codex/tauri-post-approval-runbook-gate` | verified separately | Adds a checked `postApprovalRunbook` to `TAURI_SCAFFOLD_PLAN.json` and teaches `npm run tauri:scaffold:plan` to validate that the approval checklist, scaffold contract, and Tauri plan document the approved apply/install/readiness/gate/dev/smoke sequence. Verified with `npm run tauri:scaffold:plan`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. No Tauri dependencies or real `src-tauri/` are added. |
 
 ## Foundation Gate Integration
 

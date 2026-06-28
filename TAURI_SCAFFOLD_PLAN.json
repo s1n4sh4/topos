@@ -14,6 +14,15 @@
     "npm run tauri:readiness",
     "npm run tauri:gate"
   ],
+  "postApprovalRunbook": [
+    "npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD",
+    "npm install",
+    "npm run tauri:readiness",
+    "npm run tauri:gate",
+    "npm run tauri:dev",
+    "npm run tauri:smoke:template",
+    "npm run tauri:smoke:results -- --result <file>"
+  ],
   "packageChanges": {
     "dependencies": {
       "@tauri-apps/api": "2",

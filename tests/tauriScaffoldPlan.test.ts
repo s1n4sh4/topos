@@ -38,9 +38,16 @@ function createFixture(name: string): string {
         type: 'module',
         scripts: {
           'tauri:scaffold:plan': 'node scripts/tauri-scaffold-plan.mjs',
+          'tauri:scaffold:materialize': 'node scripts/tauri-scaffold-materialize.mjs',
           'issues:gate': 'node scripts/issues-gate.mjs',
           'foundation:gate': 'node scripts/foundation-gate.mjs',
           'browser:smoke:manifest': 'node scripts/browser-smoke-manifest.mjs',
+          'tauri:readiness': 'node scripts/tauri-readiness.mjs',
+          'tauri:gate': 'node scripts/tauri-readiness.mjs --with-web-gates',
+          'tauri:smoke:template':
+            'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --print-template',
+          'tauri:smoke:results':
+            'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json',
         },
       },
       null,
@@ -71,6 +78,13 @@ function createFixture(name: string): string {
       'npm run foundation:gate',
       'npm run browser:smoke:manifest',
       'npm run tauri:scaffold:plan',
+      'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
+      'npm install',
+      'npm run tauri:readiness',
+      'npm run tauri:gate',
+      'npm run tauri:dev',
+      'npm run tauri:smoke:template',
+      'npm run tauri:smoke:results -- --result <file>',
       'tauri:build',
       'tauri build',
     ].join('\n'),
@@ -97,6 +111,12 @@ function createFixture(name: string): string {
       'npm run browser:smoke:manifest',
       'npm run tauri:scaffold:plan',
       'npm run tauri:gate',
+      'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
+      'npm install',
+      'npm run tauri:readiness',
+      'npm run tauri:dev',
+      'npm run tauri:smoke:template',
+      'npm run tauri:smoke:results -- --result <file>',
       'sync',
       'APPLY_TAURI_SCAFFOLD',
       'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
@@ -121,6 +141,15 @@ function writePlan(root: string, overrides: Record<string, unknown> = {}): void 
       'npm run foundation:gate',
       'npm run browser:smoke:manifest',
       'npm run tauri:scaffold:plan',
+    ],
+    postApprovalRunbook: [
+      'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
+      'npm install',
+      'npm run tauri:readiness',
+      'npm run tauri:gate',
+      'npm run tauri:dev',
+      'npm run tauri:smoke:template',
+      'npm run tauri:smoke:results -- --result <file>',
     ],
     packageChanges: {
       dependencies: {
@@ -170,12 +199,15 @@ function writePlan(root: string, overrides: Record<string, unknown> = {}): void 
 test('Tauri scaffold plan lists planned files and package changes', () => {
   const filesResult = runPlan(['--list-files']);
   const packageResult = runPlan(['--list-package-changes']);
+  const runbookResult = runPlan(['--list-post-approval-runbook']);
 
   assert.equal(filesResult.status, 0, filesResult.stderr || filesResult.stdout);
   assert.equal(packageResult.status, 0, packageResult.stderr || packageResult.stdout);
+  assert.equal(runbookResult.status, 0, runbookResult.stderr || runbookResult.stdout);
 
   const files = JSON.parse(filesResult.stdout) as PlannedScaffoldFile[];
   const packageChanges = JSON.parse(packageResult.stdout) as PlannedPackageChanges;
+  const postApprovalRunbook = JSON.parse(runbookResult.stdout) as string[];
 
   assert.deepEqual(
     files.map((file) => file.path),
@@ -191,6 +223,15 @@ test('Tauri scaffold plan lists planned files and package changes', () => {
   assert.equal(packageChanges.devDependencies['@tauri-apps/cli'], '2');
   assert.equal(packageChanges.scripts['tauri:dev'], 'tauri dev');
   assert.equal(packageChanges.scripts['tauri:build'], 'tauri build');
+  assert.deepEqual(postApprovalRunbook, [
+    'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
+    'npm install',
+    'npm run tauri:readiness',
+    'npm run tauri:gate',
+    'npm run tauri:dev',
+    'npm run tauri:smoke:template',
+    'npm run tauri:smoke:results -- --result <file>',
+  ]);
 });
 
 test('Tauri scaffold plan rejects duplicate scaffold files', () => {
@@ -221,6 +262,7 @@ test('Tauri scaffold plan rejects contract and package drift', () => {
   const root = createFixture('contract-drift');
   writePlan(root, {
     preApprovalGates: ['npm run missing:gate'],
+    postApprovalRunbook: ['npm run missing:after'],
     packageChanges: {
       dependencies: {
         '@tauri-apps/api': '2',
@@ -247,6 +289,8 @@ test('Tauri scaffold plan rejects contract and package drift', () => {
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('missing documentation token: npm run missing:gate'));
   assert.ok(output.includes('pre-approval package script missing: missing:gate'));
+  assert.ok(output.includes('missing documentation token: npm run missing:after'));
+  assert.ok(output.includes('post-approval package script missing or unplanned: missing:after'));
   assert.ok(output.includes('missing documentation token: tessera_missing_command'));
 });
 

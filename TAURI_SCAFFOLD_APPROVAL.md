@@ -60,6 +60,18 @@ the same scaffold slice.
 Stop instead of continuing if materialize reports an existing destination file,
 package conflict, template drift, package drift, or any unplanned dependency.
 
+## Post-Approval Runbook
+
+After explicit scaffold approval, run these in order:
+
+- `npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD`
+- `npm install`
+- `npm run tauri:readiness`
+- `npm run tauri:gate`
+- `npm run tauri:dev`
+- `npm run tauri:smoke:template`
+- `npm run tauri:smoke:results -- --result <file>`
+
 ## Desktop Smoke
 
 The first scaffold slice is not promotable until this scope is checked:

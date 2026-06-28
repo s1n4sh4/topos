@@ -117,6 +117,16 @@ After scaffold approval, add:
 The scaffold commit must include the matching `package-lock.json` updates for
 `@tauri-apps/api`, `@tauri-apps/plugin-dialog`, and `@tauri-apps/cli`.
 
+Post-approval scaffold runbook:
+
+- `npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD`
+- `npm install`
+- `npm run tauri:readiness`
+- `npm run tauri:gate`
+- `npm run tauri:dev`
+- `npm run tauri:smoke:template`
+- `npm run tauri:smoke:results -- --result <file>`
+
 `npm run tauri:gate` remains the promotion gate and must pass before merging
 desktop work back into a stable integration branch. It runs the scaffold plan,
 template, materialize dry-run, and desktop smoke manifest checks before

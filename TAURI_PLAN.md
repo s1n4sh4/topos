@@ -122,6 +122,11 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   `--apply --approval-token APPLY_TAURI_SCAFFOLD`. Once scaffold files or
   planned package entries exist, the dry-run also rejects drift from the
   templates and planned package values.
+- After explicit scaffold approval, the checked runbook is:
+  `npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD`,
+  `npm install`, `npm run tauri:readiness`, `npm run tauri:gate`,
+  `npm run tauri:dev`, `npm run tauri:smoke:template`, and
+  `npm run tauri:smoke:results -- --result <file>`.
 - `npm run tauri:gate` is the promotion gate. It runs the issue registry gate,
   scaffold plan, template, materialize dry-run, and desktop smoke manifest
   checks before typecheck, tests, and build, so the Tauri scaffold boundary
