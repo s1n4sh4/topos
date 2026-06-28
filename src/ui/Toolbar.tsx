@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
 import { nanoid } from 'nanoid';
 import type { CommandDispatcher } from '../commands/dispatch';
 import type { Camera } from '../camera/types';
@@ -19,9 +20,82 @@ interface ToolbarProps {
   onSaveDocument: () => void;
 }
 
-// Add object + Undo/Redo + Delete + zoom controls. Undo/redo enabled-state is
-// driven by useSyncExternalStore over the UndoManager stack so it stays reactive
-// without re-rendering on every model change.
+interface ToolbarMenuProps {
+  label: string;
+  openMenu: string | null;
+  setOpenMenu: (label: string | null) => void;
+  children: ReactNode;
+}
+
+function ToolbarMenu({ label, openMenu, setOpenMenu, children }: ToolbarMenuProps) {
+  const open = openMenu === label;
+
+  return (
+    <div
+      className={`menu-group${open ? ' open' : ''}`}
+      onMouseEnter={() => setOpenMenu(label)}
+      onMouseLeave={(event) => {
+        if (!event.currentTarget.contains(document.activeElement)) {
+          setOpenMenu(null);
+        }
+      }}
+      onFocusCapture={() => setOpenMenu(label)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setOpenMenu(null);
+        }
+      }}
+    >
+      <button
+        type="button"
+        className="menu-trigger"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`${label} menu`}
+        title={`${label} menu`}
+      >
+        {label}
+      </button>
+      <div className="menu-panel" role="menu" aria-label={`${label} commands`}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+interface MenuItemProps {
+  label: string;
+  shortcut?: string;
+  title: string;
+  disabled?: boolean;
+  closeMenu: () => void;
+  onClick: () => void;
+}
+
+function MenuItem({ label, shortcut, title, disabled = false, closeMenu, onClick }: MenuItemProps) {
+  return (
+    <button
+      type="button"
+      className="menu-item"
+      role="menuitem"
+      onClick={(event) => {
+        onClick();
+        closeMenu();
+        event.currentTarget.blur();
+      }}
+      disabled={disabled}
+      title={title}
+    >
+      <span className="menu-item-label">{label}</span>
+      {shortcut ? <span className="menu-shortcut">{shortcut}</span> : null}
+    </button>
+  );
+}
+
+// File/Edit/Insert/View expose the same command-layer callbacks as the previous
+// flat toolbar. Undo/redo enabled-state is driven by useSyncExternalStore over
+// the UndoManager stack so it stays reactive without re-rendering on every model
+// change.
 export function Toolbar({
   dispatcher,
   camera,
@@ -39,6 +113,8 @@ export function Toolbar({
   useSyncExternalStore(dispatcher.onStackChange, dispatcher.getStackKey, dispatcher.getStackKey);
   const canUndo = dispatcher.canUndo();
   const canRedo = dispatcher.canRedo();
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const closeMenu = (): void => setOpenMenu(null);
 
   const addRect = (): void => {
     dispatcher.dispatch({
@@ -88,62 +164,79 @@ export function Toolbar({
 
   return (
     <div className="toolbar">
-      <span
-        className={`doc-title${documentState.dirty ? ' dirty' : ''}`}
-        title={documentError ?? documentState.displayName}
-      >
-        {documentState.displayName}
-      </span>
-      <button
-        onClick={onOpenDocument}
-        disabled={!canOpenDocument || documentState.dirty}
-        title={documentState.dirty ? 'Save before opening another document' : 'Open a Topos document'}
-      >
-        Open
-      </button>
-      <button
-        onClick={onSaveDocument}
-        disabled={!documentState.dirty}
-        title="Save through the current document repository"
-      >
-        Save
-      </button>
-      <div className="sep" />
-      <button onClick={onAddText} title="Add a text box and start typing">
-        + Text
-      </button>
-      <button onClick={onAddFormula} title="Add a standalone formula">
-        + Formula
-      </button>
-      <button onClick={addRect} title="Add a rectangle (creates one undo step)">
-        + Rect
-      </button>
-      <button onClick={addLine} title="Add a line (creates one undo step)">
-        + Line
-      </button>
-      <button onClick={addArrow} title="Add an arrow (creates one undo step)">
-        + Arrow
-      </button>
-      <div className="sep" />
-      <button onClick={() => dispatcher.undo()} disabled={!canUndo} title="Undo (⌘/Ctrl+Z)">
-        Undo
-      </button>
-      <button
-        onClick={() => dispatcher.redo()}
-        disabled={!canRedo}
-        title="Redo (⌘/Ctrl+Shift+Z)"
-      >
-        Redo
-      </button>
-      <div className="sep" />
-      <button onClick={onDelete} disabled={selectionSize === 0} title="Delete (Del)">
-        Delete
-      </button>
-      <div className="sep" />
-      <span className="zoom">{Math.round(camera.k * 100)}%</span>
-      <button onClick={onResetZoom} title="Reset zoom to 100%">
-        Reset
-      </button>
+      <div className="menu-bar" role="menubar" aria-label="Topos command menus">
+        <ToolbarMenu label="File" openMenu={openMenu} setOpenMenu={setOpenMenu}>
+          <MenuItem
+            label="Open"
+            shortcut="Cmd/Ctrl+O"
+            onClick={onOpenDocument}
+            closeMenu={closeMenu}
+            disabled={!canOpenDocument || documentState.dirty}
+            title={documentState.dirty ? 'Save before opening another document' : 'Open a Topos document'}
+          />
+          <MenuItem
+            label="Save"
+            shortcut="Cmd/Ctrl+S"
+            onClick={onSaveDocument}
+            closeMenu={closeMenu}
+            disabled={!documentState.dirty}
+            title="Save through the current document repository"
+          />
+        </ToolbarMenu>
+        <ToolbarMenu label="Edit" openMenu={openMenu} setOpenMenu={setOpenMenu}>
+          <MenuItem
+            label="Undo"
+            shortcut="Cmd/Ctrl+Z"
+            onClick={() => dispatcher.undo()}
+            closeMenu={closeMenu}
+            disabled={!canUndo}
+            title="Undo (⌘/Ctrl+Z)"
+          />
+          <MenuItem
+            label="Redo"
+            shortcut="Shift+Cmd/Ctrl+Z"
+            onClick={() => dispatcher.redo()}
+            closeMenu={closeMenu}
+            disabled={!canRedo}
+            title="Redo (⌘/Ctrl+Shift+Z)"
+          />
+          <MenuItem
+            label="Delete"
+            shortcut="Del"
+            onClick={onDelete}
+            closeMenu={closeMenu}
+            disabled={selectionSize === 0}
+            title="Delete (Del)"
+          />
+        </ToolbarMenu>
+        <ToolbarMenu label="Insert" openMenu={openMenu} setOpenMenu={setOpenMenu}>
+          <MenuItem label="Text" onClick={onAddText} closeMenu={closeMenu} title="Add a text box and start typing" />
+          <MenuItem label="Formula" onClick={onAddFormula} closeMenu={closeMenu} title="Add a standalone formula" />
+          <MenuItem label="Rectangle" onClick={addRect} closeMenu={closeMenu} title="Add a rectangle (creates one undo step)" />
+          <MenuItem label="Line" onClick={addLine} closeMenu={closeMenu} title="Add a line (creates one undo step)" />
+          <MenuItem label="Arrow" onClick={addArrow} closeMenu={closeMenu} title="Add an arrow (creates one undo step)" />
+        </ToolbarMenu>
+        <ToolbarMenu label="View" openMenu={openMenu} setOpenMenu={setOpenMenu}>
+          <MenuItem
+            label="Reset Zoom"
+            shortcut="100%"
+            onClick={onResetZoom}
+            closeMenu={closeMenu}
+            title="Reset zoom to 100%"
+          />
+        </ToolbarMenu>
+      </div>
+      <div className="toolbar-status" aria-label="Document status">
+        <span
+          className={`doc-title${documentState.dirty ? ' dirty' : ''}`}
+          title={documentError ?? documentState.displayName}
+        >
+          {documentState.displayName}
+        </span>
+        <span className="zoom" title="Current zoom">
+          {Math.round(camera.k * 100)}%
+        </span>
+      </div>
     </div>
   );
 }

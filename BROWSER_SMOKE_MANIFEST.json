@@ -234,6 +234,30 @@
             "clicking visible text content selects the text object",
             "dragging from visible text content moves the text object"
           ]
+        },
+        {
+          "id": "phase2-toolbar-menu-groups",
+          "title": "Toolbar menu groups",
+          "issues": ["TESS-009"],
+          "requiredEvidenceTokens": [
+            "Toolbar Menu Groups",
+            "menu groups: File, Edit, Insert, View",
+            "document title stayed `Untitled.topos`",
+            "zoom stayed visible at `100%`",
+            "Insert menu created a rectangle",
+            "Edit menu Undo restored object count",
+            "View menu Reset stayed discoverable",
+            "keyboard focus opened File menu"
+          ],
+          "assertions": [
+            "top-level commands are grouped under File, Edit, Insert, and View menus",
+            "document title and dirty state remain visible outside menus",
+            "current zoom remains visible outside menus",
+            "Insert menu commands still dispatch command-layer creates",
+            "Edit menu undo still reverts the inserted object",
+            "View menu exposes reset zoom",
+            "keyboard focus reveals menu contents"
+          ]
         }
       ]
     },

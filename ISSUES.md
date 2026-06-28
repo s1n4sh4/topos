@@ -200,17 +200,30 @@
   fallback, Topos Tauri command names with legacy command fallback, Topos
   bootstrap/root API names, and the naming-boundary registry.
 
-## Open
-
 ### TESS-009 — 顶部菜单需要改成更直观简洁的多级菜单
 
-- Status: open
-- 完成状态: [ ] 未完成
+- Status: done
+- 完成状态: [x] 已完成
 - Phase: Phase 2
 - Source: User report 2026-06-28
 - Summary: 当前顶部 toolbar 把 Open/Save、插入对象、Undo/Redo/Delete、缩放等操作平铺在一行，随着功能增加会变得拥挤且不够直观。
 - Expected: 顶部入口改成更简洁的多级菜单模式，例如文件、编辑、插入、视图等分组；常用状态如文件名、dirty、zoom 仍清楚可见；鼠标和键盘操作都要容易发现。
 - Notes: 菜单重构应保持当前命令层入口和 undo/redo 行为不变，并需要浏览器 smoke 覆盖常用创建、保存、撤销、缩放入口。
+- Fix: `codex/phase2-toolbar-menus` replaces the flat one-row toolbar with
+  File/Edit/Insert/View menu groups, keeps document title/dirty state and zoom
+  visible outside menus, and closes menus after command execution so adjacent
+  panels do not overlap or intercept clicks.
+- Verification: Playwright on `http://127.0.0.1:5173/` verified menu groups
+  File/Edit/Insert/View, visible `Untitled.topos` and `100%` zoom, Insert →
+  Rectangle creating one command-layer object, Edit → Undo restoring the object
+  count, View → Reset Zoom visibility, and keyboard Tab focus opening File.
+- Current re-verification: `npm run typecheck`, `npm run test`,
+  `npm run browser:smoke:manifest`, `npm run browser:smoke:verified`,
+  `npm run issues:gate`, `npm run foundation:gate`, `npm run tauri:gate`,
+  `npm run build`, and `git diff --check` all passed. `BROWSER_SMOKE_MANIFEST.json`
+  and `BROWSER_SMOKE_RESULTS.json` include `phase2-toolbar-menu-groups`.
+
+## Open
 
 ### TESS-010 — Doc 和空白 Canvas 需要成为两个清晰入口
 

@@ -4,7 +4,7 @@
     "name": "documented-playwright-browser-smoke",
     "mode": "playwright-plus-recorded-verification",
     "devServerUrl": "http://127.0.0.1:5173/",
-    "commit": "codex/phase2-foundation-hardening pre-commit verification"
+    "commit": "codex/phase2-toolbar-menus pre-commit verification"
   },
   "results": [
     {
@@ -163,6 +163,23 @@
       ],
       "evidence": [
         "PHASE2_VERIFICATION.md records Text Content Hit Target on http://127.0.0.1:5173/: outer width `300`, content hit width `49.640625`, elementAtBlank was `viewport`, blank click selected count stayed `0`, content click selected `short`, and dragDelta was `(60,30)`."
+      ]
+    },
+    {
+      "id": "phase2-toolbar-menu-groups",
+      "status": "passed",
+      "sourceDocument": "PHASE2_VERIFICATION.md",
+      "assertions": [
+        "top-level commands are grouped under File, Edit, Insert, and View menus",
+        "document title and dirty state remain visible outside menus",
+        "current zoom remains visible outside menus",
+        "Insert menu commands still dispatch command-layer creates",
+        "Edit menu undo still reverts the inserted object",
+        "View menu exposes reset zoom",
+        "keyboard focus reveals menu contents"
+      ],
+      "evidence": [
+        "PHASE2_VERIFICATION.md records Toolbar Menu Groups on http://127.0.0.1:5173/: menu groups: File, Edit, Insert, View; document title stayed `Untitled.topos`; zoom stayed visible at `100%`; Insert menu created a rectangle; Edit menu Undo restored object count; View menu Reset stayed discoverable; keyboard focus opened File menu."
       ]
     },
     {

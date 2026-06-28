@@ -89,8 +89,10 @@ body {
   left: 8px;
   z-index: 10;
   display: flex;
-  gap: 6px;
+  gap: 12px;
   align-items: center;
+  flex-wrap: wrap;
+  max-width: calc(100vw - 16px);
   background: #fff;
   border: 1px solid #e5e7eb;
   border-radius: 8px;
@@ -99,13 +101,26 @@ body {
   user-select: none;
 }
 
-.toolbar button {
+.menu-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.menu-group {
+  position: relative;
+}
+
+.toolbar button,
+.menu-trigger,
+.menu-item {
   padding: 4px 10px;
   cursor: pointer;
   border: 1px solid #d1d5db;
   background: #fff;
   border-radius: 4px;
   font-size: 13px;
+  color: #111827;
 }
 
 .toolbar button:hover:not(:disabled) {
@@ -117,11 +132,75 @@ body {
   cursor: default;
 }
 
-.toolbar .sep {
-  width: 1px;
-  height: 20px;
-  background: #e5e7eb;
-  margin: 0 2px;
+.menu-trigger {
+  border-color: transparent;
+}
+
+.menu-trigger::after {
+  content: '';
+  display: inline-block;
+  margin-left: 6px;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid #6b7280;
+  vertical-align: middle;
+}
+
+.menu-group:hover .menu-trigger,
+.menu-group:focus-within .menu-trigger,
+.menu-group.open .menu-trigger {
+  background: #f3f4f6;
+  border-color: #d1d5db;
+}
+
+.menu-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  display: none;
+  min-width: 210px;
+  padding: 6px;
+  flex-direction: column;
+  gap: 2px;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+}
+
+.menu-group.open .menu-panel {
+  display: flex;
+}
+
+.menu-item {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  border-color: transparent;
+  text-align: left;
+}
+
+.menu-item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-shortcut {
+  flex: 0 0 auto;
+  color: #6b7280;
+  font-size: 11px;
+}
+
+.toolbar-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 12px;
+  border-left: 1px solid #e5e7eb;
 }
 
 .toolbar .doc-title {

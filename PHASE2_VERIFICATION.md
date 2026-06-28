@@ -207,6 +207,35 @@ handle adornments that follow body-drag transforms, and one-step undo for endpoi
   - dragging from the visible content moved the text object root by exactly
     dragDelta was `(60,30)` and cleared the live transform after pointerup.
 
+### Toolbar Menu Groups
+
+- Runtime: Vite dev server at `http://127.0.0.1:5173/` after restart on
+  `codex/phase2-toolbar-menus`, with IndexedDB cleared before the scenario.
+- Initial toolbar state:
+  - menu groups: File, Edit, Insert, View
+  - File items: `Open`, `Save`
+  - Edit items: `Undo`, `Redo`, `Delete`
+  - Insert items: `Text`, `Formula`, `Rectangle`, `Line`, `Arrow`
+  - View items: `Reset Zoom`
+  - document title stayed `Untitled.topos`
+  - zoom stayed visible at `100%`
+- Insert command path:
+  - opening Insert set `aria-expanded=true` and panel display to `flex`.
+  - Insert menu created a rectangle: object count moved from `4` to `5`,
+    rectangle count moved from `1` to `2`, and the title dirty marker appeared.
+- Edit command path:
+  - opening Edit set `aria-expanded=true`, panel display to `flex`, and Undo
+    was enabled.
+  - Edit menu Undo restored object count from `5` back to `4`, rectangle count
+    from `2` back to `1`, and the title dirty marker cleared.
+- View command path:
+  - View menu Reset stayed discoverable: opening View set `aria-expanded=true`,
+    panel display to `flex`, and the `Reset Zoom` item was present.
+- Keyboard menu path:
+  - keyboard focus opened File menu: after a clean page focus state, pressing
+    Tab focused `File`, set `aria-expanded=true`, displayed the File panel, and
+    exposed `Open` / `Save`.
+
 Conclusion: inline math, formula double-click editing, and object clipboard
 copy/paste/cut still pass on top of the current Tauri gate branch, and text
 editing no longer renders a per-object floating format menu or forced opaque
@@ -214,4 +243,7 @@ editing background. Paired delimiter input now preserves editable source markers
 for `$`, `$$`, `*`, and `**`, including selection wrapping. Static text now
 keeps the command-layer drag root separate from the visible content hit target,
 so blank space inside a text block falls through to the canvas while visible
-text remains selectable and draggable.
+text remains selectable and draggable. The top toolbar now groups commands
+under File/Edit/Insert/View while keeping the document title, dirty state, and
+zoom visible, and menu commands still dispatch the existing create/undo/reset
+paths.

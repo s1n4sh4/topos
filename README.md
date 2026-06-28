@@ -68,14 +68,14 @@ changes from `TAURI_SCAFFOLD_PLAN.json`; actual writes require
 - **Pan**: scroll (two-finger / wheel), or hold **Space** and drag, or drag with
   the middle mouse button.
 - **Zoom**: hold **Ctrl/Cmd** and scroll. The point under the cursor stays put.
-  Use the toolbar **Reset** button to return to 100%.
+  Use **View → Reset Zoom** to return to 100%.
 - **Select**: click an object. **Shift-click** to add/remove from the selection.
 - **Marquee select**: drag on empty space — a box selects everything it
   intersects. **Shift-drag** to add to the current selection.
 - **Move**: drag a selected object; all selected objects move together.
 - **Resize line/arrow**: select a line or arrow, then drag either endpoint
   handle to change its length.
-- **Add & type text**: toolbar **+ Text**, or double-click empty space. Click
+- **Add & type text**: **Insert → Text**, or double-click empty space. Click
   away / **Esc** to commit. An empty new text box is discarded on commit.
 - **Paste text**: move the cursor over the canvas and press **Cmd/Ctrl+V**.
   The pasted text object appears at that cursor position, with `$...$` inline
@@ -84,14 +84,15 @@ changes from `TAURI_SCAFFOLD_PLAN.json`; actual writes require
   **Cmd/Ctrl+V**. Topos copies the objects, not browser text selection.
 - **Edit text/formula**: double-click a text or formula object, or select one and
   press **Enter/F2**.
-- **Edit formula**: toolbar **+ Formula** creates a KaTeX formula and opens its
+- **Edit formula**: **Insert → Formula** creates a KaTeX formula and opens its
   LaTeX editor. **Cmd/Ctrl+Enter** commits; **Esc** reverts.
-- **Delete**: select, then **Del/Backspace** or the toolbar **Delete** button.
-- **Add shape**: toolbar **+ Rect**, **+ Line**, or **+ Arrow** drops a new
+- **Delete**: select, then **Del/Backspace** or **Edit → Delete**.
+- **Add shape**: **Insert → Rectangle**, **Insert → Line**, or
+  **Insert → Arrow** drops a new
   shape/connector.
-- **Undo / Redo**: **⌘/Ctrl+Z** and **⌘/Ctrl+Shift+Z** (or toolbar buttons). Each
-  create / move / line-endpoint edit / text edit / formula edit / object paste /
-  delete is one undo step.
+- **Undo / Redo**: **⌘/Ctrl+Z** and **⌘/Ctrl+Shift+Z** (or **Edit → Undo/Redo**).
+  Each create / move / line-endpoint edit / text edit / formula edit / object
+  paste / delete is one undo step.
 
 ## Architecture
 
