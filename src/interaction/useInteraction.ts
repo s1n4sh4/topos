@@ -633,6 +633,10 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     commitSelection(new Set());
   }, [commitSelection]);
 
+  const selectIds = useCallback((ids: Id[]) => {
+    commitSelection(new Set(ids));
+  }, [commitSelection]);
+
   // Collect the live object and adornment DOM elements for a set of ids
   // (queried once at drag start).
   function collectEls(ids: Id[]): TransformableElement[] {
@@ -714,6 +718,7 @@ return {
     resetZoom,
     deleteSelection,
     clearSelection,
+    selectIds,
     startLineEndpoint,
   };
 }

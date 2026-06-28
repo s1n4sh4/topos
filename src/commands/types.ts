@@ -6,6 +6,7 @@ export type Command =
   | { kind: 'addObject'; obj: Obj }
   | { kind: 'addObjects'; objs: Obj[] }
   | { kind: 'removeObjects'; ids: Id[] }
+  | { kind: 'replaceObjectWithObjects'; id: Id; objs: Obj[] }
   | { kind: 'moveObjects'; ids: Id[]; dx: number; dy: number }
   | { kind: 'setLineEndpoint'; id: Id; endpoint: 'start' | 'end'; x: number; y: number }
   | { kind: 'setObjectContent'; id: Id; content: TextContent }

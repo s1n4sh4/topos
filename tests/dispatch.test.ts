@@ -52,6 +52,40 @@ test('addObjects creates and undoes a pasted batch as one command', () => {
   store.destroy();
 });
 
+test('replaceObjectWithObjects replaces one object with a split batch as one undo step', () => {
+  const { store, dispatcher } = createTestStore();
+
+  dispatcher.dispatch({ kind: 'addObject', obj: rect('before') });
+  dispatcher.dispatch({ kind: 'addObject', obj: text('source', 'Alpha\nBeta') });
+  dispatcher.dispatch({ kind: 'addObject', obj: rect('after') });
+  dispatcher.dispatch({
+    kind: 'replaceObjectWithObjects',
+    id: 'source',
+    objs: [
+      { id: 'source-a', type: 'text', x: 0, y: 0, w: 160, content: textDocFromString('Alpha') },
+      { id: 'source-b', type: 'text', x: 0, y: 36, w: 160, content: textDocFromString('Beta') },
+    ],
+  });
+
+  deepEqual(store.getSnapshot().z, ['before', 'source-a', 'source-b', 'after']);
+  const first = store.getSnapshot().objects.get('source-a');
+  const second = store.getSnapshot().objects.get('source-b');
+  ok(first && first.type === 'text');
+  ok(second && second.type === 'text');
+  equal(textContentFromDoc(first.content), 'Alpha');
+  equal(textContentFromDoc(second.content), 'Beta');
+  equal(store.getSnapshot().objects.has('source'), false);
+
+  dispatcher.undo();
+  deepEqual(store.getSnapshot().z, ['before', 'source', 'after']);
+  const restored = store.getSnapshot().objects.get('source');
+  ok(restored && restored.type === 'text');
+  equal(textContentFromDoc(restored.content), 'Alpha\nBeta');
+  equal(store.getSnapshot().objects.has('source-a'), false);
+  equal(store.getSnapshot().objects.has('source-b'), false);
+  store.destroy();
+});
+
 test('moveObjects is applied and undone as one command', () => {
   const { store, dispatcher } = createTestStore();
   dispatcher.dispatch({ kind: 'addObject', obj: rect('a') });

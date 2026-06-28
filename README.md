@@ -89,6 +89,9 @@ changes from `TAURI_SCAFFOLD_PLAN.json`; actual writes require
   **Cmd/Ctrl+V**. Topos copies the objects, not browser text selection.
 - **Edit text/formula**: double-click a text or formula object, or select one and
   press **Enter/F2**.
+- **Split text block**: select a multi-paragraph text object, then
+  **Edit → Split Text Block**. It becomes two ordinary text objects; **Undo**
+  restores the original block.
 - **Edit formula**: **Insert → Formula** creates a KaTeX formula and opens its
   LaTeX editor. **Cmd/Ctrl+Enter** commits; **Esc** reverts.
 - **Delete**: select, then **Del/Backspace** or **Edit → Delete**.

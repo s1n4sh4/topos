@@ -250,17 +250,35 @@
   `BROWSER_SMOKE_MANIFEST.json` and `BROWSER_SMOKE_RESULTS.json` include
   `phase2-doc-canvas-workspace-entry`.
 
-## Open
-
 ### TESS-012 — Popout 应拆分为原处两个可独立拖动编辑的 text block
 
-- Status: open
-- 完成状态: [ ] 未完成
+- Status: done
+- 完成状态: [x] 已完成
 - Phase: Product direction
 - Source: User report 2026-06-28
 - Summary: 当前 popout 逻辑会把内容弹出到新的位置或新的浮层。用户期望 popout 后仍在原处表达结构变化：一个 block 变成两个 text block，二者都可以自由拖动和编辑。
 - Expected: 触发 popout 后，在原位置附近生成两个独立 text block，保留可编辑内容和相对位置；两个 block 都进入普通 canvas 对象体系，可单独选中、拖动、编辑、复制/粘贴和 undo/redo。该变化必须通过命令层提交，不能直接改 DOM。
 - Notes: 这会影响 text block 的点击命中和嵌套/内嵌 block 模型。建议不要把“内嵌 block”做成真实 DOM 嵌套的来源事实；更稳的方案是模型层表达 parent/anchor/flow relation，渲染时看起来嵌在一个 block 中，popout 时把 relation 拆成两个独立对象。
+- Fix: `codex/phase2-popout-split-text-blocks` adds an Edit-menu
+  `Split Text Block` command for selected multi-paragraph text. The UI computes
+  two ordinary text objects near the original position and dispatches one
+  `replaceObjectWithObjects` command, so Undo restores the original block as one
+  command-layer step. Split results use new ids, and the second block is selected
+  after split so immediate drag is independent rather than a group drag.
+- Verification: Playwright on `http://127.0.0.1:5173/` verified Split Text Block
+  was enabled for the seed text; after split text count was `2`; after split
+  selected count was `1`; Undo restored text count to `1`; after re-split text
+  count was `2`; dragging the second block left the first block at `(0,0)` delta
+  and moved the second by `(60,24)`; double-click opened exactly one TipTap
+  editor; browser selection stayed empty.
+- Current re-verification: `npm run typecheck`, `npm run test`,
+  `npm run browser:smoke:manifest`, `npm run browser:smoke:verified`,
+  `npm run issues:gate`, `npm run foundation:gate`, `npm run tauri:gate`,
+  `npm run build`, and `git diff --check` passed before commit;
+  `BROWSER_SMOKE_MANIFEST.json` and `BROWSER_SMOKE_RESULTS.json` include
+  `phase2-text-block-popout-split`.
+
+## Open
 
 ### TESS-014 — Phase 3 四角 resize handles 必须复用 adornment hot path
 

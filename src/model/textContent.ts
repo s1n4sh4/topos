@@ -45,6 +45,35 @@ export function textContentFromDoc(doc: TextContent): string {
     .join('\n');
 }
 
+export function cloneTextContent(doc: TextContent): TextContent {
+  return {
+    type: 'doc',
+    content: doc.content.map((node) => cloneTextNode(node)),
+  };
+}
+
+export function splitTextContent(doc: TextContent): { first: TextContent; second: TextContent } | null {
+  const structural = splitStructuredTextContent(doc);
+  if (structural) return structural;
+  const lines = textContentFromDoc(doc).split('\n');
+  if (lines.length < 2) return null;
+  const firstText = lines[0] ?? '';
+  const secondText = lines.slice(1).join('\n');
+  if (firstText.trim() === '' || secondText.trim() === '') return null;
+  return {
+    first: textDocFromString(firstText),
+    second: textDocFromString(secondText),
+  };
+}
+
+function splitStructuredTextContent(doc: TextContent): { first: TextContent; second: TextContent } | null {
+  if (doc.content.length < 2) return null;
+  const first = { type: 'doc' as const, content: [cloneTextNode(doc.content[0])] };
+  const second = { type: 'doc' as const, content: doc.content.slice(1).map((node) => cloneTextNode(node)) };
+  if (textContentFromDoc(first).trim() === '' || textContentFromDoc(second).trim() === '') return null;
+  return { first, second };
+}
+
 function textFromNode(node: TextNode): string {
   if (node.type === 'math') {
     const latex = typeof node.attrs?.latex === 'string' ? node.attrs.latex : '';
@@ -54,6 +83,23 @@ function textFromNode(node: TextNode): string {
   if (node.text != null) return node.text;
   if (node.content) return node.content.map((child) => textFromNode(child)).join('');
   return '';
+}
+
+function cloneTextNode(node: TextNode): TextNode {
+  return {
+    type: node.type,
+    ...(node.attrs ? { attrs: { ...node.attrs } } : {}),
+    ...(node.content ? { content: node.content.map((child) => cloneTextNode(child)) } : {}),
+    ...(node.text !== undefined ? { text: node.text } : {}),
+    ...(node.marks
+      ? {
+          marks: node.marks.map((mark) => ({
+            type: mark.type,
+            ...(mark.attrs ? { attrs: { ...mark.attrs } } : {}),
+          })),
+        }
+      : {}),
+  };
 }
 
 const INLINE_MATH = /\$\$([^$\n]+)\$\$|\$([^$\n]+)\$/g;

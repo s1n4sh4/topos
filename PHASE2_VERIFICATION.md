@@ -207,6 +207,31 @@ handle adornments that follow body-drag transforms, and one-step undo for endpoi
   - dragging from the visible content moved the text object root by exactly
     dragDelta was `(60,30)` and cleared the live transform after pointerup.
 
+### Text Block Popout Split
+
+- Runtime: Vite dev server at `http://127.0.0.1:5173/` after restart on
+  `codex/phase2-popout-split-text-blocks`, with IndexedDB cleared before the
+  scenario.
+- Split command:
+  - selecting the seed text made `Edit -> Split Text Block` available:
+    Split Text Block was enabled
+  - after split text count was `2`
+  - split produced a first block beginning `Topos` and a second block beginning
+    `Inline math`
+  - after split selected count was `1`, so immediate drag targets only one
+    block instead of a group selection.
+- Undo and repeat:
+  - Edit menu Undo restored text count to `1`
+  - selecting the restored text and splitting again succeeded; after re-split
+    text count was `2`
+- Independent object behavior:
+  - dragging the selected second block moved only that block:
+    first block drag delta stayed `(0,0)` and second block drag delta was
+    `(60,24)`
+  - double-clicking the moved second block opened exactly one editor:
+    double-click opened exactly one TipTap editor
+  - browser selection stayed empty
+
 ### Toolbar Menu Groups
 
 - Runtime: Vite dev server at `http://127.0.0.1:5173/` after restart on
@@ -268,9 +293,12 @@ editing background. Paired delimiter input now preserves editable source markers
 for `$`, `$$`, `*`, and `**`, including selection wrapping. Static text now
 keeps the command-layer drag root separate from the visible content hit target,
 so blank space inside a text block falls through to the canvas while visible
-text remains selectable and draggable. The top toolbar now groups commands
-under File/Edit/Insert/View while keeping the document title, dirty state, and
-zoom visible, and menu commands still dispatch the existing create/undo/reset
-paths. Doc/Canvas entries now exist at startup and in the File menu; new Doc and
-new Canvas sessions replace the scene through `DocumentSession`, clear undo, and
-keep the document clean while sharing the same scene graph and command layer.
+text remains selectable and draggable. Text block popout now splits one
+multi-paragraph text object into two ordinary text objects through one command,
+Undo restores the original object, and the split blocks can be independently
+dragged and edited. The top toolbar now groups commands under
+File/Edit/Insert/View while keeping the document title, dirty state, and zoom
+visible, and menu commands still dispatch the existing create/undo/reset paths.
+Doc/Canvas entries now exist at startup and in the File menu; new Doc and new
+Canvas sessions replace the scene through `DocumentSession`, clear undo, and keep
+the document clean while sharing the same scene graph and command layer.

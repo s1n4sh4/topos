@@ -19,9 +19,11 @@ interface ToolbarProps {
   onAddFormula: () => void;
   onNewDoc: () => void;
   onNewCanvas: () => void;
+  onSplitTextBlock: () => void;
   onOpenDocument: () => void;
   onSaveDocument: () => void;
   canStartNewDocument: boolean;
+  canSplitTextBlock: boolean;
 }
 
 interface ToolbarMenuProps {
@@ -113,9 +115,11 @@ export function Toolbar({
   onAddFormula,
   onNewDoc,
   onNewCanvas,
+  onSplitTextBlock,
   onOpenDocument,
   onSaveDocument,
   canStartNewDocument,
+  canSplitTextBlock,
 }: ToolbarProps) {
   useSyncExternalStore(dispatcher.onStackChange, dispatcher.getStackKey, dispatcher.getStackKey);
   const canUndo = dispatcher.canUndo();
@@ -228,6 +232,13 @@ export function Toolbar({
             closeMenu={closeMenu}
             disabled={selectionSize === 0}
             title="Delete (Del)"
+          />
+          <MenuItem
+            label="Split Text Block"
+            onClick={onSplitTextBlock}
+            closeMenu={closeMenu}
+            disabled={!canSplitTextBlock}
+            title={canSplitTextBlock ? 'Split the selected text block into two editable objects' : 'Select one text block with at least two non-empty paragraphs'}
           />
         </ToolbarMenu>
         <ToolbarMenu label="Insert" openMenu={openMenu} setOpenMenu={setOpenMenu}>

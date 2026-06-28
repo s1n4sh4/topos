@@ -86,6 +86,7 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
       'phase2-text-edit-transparent-background',
       'phase2-paired-delimiter-input',
       'phase2-text-content-hit-target',
+      'phase2-text-block-popout-split',
       'phase2-toolbar-menu-groups',
       'phase2-doc-canvas-workspace-entry',
       'tauri-web-fallback-save-open-disabled',
@@ -120,6 +121,12 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
   assert.ok(textHitTarget.assertions.includes('clicking text block blank area falls through to the viewport'));
   assert.ok(textHitTarget.requiredEvidenceTokens.includes('elementAtBlank was `viewport`'));
   assert.ok(textHitTarget.requiredEvidenceTokens.includes('dragDelta was `(60,30)`'));
+  const textSplit = scenarios.find((scenario) => scenario.id === 'phase2-text-block-popout-split');
+  assert.ok(textSplit);
+  assert.deepEqual(textSplit.issues, ['TESS-012']);
+  assert.ok(textSplit.assertions.includes('the split is one undoable command-layer replacement'));
+  assert.ok(textSplit.requiredEvidenceTokens.includes('after split selected count was `1`'));
+  assert.ok(textSplit.requiredEvidenceTokens.includes('second block drag delta was `(60,24)`'));
   const toolbarMenus = scenarios.find((scenario) => scenario.id === 'phase2-toolbar-menu-groups');
   assert.ok(toolbarMenus);
   assert.deepEqual(toolbarMenus.issues, ['TESS-009']);

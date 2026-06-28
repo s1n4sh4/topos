@@ -51,6 +51,18 @@ export class CommandDispatcher {
         }
         return;
       }
+      case 'replaceObjectWithObjects': {
+        if (!objects.has(cmd.id)) return;
+        const ids = z.toArray();
+        const idx = ids.indexOf(cmd.id);
+        objects.delete(cmd.id);
+        if (idx >= 0) z.delete(idx, 1);
+        const toAdd = cmd.objs.filter((obj) => !objects.has(obj.id));
+        if (toAdd.length === 0) return;
+        for (const obj of toAdd) objects.set(obj.id, obj);
+        z.insert(idx >= 0 ? idx : z.length, toAdd.map((obj) => obj.id));
+        return;
+      }
       case 'moveObjects': {
         for (const id of cmd.ids) {
           const obj = objects.get(id);

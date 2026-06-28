@@ -166,6 +166,22 @@
       ]
     },
     {
+      "id": "phase2-text-block-popout-split",
+      "status": "passed",
+      "sourceDocument": "PHASE2_VERIFICATION.md",
+      "assertions": [
+        "selected multi-paragraph text can be split into two ordinary text objects",
+        "the split is one undoable command-layer replacement",
+        "split selects only the second text block for immediate independent drag",
+        "dragging the second split block does not move the first block",
+        "the split text blocks remain editable text objects",
+        "browser text selection stays empty"
+      ],
+      "evidence": [
+        "PHASE2_VERIFICATION.md records Text Block Popout Split on http://127.0.0.1:5173/: Split Text Block was enabled; after split text count was `2`; after split selected count was `1`; Undo restored text count to `1`; after re-split text count was `2`; first block drag delta stayed `(0,0)`; second block drag delta was `(60,24)`; double-click opened exactly one TipTap editor; browser selection stayed empty."
+      ]
+    },
+    {
       "id": "phase2-toolbar-menu-groups",
       "status": "passed",
       "sourceDocument": "PHASE2_VERIFICATION.md",

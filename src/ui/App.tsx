@@ -15,8 +15,8 @@ import { FormulaEditor } from '../render/FormulaEditor';
 import { Toolbar } from './Toolbar';
 import { useInteraction } from '../interaction/useInteraction';
 import { screenToWorld } from '../camera/transform';
-import { textDocFromString } from '../model/textContent';
-import type { Obj } from '../model/types';
+import { splitTextContent, textContentFromDoc, textDocFromString } from '../model/textContent';
+import type { Obj, TextContent } from '../model/types';
 
 // Wires the model + command layer + interaction engine to the DOM. The viewport
 // owns the pointer/wheel/keyboard handlers; the .world div carries the camera
@@ -59,6 +59,7 @@ export function App() {
     resetZoom,
     deleteSelection,
     clearSelection,
+    selectIds,
     startLineEndpoint,
   } = useInteraction({ dispatcher, snapshot });
 
@@ -144,6 +145,35 @@ export function App() {
     setWorkspaceEntryOpen(false);
   };
 
+  const canSplitTextBlock =
+    editingId === null &&
+    soleObj?.type === 'text' &&
+    splitTextContent(soleObj.content) !== null;
+
+  const splitSelectedTextBlock = (): void => {
+    if (editingId !== null || !soleObj || soleObj.type !== 'text') return;
+    const split = splitTextContent(soleObj.content);
+    if (!split) return;
+    const firstId = nanoid();
+    const secondId = nanoid();
+    const firstObj: Obj = { ...soleObj, id: firstId, content: split.first };
+    const secondObj: Obj = {
+      id: secondId,
+      type: 'text',
+      x: soleObj.x,
+      y: soleObj.y + estimateTextContentHeight(split.first) + 16,
+      w: soleObj.w,
+      content: split.second,
+    };
+    dispatcher.dispatch({
+      kind: 'replaceObjectWithObjects',
+      id: soleObj.id,
+      objs: [firstObj, secondObj],
+    });
+    selectIds([secondId]);
+    setDocumentError(null);
+  };
+
   const editingObj = editingId ? snapshot.objects.get(editingId) : undefined;
 
   return (
@@ -161,9 +191,11 @@ export function App() {
         onAddFormula={addFormula}
         onNewDoc={() => startNewDocument('doc')}
         onNewCanvas={() => startNewDocument('canvas')}
+        onSplitTextBlock={splitSelectedTextBlock}
         onOpenDocument={() => void openDocument()}
         onSaveDocument={() => void saveDocument()}
         canStartNewDocument={!documentState.dirty && editingId === null}
+        canSplitTextBlock={canSplitTextBlock}
       />
       {workspaceEntryOpen && (
         <WorkspaceEntry
@@ -200,6 +232,11 @@ export function App() {
       </div>
     </>
   );
+}
+
+function estimateTextContentHeight(content: TextContent): number {
+  const lines = Math.max(1, textContentFromDoc(content).split('\n').length);
+  return lines * 20 + 16;
 }
 
 function WorkspaceEntry({
