@@ -19,9 +19,11 @@ worktree, a clean git status plus a current branch that is exactly
 change is written.
 `--list` is a read-only destination inventory mode and cannot be combined with
 `--apply` or `--check-apply-target`.
-Apply mode and apply-preflight also reject any planned Tauri package or script
-entry that already exists in `package.json` before scaffold apply, even when
-the existing value matches the plan.
+Dry-run, apply mode, and apply-preflight validate each template file's planned
+`requiredTokens` before scaffold writes. Apply mode and apply-preflight also
+reject any planned Tauri package or script entry that already exists in
+`package.json` before scaffold apply, even when the existing value matches the
+plan.
 `TAURI_SCAFFOLD_APPROVAL.md` is the human review checklist for the same
 dependency boundary, and `npm run tauri:scaffold:plan` verifies that it stays
 aligned with the planned packages, scaffold files, commands, smoke scope,

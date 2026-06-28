@@ -141,8 +141,8 @@ function plan() {
       },
     },
     scaffoldFiles: [
-      { path: 'src/main.tauri.tsx' },
-      { path: 'src-tauri/Cargo.toml' },
+      { path: 'src/main.tauri.tsx', requiredTokens: ['bootstrapToposTauriApp'] },
+      { path: 'src-tauri/Cargo.toml', requiredTokens: ['tauri'] },
     ],
   };
 }

@@ -66,6 +66,8 @@ The dry-run must report no existing `src-tauri/` destination files and no
 premature Tauri package entries before approval.
 The template check must reject unplanned files under `templates/tauri-scaffold/`
 so only plan-listed files can become scaffold sources.
+The materialize dry-run and apply-preflight must reject scaffold templates that
+no longer contain their planned `requiredTokens`.
 The optional `--list` inventory mode is read-only and must not be combined with
 `--apply` or `--check-apply-target`.
 `npm run tauri:approval:status` must report `next stage: approval-boundary`,
@@ -96,8 +98,9 @@ Then run `npm install` so `package-lock.json` records the approved
 the same scaffold slice.
 
 Stop instead of continuing if materialize reports a dirty target git worktree,
-an existing destination file, package conflict, template drift, package drift,
-premature planned Tauri package/script entry, or any unplanned dependency.
+an existing destination file, package conflict, missing template token, template
+drift, package drift, premature planned Tauri package/script entry, or any
+unplanned dependency.
 
 ## Post-Approval Runbook
 

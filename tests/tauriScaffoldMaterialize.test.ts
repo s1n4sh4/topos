@@ -269,6 +269,27 @@ test('Tauri scaffold materialize apply preflight checks target without writing',
   assert.equal(readFileSync(join(root, 'out/package.json'), 'utf8').includes('"@tauri-apps/api"'), false);
 });
 
+test('Tauri scaffold materialize apply preflight rejects template required token drift', () => {
+  const root = createFixture('apply-preflight-template-token-drift');
+  writePlan(root);
+  writeTemplates(root);
+  writeText(root, 'templates/tauri-scaffold/src/main.tauri.tsx', 'mountToposApp();\n');
+  writePackage(root);
+  commitTargetPackage(root);
+
+  const result = runMaterialize(['--target', 'out', '--check-apply-target'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(
+    output.includes(
+      'template missing required token: templates/tauri-scaffold/src/main.tauri.tsx -> bootstrapToposTauriApp',
+    ),
+  );
+  assert.equal(existsSync(join(root, 'out/src/main.tauri.tsx')), false);
+  assert.equal(readFileSync(join(root, 'out/package.json'), 'utf8').includes('"@tauri-apps/api"'), false);
+});
+
 test('Tauri scaffold materialize apply preflight refuses a non-apply branch without requiring token', () => {
   const root = createFixture('apply-preflight-wrong-branch');
   writePlan(root);

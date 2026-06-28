@@ -92,12 +92,34 @@ function createMaterializationPlan(plan) {
 
     if (templateExists) {
       pass(`template ready: ${templatePath}`);
+      checkTemplateRequiredTokens(file, templatePath);
     } else {
       fail(`template missing: ${templatePath}`);
     }
   }
 
   return rows;
+}
+
+function checkTemplateRequiredTokens(file, templatePath) {
+  if (!Array.isArray(file.requiredTokens) || file.requiredTokens.length === 0) {
+    fail(`scaffold file must include requiredTokens: ${file.path}`);
+    return;
+  }
+
+  const text = readText(templatePath);
+  for (const token of file.requiredTokens) {
+    if (!isNonEmptyString(token)) {
+      fail(`scaffold file required token must be a non-empty string: ${file.path}`);
+      continue;
+    }
+
+    if (text.includes(token)) {
+      pass(`template required token: ${file.path} contains ${token}`);
+    } else {
+      fail(`template missing required token: ${templatePath} -> ${token}`);
+    }
+  }
 }
 
 function checkPackageChanges(plan) {
