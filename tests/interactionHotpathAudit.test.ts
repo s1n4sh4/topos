@@ -51,6 +51,10 @@ useEffect(() => {
 // --- Keyboard: space (pan), undo/redo, delete ---------------------------
 
 ${validCollectEls}
+
+${validDragTransform}
+
+function setDragWillChange(): void {}
 `;
 }
 
@@ -88,7 +92,7 @@ if (mode.kind === 'marquee') {
   return;
 }
 if (mode.kind === 'drag') {
-  for (const el of mode.els) el.style.transform = 'translate(1px, 1px)';
+  for (const el of mode.els) el.style.transform = dragTransformForElement(el, 1, 1);
   return;
 }
 if (mode.kind === 'lineEndpoint') {
@@ -156,6 +160,17 @@ function collectAdornmentEls(world: HTMLElement, escapedId: string, els: Transfo
   for (const el of world.querySelectorAll(\`[data-adornment-for="\${escapedId}"]\`)) {
     if (isTransformableElement(el)) els.push(el);
   }
+}
+`;
+
+const validDragTransform = `
+function dragTransformForElement(
+  el: { hasAttribute(name: string): boolean },
+  dx: number,
+  dy: number,
+): string {
+  if (el.hasAttribute('data-adornment-for')) return \`translate(calc(-50% + \${dx}px), calc(-50% + \${dy}px))\`;
+  return \`translate(\${dx}px, \${dy}px)\`;
 }
 `;
 
@@ -311,4 +326,21 @@ function collectAdornmentEls(world: HTMLElement, escapedId: string, els: Transfo
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes("collectEls is missing required hot-path token: world.querySelectorAll('[data-adornment-for]')"));
   assert.ok(output.includes('collectEls is missing required hot-path token: collectAdornmentEls(world, escaped, els)'));
+});
+
+test('interaction hot-path audit rejects adornment drag transforms that drop center offset', () => {
+  const badDragTransform = validDragTransform.replace(
+    "return `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;",
+    "return `translate(${dx}px, ${dy}px)`;",
+  );
+  const source = sourceForPointerMove(validHotPath).replace(validDragTransform, badDragTransform);
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(
+    output.includes(
+      'dragTransformForElement is missing required hot-path token: translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))',
+    ),
+  );
 });

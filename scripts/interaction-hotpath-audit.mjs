@@ -48,6 +48,7 @@ const checks = [
       "mode.kind === 'lineEndpoint'",
       'applyCameraToDom',
       'applyLineGeometry',
+      'dragTransformForElement',
       'style.transform',
     ],
     forbidden: [
@@ -107,6 +108,17 @@ const checks = [
         message: 'must not query DOM once per selected id',
       },
     ],
+  },
+  {
+    name: 'dragTransformForElement',
+    start: 'function dragTransformForElement(',
+    end: 'function setDragWillChange(',
+    required: [
+      "el.hasAttribute('data-adornment-for')",
+      'translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))',
+      'translate(${dx}px, ${dy}px)',
+    ],
+    forbidden: [],
   },
 ];
 
