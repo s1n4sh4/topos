@@ -115,6 +115,8 @@ older broad Phase 2/3 prototype branch.
   `codex/phase2-interaction-foundation`
 - Current Phase 2 transform geometry boundary:
   `codex/phase2-transform-geometry-boundary`
+- Current Phase 2 keyboard intent boundary:
+  `codex/phase2-keyboard-intent-boundary`
 - Current Phase 2 interaction regression verification:
   `codex/phase2-interaction-regression-verification`
 - Current Phase 2 text floating menu removal:
@@ -217,6 +219,7 @@ older broad Phase 2/3 prototype branch.
 
 | Slice | Status | Verification |
 | --- | --- | --- |
+| `codex/phase2-keyboard-intent-boundary` | verified separately | Extracts keyboard shortcut intent classification from `useInteraction.ts` into `src/interaction/keyboardIntent.ts`; the hook now only performs event side effects, command dispatch, selection commits, and edit entry. Space key repeat still prevents browser scroll but no longer repeats `setSpaceHeld(true)`, reducing redundant React state writes during held-space pan mode. Focused tests cover editable-target pass-through, Space down/up, undo/redo, delete selection, and Enter/F2 edit intent. Verified with `npm run strict:boundaries`, `npm run typecheck`, compiled targeted tests, `npm run test`, `npm run foundation:gate`, `npm run tauri:gate`, `git diff --check`, and a no-`src-tauri/` filesystem check. |
 | `codex/phase2-transform-geometry-boundary` | verified separately | Extracts drag adornment transforms, line endpoint geometry, SVG-local line layout, resize geometry, resize handle points, and box epsilon comparison from `useInteraction.ts` into `src/interaction/transformGeometry.ts`. The hot-path audit now verifies the transform contract in that module while pointermove still mutates DOM imperatively and commits once on pointerup. Focused unit tests cover endpoint movement, reversed/zero-length line layout, minimum-size resize clamping, handle points, and epsilon comparison. Verified with `npm run typecheck`, `npm run interaction:hotpath`, compiled targeted tests, `npm run test`, `npm run foundation:gate`, `npm run tauri:gate`, `git diff --check`, and a no-`src-tauri/` filesystem check. |
 | `codex/phase2-interaction-foundation` | verified separately | Extracts object clipboard serialization, parse validation, z-ordered selection cloning, plaintext fallback, and paste geometry cloning from `useInteraction.ts` into `src/interaction/objectClipboard.ts`; the hook now owns event wiring and command dispatch while pure clipboard behavior has focused unit coverage. Verified with `npm run strict:boundaries`, `npm run typecheck`, `npm run test`, `npm run foundation:gate`, `npm run tauri:gate`, `git diff --check`, and a no-`src-tauri/` filesystem check. |
 | `codex/phase2-interaction-regression-verification` | verified separately | `PHASE2_VERIFICATION.md`; Playwright verified seed arrow body drag, seed arrow endpoint resize + Undo, toolbar-created line body drag, toolbar-created line endpoint resize + Undo, inline math static render through select/drag, formula double-click edit without accidental text creation, and object clipboard copy/paste/cut on top of the current Phase 1 Tauri gate branch. |

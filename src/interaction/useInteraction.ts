@@ -35,6 +35,7 @@ import {
   resizeHandlePoint,
   sameBox,
 } from './transformGeometry';
+import { keyboardIntentFromKeyDown, keyboardIntentFromKeyUp } from './keyboardIntent';
 
 const DRAG_THRESHOLD = 3; // world px — a click smaller than this is not a drag
 const MARQUEE_CLICK_THRESHOLD = 3; // screen px — empty click, not box-select
@@ -564,47 +565,55 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
-      if (e.code === 'Space') {
-        if (isEditableTarget(e.target)) return;
+      const selectedIds = [...selectionRef.current];
+      const selectedId = selectedIds[0] ?? null;
+      const selectedObj = selectedId ? snapshotRef.current.objects.get(selectedId) : null;
+      const intent = keyboardIntentFromKeyDown(e, {
+        targetEditable: isEditableTarget(e.target),
+        selectionSize: selectionRef.current.size,
+        selectedObjectEditable: selectedObj?.type === 'text' || selectedObj?.type === 'formula',
+        spaceHeld: spaceRef.current,
+      });
+
+      if (intent.kind === 'none') return;
+
+      if (intent.kind === 'spaceDown') {
         e.preventDefault();
-        spaceRef.current = true;
-        setSpaceHeld(true);
+        if (intent.activate) {
+          spaceRef.current = true;
+          setSpaceHeld(true);
+        }
         return;
       }
-      const mod = e.metaKey || e.ctrlKey;
-      if (isEditableTarget(e.target)) return;
-      if (mod && (e.key === 'z' || e.key === 'Z')) {
+
+      if (intent.kind === 'undo') {
         e.preventDefault();
-        if (e.shiftKey) dispatcher.redo();
-        else dispatcher.undo();
+        dispatcher.undo();
         return;
       }
-      if (mod && e.key === 'y') {
+
+      if (intent.kind === 'redo') {
         e.preventDefault();
         dispatcher.redo();
         return;
       }
-      if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (selectionRef.current.size === 0) return;
+
+      if (intent.kind === 'deleteSelection') {
         e.preventDefault();
-        const ids = [...selectionRef.current];
-        dispatcher.dispatch({ kind: 'removeObjects', ids });
+        dispatcher.dispatch({ kind: 'removeObjects', ids: selectedIds });
         commitSelection(new Set());
         return;
       }
-      if ((e.key === 'Enter' && !e.shiftKey && !mod) || e.key === 'F2') {
-        if (selectionRef.current.size !== 1) return;
-        const id = [...selectionRef.current][0];
-        const obj = snapshotRef.current.objects.get(id);
-        if (obj && (obj.type === 'text' || obj.type === 'formula')) {
-          e.preventDefault();
-          beginEdit(id, false);
-        }
+
+      if (intent.kind === 'editSelection' && selectedId) {
+        e.preventDefault();
+        beginEdit(selectedId, false);
       }
     };
 
     const onKeyUp = (e: KeyboardEvent): void => {
-      if (e.code === 'Space') {
+      const intent = keyboardIntentFromKeyUp(e, spaceRef.current);
+      if (intent.kind === 'spaceUp' && intent.release) {
         spaceRef.current = false;
         setSpaceHeld(false);
       }
