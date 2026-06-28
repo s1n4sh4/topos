@@ -46,6 +46,8 @@ older broad Phase 2/3 prototype branch.
 - Current Phase 2 interaction regression verification:
   `codex/phase2-interaction-regression-verification`
 - Current Phase 2 hot-path hardening: `codex/phase2-hotpath-hardening`
+- Current Phase 1 wheel hot-path gate:
+  `codex/phase1-wheel-hotpath-gate`
 - Current Phase 1/2 browser smoke manifest:
   `codex/phase-smoke-gate-manifest`
 - Current Phase 1/2 browser smoke result gate:
@@ -73,6 +75,7 @@ older broad Phase 2/3 prototype branch.
 | --- | --- | --- |
 | `codex/phase1-tauri-gate-verification` | verified separately | `PHASE1_VERIFICATION.md`; Playwright verified marquee multi-select, multi-object drag, cursor-anchored zoom, transform-only hot paths, and browser-level create/move/delete undo granularity. `npm run test` passed 38/38. |
 | `codex/phase1-strict-boundary-gate` | verified separately | Adds `npm run strict:boundaries` and wires it into `npm run test` to enforce no explicit `any` and no TypeScript suppression directives in `src/model`, `src/commands`, `src/camera`, and `src/interaction`. The audit ignores comments/strings, and fixture tests cover typed source pass, explicit `any` failure, comment/string `any` pass, and `@ts-ignore` failure. Verified with `npm run strict:boundaries`, `npm run typecheck`, `npm run test`, and `npm run build`. |
+| `codex/phase1-wheel-hotpath-gate` | verified separately | Extends `npm run interaction:hotpath` so wheel pan/zoom is audited alongside pointermove: the wheel listener must be non-passive, update camera refs and DOM transforms synchronously, and commit React camera state exactly once inside the wheel-burst timeout. Verified with `npm run interaction:hotpath`, `npm run test`, `npm run tauri:gate`, and `npm run foundation:gate`. |
 | `codex/phase-smoke-gate-manifest` | verified separately | Adds `BROWSER_SMOKE_MANIFEST.json` and `npm run browser:smoke:manifest` so Phase 1/2 browser smoke coverage is a checked artifact instead of only prose in verification logs. The manifest currently requires marquee/group drag, cursor-anchored zoom, command undo granularity, line/arrow drag+endpoint resize, inline math static render, formula edit, and object clipboard coverage. Verified with `npm run browser:smoke:manifest`, `npm run test`, and `npm run foundation:gate`. |
 | `codex/phase1-2-smoke-result-gate` | verified separately | Adds `npm run browser:smoke:template` and `npm run browser:smoke:results -- --result <file>` so future Playwright/Chrome/manual browser smoke output starts from and validates against `BROWSER_SMOKE_MANIFEST.json`. The result gate requires every manifest scenario exactly once, `passed` status, full assertion coverage, runner metadata, and manifest evidence-token coverage; generated templates stay `pending` and cannot pass unchanged. `npm run foundation:gate` also runs the no-result `browser:smoke:results -- --list-required` contract check. Verified with `node scripts/browser-smoke-results.mjs --list-required`, `npm run test`, and `npm run foundation:gate`. |
 

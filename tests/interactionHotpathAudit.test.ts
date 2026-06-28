@@ -20,7 +20,7 @@ function runAudit(source: string) {
   });
 }
 
-function sourceForPointerMove(body: string): string {
+function sourceForPointerMove(body: string, wheelBody = validWheelHotPath): string {
   return `
 const onPointerMove = useCallback(
   (e: React.PointerEvent<HTMLDivElement>) => {
@@ -30,6 +30,23 @@ const onPointerMove = useCallback(
 );
 
 const onPointerUp = useCallback(() => {}, []);
+
+// --- Wheel: plain scroll pans, ctrl/cmd+scroll zooms at the cursor --------
+useEffect(() => {
+  const vp = viewportRef.current;
+  if (!vp) return;
+
+  const native = (e: WheelEvent): void => {
+    ${wheelBody}
+  };
+
+  vp.addEventListener('wheel', native, { passive: false });
+  return () => {
+    vp.removeEventListener('wheel', native);
+  };
+}, [commitCamera]);
+
+// --- Keyboard: space (pan), undo/redo, delete ---------------------------
 `;
 }
 
@@ -51,6 +68,20 @@ if (mode.kind === 'lineEndpoint') {
   applyLineGeometry(mode.el, mode.lineEls, mode.start);
   return;
 }
+`;
+
+const validWheelHotPath = `
+e.preventDefault();
+const cam = cameraRef.current;
+const next = e.ctrlKey || e.metaKey
+  ? zoomAtCursor({ sx: e.clientX, sy: e.clientY }, clampZoom(cam.k * 2), cam)
+  : { ...cam, x: cam.x - e.deltaX, y: cam.y - e.deltaY };
+cameraRef.current = next;
+applyCameraToDom(worldRef.current, next);
+if (wheelCommitRef.current) clearTimeout(wheelCommitRef.current);
+wheelCommitRef.current = setTimeout(() => {
+  commitCamera(cameraRef.current);
+}, WHEEL_COMMIT_DELAY);
 `;
 
 test('interaction hot-path audit accepts a pointermove that only mutates refs and DOM', () => {
@@ -82,4 +113,33 @@ test('interaction hot-path audit rejects missing required interaction modes', ()
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes("missing required hot-path token: mode.kind === 'lineEndpoint'"));
+});
+
+test('interaction hot-path audit rejects wheel React commits before the burst timeout', () => {
+  const badWheelHotPath = validWheelHotPath.replace(
+    'if (wheelCommitRef.current) clearTimeout(wheelCommitRef.current);',
+    'commitCamera(cameraRef.current);\nif (wheelCommitRef.current) clearTimeout(wheelCommitRef.current);',
+  );
+  const result = runAudit(sourceForPointerMove(`${validHotPath}`, badWheelHotPath));
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('must commit React state only inside the wheel burst timeout'));
+});
+
+test('interaction hot-path audit rejects wheel React commits after the burst timeout', () => {
+  const result = runAudit(sourceForPointerMove(`${validHotPath}`, `${validWheelHotPath}\ncommitCamera(cameraRef.current);`));
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('must call commitCamera exactly once in the wheel region'));
+  assert.ok(output.includes('must commit React state only inside the wheel burst timeout'));
+});
+
+test('interaction hot-path audit rejects React state setters inside wheel handling', () => {
+  const result = runAudit(sourceForPointerMove(`${validHotPath}`, `${validWheelHotPath}\nsetCamera(cameraRef.current);`));
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('must not call React state setters'));
 });
