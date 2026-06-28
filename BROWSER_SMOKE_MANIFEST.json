@@ -145,6 +145,26 @@
             "cut removes selected objects through the command layer",
             "undo restores the cut objects"
           ]
+        },
+        {
+          "id": "phase2-text-floating-menu-removed",
+          "title": "Text editor floating menu removed",
+          "issues": ["TESS-007"],
+          "requiredEvidenceTokens": [
+            "Text Floating Format Menu Removed",
+            "Before edit",
+            "During edit",
+            "floating format menu count stayed `0`",
+            "exactly one TipTap editor",
+            "committed text included `no floating menu`",
+            "browser selection stayed empty"
+          ],
+          "assertions": [
+            "text edit mode does not render a per-object floating format menu",
+            "text editing still mounts exactly one TipTap editor",
+            "committing text after blur still works",
+            "browser text selection stays empty"
+          ]
         }
       ]
     },

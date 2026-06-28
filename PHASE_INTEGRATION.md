@@ -63,6 +63,8 @@ older broad Phase 2/3 prototype branch.
   `codex/phase1-strict-boundary-gate`
 - Current Phase 2 interaction regression verification:
   `codex/phase2-interaction-regression-verification`
+- Current Phase 2 text floating menu removal:
+  `codex/phase2-remove-text-floating-menu`
 - Current Phase 2 hot-path hardening: `codex/phase2-hotpath-hardening`
 - Current Phase 1 wheel hot-path gate:
   `codex/phase1-wheel-hotpath-gate`
@@ -137,6 +139,7 @@ older broad Phase 2/3 prototype branch.
 | Slice | Status | Verification |
 | --- | --- | --- |
 | `codex/phase2-interaction-regression-verification` | verified separately | `PHASE2_VERIFICATION.md`; Playwright verified seed arrow body drag, seed arrow endpoint resize + Undo, toolbar-created line body drag, toolbar-created line endpoint resize + Undo, inline math static render through select/drag, formula double-click edit without accidental text creation, and object clipboard copy/paste/cut on top of the current Phase 1 Tauri gate branch. |
+| `codex/phase2-remove-text-floating-menu` | verified separately | Closes `TESS-007` by removing the per-object text `FormatToolbar` and `.fmt-toolbar` / `.fmt-btn` styles while keeping TipTap editing and commit-on-blur intact. Adds a source regression test and browser smoke coverage; Playwright on `http://127.0.0.1:5174/` verified text edit mode has `.fmt-toolbar` count `0`, exactly one TipTap editor, typed text commits on blur, and browser selection stays empty. |
 | `codex/phase2-hotpath-hardening` | verified separately | Caches SVG line elements once at endpoint-drag start so line/arrow resize no longer calls `querySelectorAll('line')` per `pointermove`; adds `npm run interaction:hotpath` and wires it into `npm run test` to reject dispatcher calls, React commits, state setters, and DOM queries inside `onPointerMove`. Verified with `npm run interaction:hotpath`, `npm run typecheck`, `npm run test`, `npm run build`, and a Playwright smoke that dragged a seed arrow endpoint by `(72, -36)` then restored it with Undo. |
 
 ## Desktop Readiness Slices

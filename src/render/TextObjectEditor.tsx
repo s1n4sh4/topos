@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
-import { EditorContent, useEditor, type Editor } from '@tiptap/react';
+import { useEffect, useMemo, useRef } from 'react';
+import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import type { CommandDispatcher } from '../commands/dispatch';
 import type { Obj, TextContent } from '../model/types';
@@ -84,28 +84,13 @@ export function TextObjectEditor({ obj, isNew, dispatcher, commitRef, onExit }: 
 
   // Commit when the editor loses focus (e.g. user clicks another focusable
   // element). The committedRef guard prevents a double commit when Escape also
-  // blurs. NOTE: the format toolbar buttons preventDefault on pointerdown so they
-  // never steal focus — otherwise clicking a button would blur → commit → exit.
+  // blurs.
   useEffect(() => {
     if (!editor) return;
     const handler = (): void => doCommitRef.current();
     editor.on('blur', handler);
     return () => {
       editor.off('blur', handler);
-    };
-  }, [editor]);
-
-  // Re-render the toolbar when the editor's selection/marks change so the active
-  // (highlighted) buttons stay in sync. This re-renders only this small editor
-  // component, not the canvas, and never dispatches — the hot-path rule (no
-  // per-keystroke model commit) is preserved.
-  const [, forceTick] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => {
-    if (!editor) return;
-    const handler = (): void => forceTick();
-    editor.on('transaction', handler);
-    return () => {
-      editor.off('transaction', handler);
     };
   }, [editor]);
 
@@ -127,72 +112,7 @@ export function TextObjectEditor({ obj, isNew, dispatcher, commitRef, onExit }: 
         outline: 'none',
       }}
     >
-      <FormatToolbar editor={editor} />
       <EditorContent editor={editor} />
     </div>
-  );
-}
-
-// Floating rich-text controls shown above the editing box. Each button uses the
-// StarterKit commands already loaded — no new extensions. Buttons preventDefault
-// on pointerdown so focus (and thus the ProseMirror selection) stays in the
-// editor; clicking would otherwise blur and commit the edit.
-function FormatToolbar({ editor }: { editor: Editor | null }) {
-  if (!editor) return null;
-  const isActive = (name: string, attrs?: Record<string, unknown>): boolean =>
-    editor.isActive(name, attrs);
-  return (
-    <div className="fmt-toolbar" contentEditable={false}>
-      <FmtBtn label="B" title="Bold (⌘/Ctrl+B)" active={isActive('bold')}
-        run={() => editor.chain().focus().toggleBold().run()} style={{ fontWeight: 700 }} />
-      <FmtBtn label="I" title="Italic (⌘/Ctrl+I)" active={isActive('italic')}
-        run={() => editor.chain().focus().toggleItalic().run()} style={{ fontStyle: 'italic' }} />
-      <FmtBtn label="S" title="Strikethrough" active={isActive('strike')}
-        run={() => editor.chain().focus().toggleStrike().run()} style={{ textDecoration: 'line-through' }} />
-      <FmtBtn label="<>" title="Inline code" active={isActive('code')}
-        run={() => editor.chain().focus().toggleCode().run()} mono />
-      <span className="fmt-sep" />
-      <FmtBtn label="H1" title="Heading 1" active={isActive('heading', { level: 1 })}
-        run={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} />
-      <FmtBtn label="H2" title="Heading 2" active={isActive('heading', { level: 2 })}
-        run={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} />
-      <span className="fmt-sep" />
-      <FmtBtn label="•" title="Bullet list" active={isActive('bulletList')}
-        run={() => editor.chain().focus().toggleBulletList().run()} />
-      <FmtBtn label="1." title="Numbered list" active={isActive('orderedList')}
-        run={() => editor.chain().focus().toggleOrderedList().run()} />
-    </div>
-  );
-}
-
-function FmtBtn({
-  label,
-  title,
-  active,
-  run,
-  style,
-  mono,
-}: {
-  label: ReactNode;
-  title: string;
-  active: boolean;
-  run: () => void;
-  style?: React.CSSProperties;
-  mono?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      className={`fmt-btn${active ? ' active' : ''}${mono ? ' mono' : ''}`}
-      title={title}
-      // Keep focus (and the ProseMirror selection) in the editor: preventing the
-      // mousedown default stops the button from becoming the focus target, so the
-      // editor never blurs → never commits + exits when a button is clicked.
-      onMouseDown={(e) => e.preventDefault()}
-      onClick={run}
-      style={style}
-    >
-      {label}
-    </button>
   );
 }

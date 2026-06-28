@@ -140,5 +140,22 @@ handle adornments that follow body-drag transforms, and one-step undo for endpoi
   - browser selection text stayed empty.
 - Undo after cut restored object count to `6`.
 
+### Text Floating Format Menu Removed
+
+- Runtime: Vite dev server at `http://127.0.0.1:5174/` after restart, with
+  IndexedDB cleared before the scenario.
+- Before edit: text object count was `1`, editing count was `0`, TipTap editor
+  count was `0`, floating format menu count stayed `0`, and browser selection
+  stayed empty.
+- During edit: double-clicking the seed text opened exactly one TipTap editor:
+  `.obj.text.editing` count was `1`, `.tiptap-edit` count was `1`,
+  `.fmt-toolbar` count was `0`, the active element stayed inside the editor,
+  and browser selection stayed empty.
+- After commit: typing `no floating menu` and clicking empty space unmounted the
+  editor, `.obj.text.editing` count returned to `0`, `.tiptap-edit` count
+  returned to `0`, committed text included `no floating menu`, floating format
+  menu count stayed `0`, and browser selection stayed empty.
+
 Conclusion: inline math, formula double-click editing, and object clipboard
-copy/paste/cut still pass on top of the current Tauri gate branch.
+copy/paste/cut still pass on top of the current Tauri gate branch, and text
+editing no longer renders a per-object floating format menu.

@@ -82,6 +82,7 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
       'phase2-inline-math-static-render',
       'phase2-formula-double-click-edit',
       'phase2-object-clipboard',
+      'phase2-text-floating-menu-removed',
       'tauri-web-fallback-save-open-disabled',
     ],
   );
@@ -94,6 +95,10 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
   assert.ok(lineArrow.requiredEvidenceTokens.includes('handles hidden or absent during fresh drag'));
   assert.ok(lineArrow.requiredEvidenceTokens.includes('Adornment follow body drag'));
   assert.ok(lineArrow.requiredEvidenceTokens.includes('handleTransforms=[translate(70px, 35px), translate(70px, 35px)]'));
+  const textMenu = scenarios.find((scenario) => scenario.id === 'phase2-text-floating-menu-removed');
+  assert.ok(textMenu);
+  assert.ok(textMenu.assertions.includes('text edit mode does not render a per-object floating format menu'));
+  assert.ok(textMenu.requiredEvidenceTokens.includes('floating format menu count stayed `0`'));
   const webFallback = scenarios.find((scenario) => scenario.id === 'tauri-web-fallback-save-open-disabled');
   assert.ok(webFallback);
   assert.equal(webFallback.phase, 'Tauri Pre-Scaffold');

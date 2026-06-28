@@ -4,7 +4,7 @@
     "name": "documented-playwright-browser-smoke",
     "mode": "playwright-plus-recorded-verification",
     "devServerUrl": "http://127.0.0.1:5174/",
-    "commit": "a986fd6"
+    "commit": "codex/phase2-remove-text-floating-menu pre-commit verification"
   },
   "results": [
     {
@@ -104,6 +104,20 @@
       ],
       "evidence": [
         "PHASE2_VERIFICATION.md records Object Clipboard with `window.getSelection()` stayed empty, Tessera object MIME payload, pasted selected count was `2`, and Undo after cut restored object count."
+      ]
+    },
+    {
+      "id": "phase2-text-floating-menu-removed",
+      "status": "passed",
+      "sourceDocument": "PHASE2_VERIFICATION.md",
+      "assertions": [
+        "text edit mode does not render a per-object floating format menu",
+        "text editing still mounts exactly one TipTap editor",
+        "committing text after blur still works",
+        "browser text selection stays empty"
+      ],
+      "evidence": [
+        "PHASE2_VERIFICATION.md records Text Floating Format Menu Removed with Before edit, During edit, floating format menu count stayed `0`, exactly one TipTap editor, committed text included `no floating menu`, and browser selection stayed empty."
       ]
     },
     {

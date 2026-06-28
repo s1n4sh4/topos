@@ -1,11 +1,14 @@
-# Tessera Issue List
+# Topos Issue List
 
-这个文件记录开发过程中发现的具体缺陷、回归、交互瑕疵和待验证问题。`PROJECT_PLAN.md` 只放长期路线图和架构决策；这里放可逐条关闭的问题。
+这个文件是项目已知问题和后续改进的统一登记表。`PROJECT_PLAN.md` 只放长期路线图和架构决策；这里放可逐条关闭的问题、交互瑕疵、回归、命名清理和产品入口改进。
+
+本次整合范围：已检索仓库内全部 Markdown 文件；当前真正维护已知问题的是本文件，`PHASE_INTEGRATION.md` 作为分支/验证登记表保留引用，不再另开问题清单。
 
 ## 规则
 
 - 新问题用 `TESS-###` 编号，编号递增。
 - `Status` 用 `open` / `in-progress` / `done` / `deferred`。
+- `完成状态` 用 `[x] 已完成` / `[ ] 未完成`，给人工阅读用；`Status` 仍是机器检查字段。
 - `Phase` 写问题所属阶段；跨阶段问题写最早应该解决的阶段。
 - 如果问题来自实验分支或原型，记录 `Source`，方便回溯。
 - 关闭问题时保留条目，把 `Status` 改成 `done`，并补充修复提交或验证方式。
@@ -15,6 +18,7 @@
 ### TESS-005 — 线/箭头无法拖动或改变长度
 
 - Status: done
+- 完成状态: [x] 已完成
 - Phase: Phase 2
 - Source: `codex/phase2-3-archive`
 - Summary: 线和箭头对象虽然显示在画布上，但线身命中区域太窄/不可靠，导致无法像其它对象一样拖动；也没有端点编辑入口，无法改变长度。
@@ -29,6 +33,7 @@
 ### TESS-002 — inline math 静态渲染丢失
 
 - Status: done
+- 完成状态: [x] 已完成
 - Phase: Phase 2
 - Source: `codex/phase2-3-archive`
 - Summary: inline 公式在未选中/选中状态下都不显示，进入编辑模式才显示，退出编辑后再次消失。
@@ -43,6 +48,7 @@
 ### TESS-003 — 独立公式 block double-click 命中不可靠
 
 - Status: done
+- 完成状态: [x] 已完成
 - Phase: Phase 2
 - Source: `codex/phase2-3-archive`
 - Summary: 单击公式 block 后再双击不会进入编辑，反而在空白处创建新 text block；之后再双击才进入公式编辑。
@@ -57,6 +63,7 @@
 ### TESS-004 — 图形选中时浏览器文本 selection/clipboard 介入
 
 - Status: done
+- 完成状态: [x] 已完成
 - Phase: Phase 2
 - Source: `codex/phase2-3-archive`
 - Summary: 选中图形时，text 也出现浏览器文本选区；复制粘贴只复制文字，不复制图形对象。
@@ -69,11 +76,96 @@
   MIME payload, paste cloned both objects and preserved text math, cut removed
   the clones, and Undo restored them.
 
+### TESS-007 — text block 顶部浮动格式菜单需要移除
+
+- Status: done
+- 完成状态: [x] 已完成
+- Phase: Phase 2
+- Source: User report 2026-06-28
+- Summary: 选中或编辑 text block 时，block 顶部会出现一条浮动格式菜单；截图中该菜单遮挡画布并增加视觉噪音。
+- Expected: 移除 text block 顶部浮动菜单。常用格式化能力应优先通过键盘快捷输入、简洁的全局/上下文命令入口或后续更克制的菜单承载，而不是每个 text block 顶部常驻一条工具条。
+- Fix: `codex/phase2-remove-text-floating-menu` removes the per-object `FormatToolbar` from `TextObjectEditor`, deletes the `.fmt-toolbar` / `.fmt-btn` styling, and adds a source-level regression test so the floating menu is not reintroduced.
+- Verification: Playwright on `http://127.0.0.1:5174/` verified the seed text enters TipTap editing without a floating format menu, keeps exactly one editor mounted, commits typed text on blur, and leaves browser text selection empty.
+- Current re-verification: This branch records Text Floating Format Menu Removed
+  evidence in `PHASE2_VERIFICATION.md`
+  and covers it from `BROWSER_SMOKE_MANIFEST.json` / `BROWSER_SMOKE_RESULTS.json`.
+
 ## Open
+
+### TESS-006 — 公式和 Markdown 标记缺少成对快捷输入
+
+- Status: open
+- 完成状态: [ ] 未完成
+- Phase: Phase 2
+- Source: User report 2026-06-28
+- Summary: text block 编辑时，公式和语法标记还没有类似现代 Markdown 编辑器的成对输入行为。用户期望输入 `$` 自动补第二个 `$`，连续输入 `$$` 自动形成四个 `$`；`*` 也要同理支持 italic/bold 场景。
+- Expected: 在 text block 编辑模式里，输入 `$`、`$$`、`*`、`**` 时自动插入配对标记并把光标放在中间；选中文本后输入这些 delimiter 应包裹选区；行为要保留可编辑源标记，不能只靠 toolbar 或 hover 格式化。
+- Notes: 需要同时覆盖空光标输入、选区包裹、连续输入、undo 粒度、和 inline math / block math 的静态预览回退。
+
+### TESS-008 — 项目命名需要从 Tessera 统一改为 Topos
+
+- Status: open
+- 完成状态: [ ] 未完成
+- Phase: Project hygiene
+- Source: User report 2026-06-28
+- Summary: 代码、文档、UI、包名、文件扩展名、MIME 类型和 Tauri 命令中仍大量使用 Tessera/tessera；项目现在应统一命名为 Topos/topos。
+- Expected: 用户可见文案、Markdown 文档、package metadata、保存文件类型、clipboard MIME、测试/验证输出、Tauri plan/contract 中的命名统一迁移到 Topos/topos，并保留必要的向后兼容读取路径。
+- Notes: 这是跨代码、测试、文档和文件格式的迁移，不能用简单全局替换直接做完。需要先确认 `.tessera` 文件扩展名、`application/x-tessera-objects+json` MIME、Rust command 名和历史文档是否要同步重命名或保留兼容别名。
+
+### TESS-009 — 顶部菜单需要改成更直观简洁的多级菜单
+
+- Status: open
+- 完成状态: [ ] 未完成
+- Phase: Phase 2
+- Source: User report 2026-06-28
+- Summary: 当前顶部 toolbar 把 Open/Save、插入对象、Undo/Redo/Delete、缩放等操作平铺在一行，随着功能增加会变得拥挤且不够直观。
+- Expected: 顶部入口改成更简洁的多级菜单模式，例如文件、编辑、插入、视图等分组；常用状态如文件名、dirty、zoom 仍清楚可见；鼠标和键盘操作都要容易发现。
+- Notes: 菜单重构应保持当前命令层入口和 undo/redo 行为不变，并需要浏览器 smoke 覆盖常用创建、保存、撤销、缩放入口。
+
+### TESS-010 — Doc 和空白 Canvas 需要成为两个清晰入口
+
+- Status: open
+- 完成状态: [ ] 未完成
+- Phase: Product direction
+- Source: User report 2026-06-28
+- Summary: 现在所有内容都进入同一个自由 canvas；用户希望有 Doc 和空白 Canvas 两种入口。Doc 底层仍可基于 canvas，但视觉和交互应更像 editor-like 文档；Canvas 入口则保持自由摆放。
+- Expected: 启动/新建时提供 Doc 和 Canvas 两个入口。Doc 模式以文档编辑体验为主，有更明确的阅读宽度、文本流或页面感；Canvas 模式保留无限画布、自由对象、pan/zoom 和空间组织。
+- Notes: 需要先定义同一 scene graph 下的 mode/session 表达方式，避免把 Doc 做成独立的非 canvas 文档系统；也要明确两种入口是否共享文件格式、命令层和对象模型。
+
+### TESS-011 — text block 编辑态背景应保持透明
+
+- Status: open
+- 完成状态: [ ] 未完成
+- Phase: Phase 2
+- Source: User report 2026-06-28
+- Summary: 编辑 text block 时，block 背景不应被临时白底或其它编辑容器底色覆盖；如果画布背景有 grid，编辑态也应该透出 grid；如果背景没有 grid，就保持无底色。
+- Expected: text block 的静态态、选中态和编辑态都遵守同一背景语义：文本自身可以有必要的光标/选区/焦点 affordance，但 block 容器不应强制填充背景色。编辑态应能看见底层 canvas/grid，并且不影响文字可读性。
+- Notes: 需要确认 focus ring、selection outline 和文本输入区域如何在透明背景上保持可见。建议把“可见焦点”放在边框/光标/handle 上，而不是靠填充底色。
+
+### TESS-012 — Popout 应拆分为原处两个可独立拖动编辑的 text block
+
+- Status: open
+- 完成状态: [ ] 未完成
+- Phase: Product direction
+- Source: User report 2026-06-28
+- Summary: 当前 popout 逻辑会把内容弹出到新的位置或新的浮层。用户期望 popout 后仍在原处表达结构变化：一个 block 变成两个 text block，二者都可以自由拖动和编辑。
+- Expected: 触发 popout 后，在原位置附近生成两个独立 text block，保留可编辑内容和相对位置；两个 block 都进入普通 canvas 对象体系，可单独选中、拖动、编辑、复制/粘贴和 undo/redo。该变化必须通过命令层提交，不能直接改 DOM。
+- Notes: 这会影响 text block 的点击命中和嵌套/内嵌 block 模型。建议不要把“内嵌 block”做成真实 DOM 嵌套的来源事实；更稳的方案是模型层表达 parent/anchor/flow relation，渲染时看起来嵌在一个 block 中，popout 时把 relation 拆成两个独立对象。
+
+### TESS-013 — text block 选中命中应只落在文字内容上
+
+- Status: open
+- 完成状态: [ ] 未完成
+- Phase: Phase 2
+- Source: User report 2026-06-28
+- Summary: 为了能选中 embed 在一个 block 里的子 block，text block 不能再用整个矩形空白区域作为选中命中面；点击 text block 内部空白处不应选中外层 block。
+- Expected: 普通选择 text block 时，只有点在文字、公式、可见内容或明确 handle 上才选中该 block；点在 block 空白处应穿透到 canvas 或内部/下层对象。拖动 text block 的交互也要相应调整：拖动应从文字内容、明确 drag affordance 或选中后的边框/handle 开始，而不是任意空白处。
+- Notes: 这是比单纯样式更深的命中测试改动。需要覆盖单击选中、双击编辑、拖动、marquee、嵌入对象命中、空白处创建/取消选择，以及浏览器文本 selection 不介入。建议先定义命中优先级：编辑器文本节点/内嵌对象 > 选中对象 handle > 外层 block 内容 > canvas 空白。
 
 ### TESS-001 — 选中框/缩放手柄拖动滞留
 
 - Status: in-progress
+- 完成状态: [ ] 未完成
 - Phase: Phase 3
 - Source: `codex/phase2-3-archive`
 - Summary: 单击选中对象后直接拖动 block，四角/手柄标记会留在原地。
