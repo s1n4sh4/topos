@@ -36,6 +36,7 @@ npm run test       # focused engine tests
 npm run browser:smoke:manifest  # checks the Phase 1/2 browser smoke manifest
 npm run browser:smoke:template  # prints a pending smoke-result template
 npm run browser:smoke:results -- --result smoke-results.json  # validates runner output
+npm run browser:smoke:verified  # validates the committed observed smoke result
 npm run foundation:gate          # runs the full Phase 1/2 + Tauri readiness gate
 npm run tauri:scaffold:plan     # dry-run check for the planned Tauri scaffold
 npm run tauri:scaffold:template # validates the scaffold templates
@@ -51,8 +52,8 @@ itself; it validates the JSON output from a Playwright/Chrome/manual smoke
 runner against `BROWSER_SMOKE_MANIFEST.json`, so a result cannot claim success
 unless every required scenario is present, passed, and covers the manifest
 evidence tokens. `foundation:gate` runs the no-result `--list-required` contract
-check so this validator stays wired to the manifest before a real browser runner
-is added.
+check and `browser:smoke:verified` so the committed observed result stays wired
+to the manifest before a real browser runner is added.
 
 `tauri:scaffold:materialize` is dry-run by default. It lists the scaffold files
 that would be copied from `templates/tauri-scaffold/` and the `package.json`

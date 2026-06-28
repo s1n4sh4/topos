@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "runner": {
+    "name": "documented-playwright-browser-smoke",
+    "mode": "playwright-plus-recorded-verification",
+    "devServerUrl": "http://127.0.0.1:5174/",
+    "commit": "a986fd6"
+  },
+  "results": [
+    {
+      "id": "phase1-marquee-multiselect-group-drag",
+      "status": "passed",
+      "assertions": [
+        "marquee selects intersecting objects",
+        "dragging one selected object moves the full selection",
+        "pointermove uses transform-only updates",
+        "pointerup commits one move command",
+        "undo restores the selected objects"
+      ],
+      "evidence": [
+        "PHASE1_VERIFICATION.md records marquee from screen coordinates, text, rect, and arrow/line selected, live transform=translate(70px, 40px), and the Undo result returning moved objects."
+      ]
+    },
+    {
+      "id": "phase1-camera-zoom-anchor",
+      "status": "passed",
+      "assertions": [
+        "zoom keeps the world point under the cursor fixed",
+        "wheel hot path updates the world transform before React commit",
+        "zoom UI state commits after the hot path"
+      ],
+      "evidence": [
+        "PHASE1_VERIFICATION.md records Control+wheel with the world point under cursor stable, toolbar zoom still: `100%` during the hot path, toolbar zoom updated to `172%` after commit, and Anchor drift within tolerance."
+      ]
+    },
+    {
+      "id": "phase1-command-undo-granularity",
+      "status": "passed",
+      "assertions": [
+        "create, move, and delete are separate undo steps",
+        "move uses transform-only updates before pointerup",
+        "undo restores object count and position"
+      ],
+      "evidence": [
+        "PHASE1_VERIFICATION.md records add a rect from the toolbar, Undo the move, Undo the delete, Undo the original create, and separate command-layer undo steps for create, move, and delete."
+      ]
+    },
+    {
+      "id": "phase2-line-arrow-body-drag-endpoint-resize",
+      "status": "passed",
+      "assertions": [
+        "seed arrows can be dragged by body",
+        "toolbar-created lines can be dragged by body",
+        "fresh line and arrow body drags hide endpoint handles instead of leaving them behind",
+        "line and arrow endpoint handles follow body-drag transforms",
+        "line and arrow endpoints resize geometry",
+        "endpoint resize is one undo step"
+      ],
+      "evidence": [
+        "PHASE2_VERIFICATION.md records Line + Arrow Body Drag And Endpoint Resize for the Seed Arrow and Toolbar-created Line, including Body drag, Fresh direct body drag, handles hidden or absent during fresh drag, Adornment follow body drag, handleTransforms=[translate(70px, 35px), translate(70px, 35px)], End handle resize, and one-step undo for endpoint edits."
+      ]
+    },
+    {
+      "id": "phase2-inline-math-static-render",
+      "status": "passed",
+      "assertions": [
+        "inline math renders before selection",
+        "inline math remains rendered while selected",
+        "inline math remains rendered during drag and after commit",
+        "browser text selection stays empty"
+      ],
+      "evidence": [
+        "PHASE2_VERIFICATION.md records Inline Math Static Render with Before selection, Selected state, During drag, After pointerup, and `.katex` count stayed `1`."
+      ]
+    },
+    {
+      "id": "phase2-formula-double-click-edit",
+      "status": "passed",
+      "assertions": [
+        "formula double-click enters formula editing",
+        "formula double-click does not create a text object",
+        "committing formula returns to static KaTeX"
+      ],
+      "evidence": [
+        "PHASE2_VERIFICATION.md records Standalone Formula Edit with Single-click then double-click, exactly one textarea, text object count stayed `1`, and static formula text rendered after commit."
+      ]
+    },
+    {
+      "id": "phase2-object-clipboard",
+      "status": "passed",
+      "assertions": [
+        "object selection does not create browser text selection",
+        "copy writes the Tessera object MIME payload",
+        "paste clones selected objects and selects the clones",
+        "cut removes selected objects through the command layer",
+        "undo restores the cut objects"
+      ],
+      "evidence": [
+        "PHASE2_VERIFICATION.md records Object Clipboard with `window.getSelection()` stayed empty, Tessera object MIME payload, pasted selected count was `2`, and Undo after cut restored object count."
+      ]
+    },
+    {
+      "id": "tauri-web-fallback-save-open-disabled",
+      "status": "passed",
+      "assertions": [
+        "web fallback has no native open picker and keeps Open disabled",
+        "model mutation marks the document dirty and enables Save",
+        "web fallback Save clears dirtiness through the in-memory repository",
+        "saving does not mutate object count"
+      ],
+      "evidence": [
+        "TAURI_PRE_SCAFFOLD_VERIFICATION.md records Web Fallback Save And Open Disabled on http://127.0.0.1:5174/: Open button disabled in web fallback: `true`, Dirty title after create: `true`, Save button enabled after create: `true`, Open button disabled after save in web fallback: `true`, Save cleared dirty title: `true`, and object count stayed `5`."
+      ]
+    }
+  ]
+}

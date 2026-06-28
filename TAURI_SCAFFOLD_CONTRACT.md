@@ -101,6 +101,7 @@ Before scaffold approval:
 - `npm run issues:gate`
 - `npm run foundation:gate`
 - `npm run browser:smoke:manifest`
+- `npm run browser:smoke:verified`
 - `npm run tauri:scaffold:plan`
 - `npm run tauri:scaffold:template`
 - `npm run tauri:scaffold:materialize`
@@ -140,6 +141,7 @@ The first scaffold is not complete until these checks pass:
 - `npm run tauri:smoke:manifest`
 - `npm run tauri:smoke:required`
 - `npm run tauri:gate`
+- `npm run browser:smoke:verified`
 - `npm run tauri:dev` launches the desktop shell
 - Save As writes a `.tessera` file and marks the document clean
 - Open validates a `.tessera` file before replacing the scene

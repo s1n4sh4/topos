@@ -14,6 +14,7 @@
     "browser:smoke:manifest": "node scripts/browser-smoke-manifest.mjs",
     "browser:smoke:results": "node scripts/browser-smoke-results.mjs",
     "browser:smoke:template": "node scripts/browser-smoke-results.mjs --print-template",
+    "browser:smoke:verified": "node scripts/browser-smoke-results.mjs --result BROWSER_SMOKE_RESULTS.json",
     "test": "npm run strict:boundaries && npm run interaction:hotpath && npm run render:performance && node scripts/write-test-package.mjs && tsc -p tsconfig.test.json && node --test .test-dist/tests/*.test.js",
     "foundation:gate": "node scripts/foundation-gate.mjs",
     "preview": "vite preview",

@@ -10,6 +10,7 @@ const steps = [
   ['browser smoke manifest', 'npm', ['run', 'browser:smoke:manifest']],
   ['browser smoke result contract', 'npm', ['run', 'browser:smoke:results', '--', '--list-required']],
   ['browser smoke result template', 'npm', ['run', 'browser:smoke:template']],
+  ['browser smoke verified result', 'npm', ['run', 'browser:smoke:verified']],
   ['Tauri scaffold plan', 'npm', ['run', 'tauri:scaffold:plan']],
   ['Tauri scaffold template', 'npm', ['run', 'tauri:scaffold:template']],
   ['Tauri scaffold materialize dry-run', 'npm', ['run', 'tauri:scaffold:materialize']],

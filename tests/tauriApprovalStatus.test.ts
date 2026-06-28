@@ -30,6 +30,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
     'issues:gate': 'node scripts/issues-gate.mjs',
     'foundation:gate': 'node scripts/foundation-gate.mjs',
     'browser:smoke:manifest': 'node scripts/browser-smoke-manifest.mjs',
+    'browser:smoke:verified': 'node scripts/browser-smoke-results.mjs --result BROWSER_SMOKE_RESULTS.json',
     'tauri:scaffold:plan': 'node scripts/tauri-scaffold-plan.mjs',
     'tauri:approval:status': 'node scripts/tauri-approval-status.mjs',
   };
@@ -70,6 +71,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
           'npm run issues:gate',
           'npm run foundation:gate',
           'npm run browser:smoke:manifest',
+          'npm run browser:smoke:verified',
           'npm run tauri:scaffold:plan',
           'npm run tauri:approval:status',
         ].join('\n')
@@ -81,6 +83,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
           'npm run issues:gate',
           'npm run foundation:gate',
           'npm run browser:smoke:manifest',
+          'npm run browser:smoke:verified',
           'npm run tauri:scaffold:plan',
           'npm run tauri:approval:status',
         ].join('\n'),
@@ -103,6 +106,7 @@ function plan() {
       'npm run issues:gate',
       'npm run foundation:gate',
       'npm run browser:smoke:manifest',
+      'npm run browser:smoke:verified',
       'npm run tauri:scaffold:plan',
       'npm run tauri:approval:status',
     ],

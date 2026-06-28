@@ -155,6 +155,16 @@ test('browser smoke results prints a pending result template from the real manif
   ]);
 });
 
+test('browser smoke results validates the committed observed result file', () => {
+  const result = runResults(['--result', 'BROWSER_SMOKE_RESULTS.json']);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(result.stdout.includes('result: BROWSER_SMOKE_RESULTS.json'));
+  assert.ok(result.stdout.includes('smoke passed: phase1-marquee-multiselect-group-drag'));
+  assert.ok(result.stdout.includes('smoke passed: tauri-web-fallback-save-open-disabled'));
+  assert.ok(result.stdout.includes('evidence tokens covered: tauri-web-fallback-save-open-disabled'));
+});
+
 test('Tauri desktop smoke results lists and templates required desktop scenarios', () => {
   const listResult = runResults(['--manifest', 'TAURI_DESKTOP_SMOKE_MANIFEST.json', '--list-required']);
   assert.equal(listResult.status, 0, listResult.stderr || listResult.stdout);

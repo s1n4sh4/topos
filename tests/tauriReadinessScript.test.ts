@@ -63,6 +63,7 @@ function writePackageJson(root: string, options: FixtureOptions): void {
     'browser:smoke:manifest': 'node scripts/browser-smoke-manifest.mjs',
     'browser:smoke:results': 'node scripts/browser-smoke-results.mjs',
     'browser:smoke:template': 'node scripts/browser-smoke-results.mjs --print-template',
+    'browser:smoke:verified': 'node scripts/browser-smoke-results.mjs --result BROWSER_SMOKE_RESULTS.json',
     'foundation:gate': 'node scripts/foundation-gate.mjs',
     'tauri:scaffold:plan': 'node scripts/tauri-scaffold-plan.mjs',
     'tauri:scaffold:template': 'node scripts/tauri-scaffold-template.mjs',
@@ -391,6 +392,7 @@ test('Tauri promotion gate includes scaffold dry-run checks before web gates', (
     commands.map((entry) => `${entry.command} ${entry.args.join(' ')}`),
     [
       'npm run issues:gate',
+      'npm run browser:smoke:verified',
       'npm run tauri:approval:status',
       'npm run tauri:scaffold:plan',
       'npm run tauri:scaffold:template',
