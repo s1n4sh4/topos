@@ -8,6 +8,9 @@ Run `npm run tauri:approval:packet` to print the current approval boundary,
 planned package changes, scaffold files, native commands, pre-approval gates,
 current apply-readiness state, post-approval runbook, desktop smoke scope, and
 non-goals from the checked machine-readable plan.
+Run `npm run tauri:approval:decision` before granting approval. It is read-only:
+it runs the exact-branch approval-ready check, the apply preflight, and then
+prints the approval packet without adding Tauri packages or `src-tauri/`.
 
 ## Approval Scope
 
@@ -64,6 +67,8 @@ premature Tauri package entries before approval.
 `npm run tauri:approval:status` must report `next stage: approval-boundary`,
 `gate command: npm run tauri:gate`, and `explicit approval required: yes` before
 any scaffold apply command is run.
+`npm run tauri:approval:decision` must pass from
+`codex/tauri-scaffold-real-materialization` before approval is granted.
 
 ## Apply Command
 

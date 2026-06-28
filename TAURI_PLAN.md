@@ -160,6 +160,10 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   lockfile entries, and missing approval-checklist coverage. It also prints the
   current next step: keep `npm run tauri:gate` green, then request explicit
   approval for `TAURI_SCAFFOLD_APPROVAL.md` before applying the scaffold.
+- `npm run tauri:approval:decision` is the final read-only approval go/no-go
+  command. Run it from `codex/tauri-scaffold-real-materialization` before
+  granting scaffold approval; it runs approval-ready, apply-preflight, and the
+  approval packet without adding Tauri packages or `src-tauri/`.
 - After explicit scaffold approval, the checked runbook is:
   `npm run tauri:approval:ready`, `npm run tauri:scaffold:apply-preflight`,
   `npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD`,

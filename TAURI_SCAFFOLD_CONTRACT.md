@@ -23,6 +23,9 @@ Once scaffold files or planned package entries exist, the dry-run also verifies
 that they still match the templates and planned package values.
 `npm run tauri:approval:status` reports the current next step so the repo cannot
 silently cross from pre-scaffold review into real Tauri package/file writes.
+`npm run tauri:approval:decision` is the final read-only go/no-go check before
+granting scaffold approval; it runs approval-ready, apply-preflight, and the
+approval packet without writing files.
 
 ## Dependency Boundary
 
@@ -152,6 +155,8 @@ shared branch. The `tauri:approval:ready` step checks that exact branch, a clean
 worktree, an absent `src-tauri/`, and the pre-scaffold approval boundary without
 writing files. The apply-preflight step then checks that branch and
 clean-worktree boundary without requiring the approval token.
+Before granting approval, `npm run tauri:approval:decision` should pass from the
+same branch and print the current approval packet.
 
 `npm run tauri:gate` remains the promotion gate and must pass before merging
 desktop work back into a stable integration branch. It runs the browser smoke

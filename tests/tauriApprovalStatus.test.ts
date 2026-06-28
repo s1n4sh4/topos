@@ -6,6 +6,8 @@ import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 
 const approvalStatusScript = resolve(process.cwd(), 'scripts/tauri-approval-status.mjs');
+const approvalDecisionScript = resolve(process.cwd(), 'scripts/tauri-approval-decision.mjs');
+const tauriTemplateRoot = resolve(process.cwd(), 'templates/tauri-scaffold');
 
 interface FixtureOptions {
   includeEarlyPackages?: boolean;
@@ -16,6 +18,13 @@ interface FixtureOptions {
 
 function runStatus(args: string[], cwd = process.cwd()) {
   return spawnSync(process.execPath, [approvalStatusScript, ...args], {
+    cwd,
+    encoding: 'utf8',
+  });
+}
+
+function runDecision(args: string[], cwd = process.cwd()) {
+  return spawnSync(process.execPath, [approvalDecisionScript, '--template-root', tauriTemplateRoot, ...args], {
     cwd,
     encoding: 'utf8',
   });
@@ -34,6 +43,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
     'tauri:scaffold:plan': 'node scripts/tauri-scaffold-plan.mjs',
     'tauri:approval:status': 'node scripts/tauri-approval-status.mjs',
     'tauri:approval:ready': 'node scripts/tauri-approval-status.mjs --require-apply-ready',
+    'tauri:approval:decision': 'node scripts/tauri-approval-decision.mjs',
   };
   if (options.includeEarlyScripts || options.includeScaffold) {
     scripts['tauri:dev'] = 'tauri dev';
@@ -75,6 +85,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
           'npm run browser:smoke:verified',
           'npm run tauri:scaffold:plan',
           'npm run tauri:approval:status',
+          'npm run tauri:approval:decision',
           'codex/tauri-scaffold-real-materialization',
         ].join('\n')
       : [
@@ -82,6 +93,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
           'This scaffold needs explicit approval.',
           'APPLY_TAURI_SCAFFOLD',
           'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
+          'npm run tauri:approval:decision',
           'npm run issues:gate',
           'npm run foundation:gate',
           'npm run browser:smoke:manifest',
@@ -105,6 +117,7 @@ function plan() {
     schemaVersion: 1,
     approvalRequired: true,
     approvalChecklist: 'TAURI_SCAFFOLD_APPROVAL.md',
+    approvalDecisionCommand: 'npm run tauri:approval:decision',
     applyBranchName: 'codex/tauri-scaffold-real-materialization',
     preApprovalGates: [
       'npm run issues:gate',
@@ -182,6 +195,7 @@ test('Tauri approval status reports the current repo is waiting for explicit sca
   const status = JSON.parse(result.stdout) as {
     status: string;
     approvalCommand: string;
+    approvalDecisionCommand: string;
     applyReadiness: {
       preflightCommand: string;
       requiredBranch: string | null;
@@ -204,6 +218,7 @@ test('Tauri approval status reports the current repo is waiting for explicit sca
   assert.equal(status.nextStep.stage, 'approval-boundary');
   assert.equal(status.nextStep.gateCommand, 'npm run tauri:gate');
   assert.equal(status.nextStep.applyCommand, status.approvalCommand);
+  assert.equal(status.approvalDecisionCommand, 'npm run tauri:approval:decision');
   assert.equal(status.nextStep.requiresExplicitApproval, true);
   assert.equal(status.applyBranchName, 'codex/tauri-scaffold-real-materialization');
   assert.equal(status.applyReadiness.preflightCommand, 'npm run tauri:scaffold:apply-preflight');
@@ -227,6 +242,8 @@ test('Tauri approval packet prints the scoped scaffold handoff', () => {
   assert.ok(result.stdout.includes('Approval checklist: TAURI_SCAFFOLD_APPROVAL.md'));
   assert.ok(result.stdout.includes('Apply branch: codex/tauri-scaffold-real-materialization'));
   assert.ok(result.stdout.includes('## Current Apply Readiness'));
+  assert.ok(result.stdout.includes('## Approval Decision Check'));
+  assert.ok(result.stdout.includes('npm run tauri:approval:decision'));
   assert.ok(result.stdout.includes('- Apply preflight command: npm run tauri:scaffold:apply-preflight'));
   assert.ok(result.stdout.includes('- Required apply branch: codex/tauri-scaffold-real-materialization'));
   assert.ok(result.stdout.includes('- Git worktree clean:'));
@@ -301,6 +318,33 @@ test('Tauri approval ready rejects a dirty apply worktree', () => {
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('approval apply readiness requires a clean git worktree'));
+});
+
+test('Tauri approval decision runs the read-only ready, preflight, and packet checks', () => {
+  const root = createFixture('approval-decision');
+  commitFixture(root);
+
+  const result = runDecision([], root);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(result.stdout.includes('Topos Tauri approval decision check'));
+  assert.ok(result.stdout.includes('> approval ready:'));
+  assert.ok(result.stdout.includes('> apply preflight:'));
+  assert.ok(result.stdout.includes('> approval packet:'));
+  assert.ok(result.stdout.includes('approval decision check passed; explicit approval is still required before scaffold apply'));
+});
+
+test('Tauri approval decision stops before preflight on a non-apply branch', () => {
+  const root = createFixture('approval-decision-wrong-branch');
+  commitFixture(root, 'codex/phase2-tauri-pre-scaffold-integration');
+
+  const result = runDecision([], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('approval decision failed at: approval ready'));
+  assert.ok(output.includes('approval apply readiness requires current branch codex/tauri-scaffold-real-materialization'));
+  assert.ok(!output.includes('> apply preflight:'));
 });
 
 test('Tauri approval status rejects planned packages or scripts before scaffold approval', () => {

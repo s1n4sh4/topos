@@ -250,6 +250,7 @@ function checkPackage(packageJson) {
     'tauri:scaffold:apply-preflight',
     'tauri:approval:status',
     'tauri:approval:ready',
+    'tauri:approval:decision',
     'tauri:smoke:manifest',
     'tauri:smoke:required',
     'tauri:smoke:results',

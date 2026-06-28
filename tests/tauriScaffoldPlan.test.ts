@@ -43,6 +43,7 @@ function createFixture(name: string): string {
           'tauri:scaffold:apply-preflight': 'node scripts/tauri-scaffold-materialize.mjs --check-apply-target',
           'tauri:approval:status': 'node scripts/tauri-approval-status.mjs',
           'tauri:approval:ready': 'node scripts/tauri-approval-status.mjs --require-apply-ready',
+          'tauri:approval:decision': 'node scripts/tauri-approval-decision.mjs',
           'issues:gate': 'node scripts/issues-gate.mjs',
           'foundation:gate': 'node scripts/foundation-gate.mjs',
           'browser:smoke:manifest': 'node scripts/browser-smoke-manifest.mjs',
@@ -80,6 +81,7 @@ function createFixture(name: string): string {
       'contents',
       'tauri:dev',
       'tauri dev',
+      'npm run tauri:approval:decision',
       'npm run tauri:approval:ready',
       'npm run tauri:scaffold:apply-preflight',
       'codex/tauri-scaffold-real-materialization',
@@ -99,6 +101,7 @@ function createFixture(name: string): string {
       'npm run tauri:scaffold:template',
       'npm run tauri:scaffold:materialize',
       'npm run tauri:approval:status',
+      'npm run tauri:approval:decision',
       'npm run tauri:approval:ready',
       'npm run tauri:smoke:manifest',
       'npm run tauri:smoke:required',
@@ -146,6 +149,7 @@ function createFixture(name: string): string {
       'npm run tauri:scaffold:template',
       'npm run tauri:scaffold:materialize',
       'npm run tauri:approval:status',
+      'npm run tauri:approval:decision',
       'npm run tauri:approval:ready',
       'npm run tauri:gate',
       'npm run tauri:smoke:manifest',
@@ -179,6 +183,7 @@ function writePlan(root: string, overrides: Record<string, unknown> = {}): void 
     schemaVersion: 1,
     approvalRequired: true,
     approvalChecklist: 'TAURI_SCAFFOLD_APPROVAL.md',
+    approvalDecisionCommand: 'npm run tauri:approval:decision',
     applyBranchName: 'codex/tauri-scaffold-real-materialization',
     preApprovalGates: [
       'npm run issues:gate',
@@ -294,6 +299,11 @@ test('Tauri scaffold plan lists planned files and package changes', () => {
   assert.ok(
     validationResult.stdout.includes(
       'approval apply branch name documented: codex/tauri-scaffold-real-materialization',
+    ),
+  );
+  assert.ok(
+    validationResult.stdout.includes(
+      'approval decision command documented: npm run tauri:approval:decision',
     ),
   );
 

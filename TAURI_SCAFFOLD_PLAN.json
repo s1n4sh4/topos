@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "approvalRequired": true,
   "approvalChecklist": "TAURI_SCAFFOLD_APPROVAL.md",
+  "approvalDecisionCommand": "npm run tauri:approval:decision",
   "applyBranchName": "codex/tauri-scaffold-real-materialization",
   "preApprovalGates": [
     "npm run issues:gate",

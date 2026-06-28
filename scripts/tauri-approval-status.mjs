@@ -38,6 +38,7 @@ if (outputJson) {
         approvalRequired: plan?.approvalRequired === true,
         nextStep,
         approvalCommand,
+        approvalDecisionCommand: approvalDecisionCommandName(),
         applyReadiness,
         applyBranchName: typeof plan?.applyBranchName === 'string' ? plan.applyBranchName : null,
         scaffoldDir,
@@ -77,6 +78,12 @@ function validatePlan(value) {
     fail('approvalChecklist must be a non-empty string');
   }
 
+  if (typeof value.approvalDecisionCommand === 'string' && value.approvalDecisionCommand.length > 0) {
+    pass(`approval decision command: ${value.approvalDecisionCommand}`);
+  } else {
+    fail('approvalDecisionCommand must be a non-empty string');
+  }
+
   if (typeof value.applyBranchName === 'string' && value.applyBranchName.length > 0) {
     pass(`apply branch name: ${value.applyBranchName}`);
   } else {
@@ -108,6 +115,9 @@ function validateApprovalChecklist(value) {
   checkContains(text, 'explicit approval', 'approval checklist states explicit approval is required');
   checkContains(text, 'APPLY_TAURI_SCAFFOLD', 'approval token documented');
   checkContains(text, approvalCommand, 'approval apply command documented');
+  if (typeof value.approvalDecisionCommand === 'string') {
+    checkContains(text, value.approvalDecisionCommand, 'approval decision command documented');
+  }
   if (typeof value.applyBranchName === 'string') {
     checkContains(text, value.applyBranchName, 'approval apply branch name documented');
   }
@@ -321,6 +331,14 @@ function printApprovalPacket() {
   console.log(approvalCommand);
   console.log('```');
   console.log('');
+  console.log('## Approval Decision Check');
+  console.log('');
+  console.log('Run before granting approval; it is read-only and does not apply the scaffold:');
+  console.log('');
+  console.log('```sh');
+  console.log(approvalDecisionCommandName());
+  console.log('```');
+  console.log('');
   console.log('## Current Apply Readiness');
   printApplyReadiness();
   console.log('');
@@ -361,6 +379,10 @@ function printApplyReadiness() {
 
 function approvalChecklistName() {
   return typeof plan?.approvalChecklist === 'string' ? plan.approvalChecklist : '(missing)';
+}
+
+function approvalDecisionCommandName() {
+  return typeof plan?.approvalDecisionCommand === 'string' ? plan.approvalDecisionCommand : '(missing)';
 }
 
 function printPackageChanges() {
