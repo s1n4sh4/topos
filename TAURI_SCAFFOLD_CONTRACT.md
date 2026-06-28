@@ -47,7 +47,8 @@ can be treated as ready.
 `npm run tauri:approval:decision` is the final read-only go/no-go check before
 granting scaffold approval; it runs approval-ready, apply-preflight, and the
 approval packet without writing files. It also snapshots target git status,
-`package.json`, and planned scaffold file existence before and after those
+`TAURI_SCAFFOLD_PLAN.json`, the approval checklist, `package.json`,
+`package-lock.json`, and planned scaffold file existence before and after those
 checks, failing if the decision path mutates the target while presenting itself
 as read-only.
 

@@ -265,7 +265,10 @@ function validateApprovalChecklist(value) {
     checkContains(text, value.approvalDecisionCommand, 'approval decision command documented');
   }
   checkContains(text, 'git status', 'approval decision git status guard documented');
+  checkContains(text, 'TAURI_SCAFFOLD_PLAN.json', 'approval decision scaffold plan guard documented');
+  checkContains(text, 'approval checklist', 'approval decision checklist guard documented');
   checkContains(text, 'package.json', 'approval decision package guard documented');
+  checkContains(text, 'package-lock.json', 'approval decision lockfile guard documented');
   checkContains(text, 'planned scaffold file', 'approval decision scaffold file guard documented');
   if (typeof value.applyBranchName === 'string') {
     checkContains(text, value.applyBranchName, 'approval apply branch name documented');
@@ -490,7 +493,9 @@ function printApprovalPacket() {
   console.log('```');
   console.log('');
   console.log('- Runs approval-ready, apply-preflight, and approval-packet checks in order.');
-  console.log('- Confirms target git status, package.json, and planned scaffold file existence stay unchanged.');
+  console.log(
+    '- Confirms target git status, TAURI_SCAFFOLD_PLAN.json, approval checklist, package files, and planned scaffold file existence stay unchanged.',
+  );
   console.log('');
   console.log('## Current Apply Readiness');
   printApplyReadiness();

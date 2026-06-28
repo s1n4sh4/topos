@@ -97,7 +97,9 @@ if (readOnlyFailures.length > 0) {
 }
 
 console.log('');
-console.log('ok read-only guard: target git status, package.json, and planned scaffold files unchanged');
+console.log(
+  'ok read-only guard: target git status, scaffold plan, approval checklist, package files, and planned scaffold files unchanged',
+);
 console.log('');
 console.log('approval decision check passed; explicit approval is still required before scaffold apply');
 
@@ -116,10 +118,16 @@ function formatArg(value) {
 }
 
 function inspectReadOnlyState() {
+  const planFile = resolve(targetRoot, planPath);
+  const plan = readJsonIfExists(planFile);
+
   return {
     gitStatus: inspectGitStatus(),
+    planText: readIfExists(planFile),
+    approvalChecklistText: readApprovalChecklistIfExists(plan),
     packageJsonText: readIfExists(resolve(targetRoot, packageJsonPath)),
-    plannedScaffoldFiles: collectPlannedScaffoldFileStates(),
+    packageLockText: readIfExists(resolve(targetRoot, packageLockPath)),
+    plannedScaffoldFiles: collectPlannedScaffoldFileStates(plan),
   };
 }
 
@@ -141,8 +149,7 @@ function inspectGitStatus() {
   return status.status === 0 ? status.stdout : null;
 }
 
-function collectPlannedScaffoldFileStates() {
-  const plan = readJsonIfExists(resolve(targetRoot, planPath));
+function collectPlannedScaffoldFileStates(plan) {
   if (!plan || !Array.isArray(plan.scaffoldFiles)) {
     return [];
   }
@@ -162,8 +169,20 @@ function compareReadOnlyState(before, after) {
     failures.push('approval decision read-only violation: target git status changed');
   }
 
+  if (before.planText !== after.planText) {
+    failures.push(`approval decision read-only violation: ${planPath} changed`);
+  }
+
+  if (before.approvalChecklistText !== after.approvalChecklistText) {
+    failures.push('approval decision read-only violation: approval checklist changed');
+  }
+
   if (before.packageJsonText !== after.packageJsonText) {
     failures.push(`approval decision read-only violation: ${packageJsonPath} changed`);
+  }
+
+  if (before.packageLockText !== after.packageLockText) {
+    failures.push(`approval decision read-only violation: ${packageLockPath} changed`);
   }
 
   const beforeFiles = new Map(before.plannedScaffoldFiles.map((file) => [file.path, file.exists]));
@@ -174,6 +193,14 @@ function compareReadOnlyState(before, after) {
   }
 
   return failures;
+}
+
+function readApprovalChecklistIfExists(plan) {
+  if (!plan || typeof plan.approvalChecklist !== 'string') {
+    return null;
+  }
+
+  return readIfExists(resolve(targetRoot, plan.approvalChecklist));
 }
 
 function readIfExists(path) {

@@ -11,7 +11,8 @@ non-goals from the checked machine-readable plan.
 Run `npm run tauri:approval:decision` before granting approval. It is read-only:
 it runs the exact-branch approval-ready check, the apply preflight, and then
 prints the approval packet without adding Tauri packages or `src-tauri/`. It
-also confirms target `git status`, `package.json`, and planned scaffold file
+also confirms target `git status`, `TAURI_SCAFFOLD_PLAN.json`, this approval
+checklist, `package.json`, `package-lock.json`, and planned scaffold file
 existence stay unchanged before and after those checks.
 
 ## Approval Scope
@@ -79,8 +80,9 @@ The optional `--list` inventory mode is read-only and must not be combined with
 any scaffold apply command is run.
 `npm run tauri:approval:decision` must pass from
 `codex/tauri-scaffold-real-materialization` before approval is granted, and its
-read-only guard must report unchanged `git status`, `package.json`, and planned
-scaffold file existence.
+read-only guard must report unchanged `git status`, `TAURI_SCAFFOLD_PLAN.json`,
+approval checklist, `package.json`, `package-lock.json`, and planned scaffold
+file existence.
 
 ## Apply Command
 

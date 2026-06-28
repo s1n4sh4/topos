@@ -91,7 +91,10 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
         ? []
         : [
             'The approval decision guard checks git status.',
+            'The approval decision guard checks TAURI_SCAFFOLD_PLAN.json.',
+            'The approval decision guard checks approval checklist.',
             'The approval decision guard checks package.json.',
+            'The approval decision guard checks package-lock.json.',
             'The approval decision guard checks planned scaffold file existence.',
           ]),
       'npm run issues:gate',
@@ -279,7 +282,7 @@ test('Tauri approval packet prints the scoped scaffold handoff', () => {
   assert.ok(result.stdout.includes('Runs approval-ready, apply-preflight, and approval-packet checks in order.'));
   assert.ok(
     result.stdout.includes(
-      'Confirms target git status, package.json, and planned scaffold file existence stay unchanged.',
+      'Confirms target git status, TAURI_SCAFFOLD_PLAN.json, approval checklist, package files, and planned scaffold file existence stay unchanged.',
     ),
   );
   assert.ok(result.stdout.includes('- Apply preflight command: npm run tauri:scaffold:apply-preflight'));
@@ -369,7 +372,11 @@ test('Tauri approval decision runs the read-only ready, preflight, and packet ch
   assert.ok(result.stdout.includes('> approval ready:'));
   assert.ok(result.stdout.includes('> apply preflight:'));
   assert.ok(result.stdout.includes('> approval packet:'));
-  assert.ok(result.stdout.includes('ok read-only guard: target git status, package.json, and planned scaffold files unchanged'));
+  assert.ok(
+    result.stdout.includes(
+      'ok read-only guard: target git status, scaffold plan, approval checklist, package files, and planned scaffold files unchanged',
+    ),
+  );
   assert.ok(result.stdout.includes('approval decision check passed; explicit approval is still required before scaffold apply'));
 });
 
@@ -461,7 +468,10 @@ test('Tauri approval status rejects missing approval decision read-only guard co
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('missing approval token: git status'));
+  assert.ok(output.includes('missing approval token: TAURI_SCAFFOLD_PLAN.json'));
+  assert.ok(output.includes('missing approval token: approval checklist'));
   assert.ok(output.includes('missing approval token: package.json'));
+  assert.ok(output.includes('missing approval token: package-lock.json'));
   assert.ok(output.includes('missing approval token: planned scaffold file'));
 });
 
