@@ -78,6 +78,18 @@ function flattenScenarios(manifest) {
   });
 }
 
+function getDisplayName(manifest) {
+  return typeof manifest?.displayName === 'string' && manifest.displayName.length > 0
+    ? manifest.displayName
+    : 'Tessera browser smoke';
+}
+
+function getTemplateWriteLabel(manifest) {
+  return typeof manifest?.displayName === 'string' && manifest.displayName.length > 0
+    ? `${manifest.displayName} result template`
+    : 'browser smoke result template';
+}
+
 function validateResultEnvelope(result) {
   if (!result) return;
 
@@ -225,8 +237,8 @@ function printUsage() {
   console.error('       node scripts/browser-smoke-results.mjs --write-template <path-to-template.json>');
 }
 
-function printResults() {
-  console.log('Tessera browser smoke results');
+function printResults(manifest) {
+  console.log(`${getDisplayName(manifest)} results`);
   console.log(`manifest: ${manifestPath}`);
   if (resultPath) console.log(`result: ${resultPath}`);
 
@@ -256,7 +268,7 @@ if ((shouldPrintTemplate || templatePath) && failures.length === 0) {
 
   if (templatePath) {
     writeTemplate(templatePath, template);
-    console.log(`Wrote browser smoke result template: ${templatePath}`);
+    console.log(`Wrote ${getTemplateWriteLabel(manifest)}: ${templatePath}`);
   }
 
   process.exit(0);
@@ -270,7 +282,7 @@ if (!resultPath) {
 const result = readJson(resultPath);
 validateResultEnvelope(result);
 validateScenarioCoverage(requiredScenarios, result);
-printResults();
+printResults(manifest);
 
 if (failures.length > 0) {
   process.exit(1);

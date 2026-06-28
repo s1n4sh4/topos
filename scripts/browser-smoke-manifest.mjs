@@ -80,6 +80,12 @@ function flattenScenarios(manifest) {
   );
 }
 
+function getDisplayName(manifest) {
+  return typeof manifest?.displayName === 'string' && manifest.displayName.length > 0
+    ? manifest.displayName
+    : 'Tessera browser smoke';
+}
+
 function validateManifest(manifest) {
   if (!manifest) return;
 
@@ -186,8 +192,8 @@ function checkUnique(seen, id, label) {
   }
 }
 
-function printResults() {
-  console.log('Tessera browser smoke manifest');
+function printResults(manifest) {
+  console.log(`${getDisplayName(manifest)} manifest`);
   console.log(`manifest: ${manifestPath}`);
 
   for (const message of passes) {
@@ -205,7 +211,7 @@ validateManifest(manifest);
 if (shouldList && manifest && failures.length === 0) {
   console.log(JSON.stringify(flattenScenarios(manifest), null, 2));
 } else {
-  printResults();
+  printResults(manifest);
 }
 
 if (failures.length > 0) {

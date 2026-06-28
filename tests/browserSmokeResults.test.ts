@@ -33,34 +33,33 @@ function writeText(root: string, path: string, text: string): void {
   writeFileSync(fullPath, text);
 }
 
-function writeManifest(root: string, scenarios: RequiredScenario[]): void {
+function writeManifest(root: string, scenarios: RequiredScenario[], displayName?: string): void {
+  const manifest = {
+    schemaVersion: 1,
+    ...(displayName ? { displayName } : {}),
+    runtime: {
+      devServerUrl: 'http://127.0.0.1:5173/',
+      resetState: 'clear IndexedDB',
+    },
+    suites: [
+      {
+        id: 'fixture-suite',
+        phase: 'Phase 1',
+        sourceDocument: 'PHASE.md',
+        scenarios: scenarios.map((scenario) => ({
+          id: scenario.id,
+          title: scenario.id,
+          assertions: scenario.assertions,
+          requiredEvidenceTokens: scenario.requiredEvidenceTokens ?? [`evidence ${scenario.id}`],
+        })),
+      },
+    ],
+  };
+
   writeText(
     root,
     'BROWSER_SMOKE_MANIFEST.json',
-    JSON.stringify(
-      {
-        schemaVersion: 1,
-        runtime: {
-          devServerUrl: 'http://127.0.0.1:5173/',
-          resetState: 'clear IndexedDB',
-        },
-        suites: [
-          {
-            id: 'fixture-suite',
-            phase: 'Phase 1',
-            sourceDocument: 'PHASE.md',
-            scenarios: scenarios.map((scenario) => ({
-              id: scenario.id,
-              title: scenario.id,
-              assertions: scenario.assertions,
-              requiredEvidenceTokens: scenario.requiredEvidenceTokens ?? [`evidence ${scenario.id}`],
-            })),
-          },
-        ],
-      },
-      null,
-      2,
-    ),
+    JSON.stringify(manifest, null, 2),
   );
 }
 
@@ -211,6 +210,25 @@ test('browser smoke results writes a pending template that cannot pass validatio
   assert.ok(validation.status !== 0, output);
   assert.ok(output.includes('Smoke scenario failed: first'));
   assert.ok(output.includes('Smoke result evidence must include manifest evidence tokens: first'));
+});
+
+test('browser smoke results uses the manifest display name in human-readable output', () => {
+  const root = createFixture('display-name');
+  writeManifest(root, [{ id: 'first', assertions: ['a'], requiredEvidenceTokens: ['specific evidence'] }], 'Fixture desktop smoke');
+  writeResult(root, [{ id: 'first', status: 'passed', assertions: ['a'], evidence: ['specific evidence'] }]);
+
+  const result = runResults(['--manifest', 'BROWSER_SMOKE_MANIFEST.json', '--result', 'smoke-results.json'], root);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(result.stdout.includes('Fixture desktop smoke results'));
+
+  const writeTemplate = runResults(
+    ['--manifest', 'BROWSER_SMOKE_MANIFEST.json', '--write-template', 'template.json'],
+    root,
+  );
+
+  assert.equal(writeTemplate.status, 0, writeTemplate.stderr || writeTemplate.stdout);
+  assert.ok(writeTemplate.stdout.includes('Wrote Fixture desktop smoke result template: template.json'));
 });
 
 test('browser smoke results accepts a complete passing result file', () => {

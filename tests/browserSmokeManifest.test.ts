@@ -88,6 +88,10 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
 });
 
 test('Tauri desktop smoke manifest lists required desktop promotion scenarios', () => {
+  const validation = runManifest(['--file', 'TAURI_DESKTOP_SMOKE_MANIFEST.json']);
+  assert.equal(validation.status, 0, validation.stderr || validation.stdout);
+  assert.ok(validation.stdout.includes('Tessera Tauri desktop smoke manifest'));
+
   const result = runManifest(['--file', 'TAURI_DESKTOP_SMOKE_MANIFEST.json', '--list']);
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
