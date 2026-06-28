@@ -18,7 +18,7 @@ test('toolbar exposes grouped command menus while keeping document status visibl
     assert.ok(toolbarSource.includes(`label="${group}"`), `${group} menu should be present`);
   }
 
-  for (const command of ['New Doc', 'New Canvas', 'Open', 'Save', 'Undo', 'Redo', 'Delete', 'Split Text Block', 'Text', 'Formula', 'Rectangle', 'Line', 'Arrow', 'Reset Zoom']) {
+  for (const command of ['New Doc', 'New Canvas', 'Open', 'Save', 'Undo', 'Redo', 'Delete', 'Split Text Block', 'Arrange Nearby Text Blocks', 'Text', 'Formula', 'Rectangle', 'Line', 'Arrow', 'Reset Zoom']) {
     assert.ok(toolbarSource.includes(`label="${command}"`), `${command} command should be present`);
   }
 

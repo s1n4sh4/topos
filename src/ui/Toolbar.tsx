@@ -20,10 +20,12 @@ interface ToolbarProps {
   onNewDoc: () => void;
   onNewCanvas: () => void;
   onSplitTextBlock: () => void;
+  onArrangeNearbyTextBlocks: () => void;
   onOpenDocument: () => void;
   onSaveDocument: () => void;
   canStartNewDocument: boolean;
   canSplitTextBlock: boolean;
+  canArrangeNearbyTextBlocks: boolean;
 }
 
 interface ToolbarMenuProps {
@@ -116,10 +118,12 @@ export function Toolbar({
   onNewDoc,
   onNewCanvas,
   onSplitTextBlock,
+  onArrangeNearbyTextBlocks,
   onOpenDocument,
   onSaveDocument,
   canStartNewDocument,
   canSplitTextBlock,
+  canArrangeNearbyTextBlocks,
 }: ToolbarProps) {
   useSyncExternalStore(dispatcher.onStackChange, dispatcher.getStackKey, dispatcher.getStackKey);
   const canUndo = dispatcher.canUndo();
@@ -239,6 +243,13 @@ export function Toolbar({
             closeMenu={closeMenu}
             disabled={!canSplitTextBlock}
             title={canSplitTextBlock ? 'Split the selected text block into two editable objects' : 'Select one text block with at least two non-empty paragraphs'}
+          />
+          <MenuItem
+            label="Arrange Nearby Text Blocks"
+            onClick={onArrangeNearbyTextBlocks}
+            closeMenu={closeMenu}
+            disabled={!canArrangeNearbyTextBlocks}
+            title={canArrangeNearbyTextBlocks ? 'Align nearby text blocks into consistent columns' : 'Select a text block with nearby text blocks'}
           />
         </ToolbarMenu>
         <ToolbarMenu label="Insert" openMenu={openMenu} setOpenMenu={setOpenMenu}>

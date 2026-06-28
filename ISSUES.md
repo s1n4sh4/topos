@@ -304,14 +304,16 @@
   `180x110`. `PHASE3_VERIFICATION.md`, `BROWSER_SMOKE_MANIFEST.json`, and
   `BROWSER_SMOKE_RESULTS.json` record the smoke evidence.
 
-## Open
-
 ### TESS-015 — 自动整理周围 text block
 
-- Status: open
-- 完成状态: [ ] 未完成
+- Status: done
+- 完成状态: [x] 已完成
 - Phase: Product direction
 - Source: User report 2026-06-28
 - Summary: 用户希望增加自动整理周围 text block 的功能，让散落在附近的文字块看起来更规整。
 - Expected: 选中一个或多个 text block 后，可触发“整理周围文本块”命令；系统只影响附近 text block，保持大致空间关系，把它们对齐到统一间距/列宽，避免明显重叠或歪斜，并通过命令层一次性提交，支持 undo/redo。
 - Notes: 第一版不做持续自动整理，避免用户拖动或编辑后位置突然变化。建议入口放在顶部多级菜单中，例如 `Edit -> Arrange Nearby Text Blocks`。后续可再扩展为“整理当前视口”或“整理全部 text block”。默认整理范围是当前选中对象附近；默认整理方式是网格/列宽对齐，尽量保持相对位置，不做语义重排；默认触发方式是手动菜单命令；第一版只整理 `text` block，不移动公式、形状、线条、嵌入对象，除非以后单独扩展。
+- Fix: `codex/phase2-arrange-text-blocks-core` adds a pure nearby-text arrangement planner, a command-layer `arrangeTextBlocks` mutation that updates multiple text placements in one Yjs undo step, and an `Edit -> Arrange Nearby Text Blocks` menu command that is enabled only when selected text has nearby text peers.
+- Verification: `npm run typecheck`, `npm run test`, `npm run issues:gate`, `npm run foundation:gate`, `npm run tauri:gate`, and `git diff --check` cover planner scope, command-layer undo granularity, menu discoverability, issue registry consistency, and pre-scaffold Tauri boundary checks. Playwright on `http://127.0.0.1:5175/` verified selecting the seed text, using `Edit -> Split Text Block`, then `Edit -> Arrange Nearby Text Blocks`: the arrange item was enabled, the second text block moved from `top=148` to `top=156`, and Undo restored it to `top=148`. No Tauri dependencies or real `src-tauri/` are added.
+
+## Open

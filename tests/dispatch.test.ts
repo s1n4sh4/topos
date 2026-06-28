@@ -14,7 +14,7 @@ function rect(id: string): Obj {
   return { id, type: 'rect', x: 0, y: 0, w: 100, h: 80, stroke: '#111', fill: '#fff' };
 }
 
-function text(id: string, content: string): Obj {
+function text(id: string, content: string): Extract<Obj, { type: 'text' }> {
   return { id, type: 'text', x: 0, y: 0, w: 160, content: textDocFromString(content) };
 }
 
@@ -118,6 +118,43 @@ test('moveObjects moves arrows by both endpoints', () => {
   equal(moved.y1, 10);
   equal(moved.x2, 35);
   equal(moved.y2, 30);
+  store.destroy();
+});
+
+test('arrangeTextBlocks updates text placements and undoes as one command', () => {
+  const { store, dispatcher } = createTestStore();
+  dispatcher.dispatch({ kind: 'addObject', obj: { ...text('a', 'Alpha'), x: 10, y: 20, w: 160 } });
+  dispatcher.dispatch({ kind: 'addObject', obj: { ...text('b', 'Beta'), x: 260, y: 30, w: 180 } });
+  dispatcher.dispatch({ kind: 'addObject', obj: rect('shape') });
+
+  dispatcher.dispatch({
+    kind: 'arrangeTextBlocks',
+    placements: [
+      { id: 'a', x: 10, y: 20, w: 240 },
+      { id: 'b', x: 10, y: 64, w: 240 },
+      { id: 'shape', x: 10, y: 120, w: 240 },
+    ],
+  });
+
+  const first = store.getSnapshot().objects.get('a');
+  const second = store.getSnapshot().objects.get('b');
+  const shape = store.getSnapshot().objects.get('shape');
+  ok(first && first.type === 'text');
+  ok(second && second.type === 'text');
+  ok(shape && shape.type === 'rect');
+  equal(first.w, 240);
+  equal(second.x, 10);
+  equal(second.y, 64);
+  equal(shape.x, 0);
+
+  dispatcher.undo();
+  const firstRestored = store.getSnapshot().objects.get('a');
+  const secondRestored = store.getSnapshot().objects.get('b');
+  ok(firstRestored && firstRestored.type === 'text');
+  ok(secondRestored && secondRestored.type === 'text');
+  equal(firstRestored.w, 160);
+  equal(secondRestored.x, 260);
+  equal(secondRestored.y, 30);
   store.destroy();
 });
 

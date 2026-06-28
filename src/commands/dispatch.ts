@@ -71,6 +71,14 @@ export class CommandDispatcher {
         }
         return;
       }
+      case 'arrangeTextBlocks': {
+        for (const placement of cmd.placements) {
+          const obj = objects.get(placement.id);
+          if (!obj || obj.type !== 'text') continue;
+          objects.set(placement.id, { ...obj, x: placement.x, y: placement.y, w: placement.w });
+        }
+        return;
+      }
       case 'resizeObject': {
         const obj = objects.get(cmd.id);
         if (!obj || (obj.type !== 'rect' && obj.type !== 'ellipse')) return;
