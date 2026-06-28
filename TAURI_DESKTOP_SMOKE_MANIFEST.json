@@ -63,7 +63,7 @@
             "Phase 1 interaction tests still pass",
             "Phase 2 interaction smoke still passes before desktop file work is promoted",
             "Phase 3 interaction polish smoke still passes before desktop file work is promoted",
-            "runner output should"
+            "runner output should start from `npm run browser:smoke:template` and be validated with `npm run browser:smoke:results -- --result <file>`"
           ],
           "assertions": [
             "Phase 1 interaction browser smoke results pass before desktop promotion",

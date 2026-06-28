@@ -265,6 +265,11 @@ test('Tauri scaffold plan lists planned files and package changes', () => {
       'approval desktop smoke documented: Phase 3 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass',
     ),
   );
+  assert.ok(
+    validationResult.stdout.includes(
+      'approval desktop smoke documented: browser smoke runner output starts from `npm run browser:smoke:template` and is validated with `npm run browser:smoke:results -- --result <file>`',
+    ),
+  );
 
   const files = JSON.parse(filesResult.stdout) as PlannedScaffoldFile[];
   const packageChanges = JSON.parse(packageResult.stdout) as PlannedPackageChanges;

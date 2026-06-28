@@ -113,6 +113,7 @@ The first scaffold slice is not promotable until this scope is checked:
 - `Phase 1 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass`
 - `Phase 2 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass`
 - `Phase 3 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass`
+- browser smoke runner output starts from `npm run browser:smoke:template` and is validated with `npm run browser:smoke:results -- --result <file>`
 
 ## Non-Goals
 

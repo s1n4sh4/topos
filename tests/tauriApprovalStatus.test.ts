@@ -202,6 +202,11 @@ test('Tauri approval packet prints the scoped scaffold handoff', () => {
   assert.ok(result.stdout.includes('npm run tauri:gate'));
   assert.ok(result.stdout.includes('npm run tauri:dev'));
   assert.ok(result.stdout.includes('Phase 3 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass'));
+  assert.ok(
+    result.stdout.includes(
+      'browser smoke runner output starts from `npm run browser:smoke:template` and is validated with `npm run browser:smoke:results -- --result <file>`',
+    ),
+  );
   assert.ok(result.stdout.includes('plugin loading'));
 });
 

@@ -277,6 +277,11 @@ test('Tauri desktop smoke results lists and templates required desktop scenarios
       'Phase 3 interaction polish smoke still passes before desktop file work is promoted',
     ),
   );
+  assert.ok(
+    browserRegression.requiredEvidenceTokens.includes(
+      'runner output should start from `npm run browser:smoke:template` and be validated with `npm run browser:smoke:results -- --result <file>`',
+    ),
+  );
 });
 
 test('browser smoke results rejects malformed manifest scenarios before listing or templating', () => {

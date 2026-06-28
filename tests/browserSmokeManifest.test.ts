@@ -195,6 +195,11 @@ test('Tauri desktop smoke manifest lists required desktop promotion scenarios', 
     ),
   );
   assert.ok(
+    browserRegression.requiredEvidenceTokens.includes(
+      'runner output should start from `npm run browser:smoke:template` and be validated with `npm run browser:smoke:results -- --result <file>`',
+    ),
+  );
+  assert.ok(
     browserRegression.assertions.includes(
       'Phase 3 interaction polish browser smoke results pass before desktop promotion',
     ),
