@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "runtime": {
+    "devServerUrl": "tauri://localhost launched by npm run tauri:dev",
+    "resetState": "start from a clean .tessera fixture and no unsaved dirty document"
+  },
+  "suites": [
+    {
+      "id": "tauri-desktop-mvp",
+      "phase": "Tauri Desktop MVP",
+      "sourceDocument": "TAURI_PLAN.md",
+      "scenarios": [
+        {
+          "id": "tauri-shell-launch-native-bridge",
+          "title": "Desktop shell launch and native bridge",
+          "requiredEvidenceTokens": [
+            "`npm run tauri:gate` passes before and after the scaffold exists.",
+            "Tauri mode enables Open and Save As through the installed native bridge.",
+            "Tauri bootstrap installs the bridge before `App` constructs"
+          ],
+          "assertions": [
+            "tauri gate passes before desktop smoke",
+            "npm run tauri:dev launches the desktop shell",
+            "Tauri runtime installs the native file bridge before React mounts",
+            "Tauri mode enables Open and Save As through the installed native bridge"
+          ]
+        },
+        {
+          "id": "tauri-save-as-clean-roundtrip",
+          "title": "Save As clean state and document roundtrip",
+          "requiredEvidenceTokens": [
+            "New document starts as untitled and dirty only after a model mutation.",
+            "Save As writes a `.tessera` file and marks the session clean.",
+            "Close/reopen restores the same objects and z-order from the file."
+          ],
+          "assertions": [
+            "new document dirtiness follows model mutations",
+            "Save As writes a .tessera file",
+            "Save As marks the document session clean",
+            "close and reopen restores objects and z-order from the saved file"
+          ]
+        },
+        {
+          "id": "tauri-open-validation-undo-cancel",
+          "title": "Open validation, undo clearing, and picker cancellation",
+          "requiredEvidenceTokens": [
+            "Open validates the file before replacing the scene.",
+            "Open clears undo/redo history from the previous document.",
+            "Native picker cancellation leaves the current dirty document intact."
+          ],
+          "assertions": [
+            "Open validates a .tessera file before replacing the scene",
+            "invalid open does not mutate the active document",
+            "Open clears undo and redo history from the previous document",
+            "native picker cancellation leaves the current dirty document intact"
+          ]
+        },
+        {
+          "id": "tauri-browser-smoke-regression",
+          "title": "Browser interaction smoke regression during desktop promotion",
+          "requiredEvidenceTokens": [
+            "Phase 1 interaction tests still pass",
+            "Phase 2 interaction smoke still passes before desktop file work is promoted",
+            "runner output should"
+          ],
+          "assertions": [
+            "Phase 1 interaction browser smoke results pass before desktop promotion",
+            "Phase 2 interaction browser smoke results pass before desktop promotion",
+            "browser smoke results are validated against BROWSER_SMOKE_MANIFEST.json"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -18,6 +18,10 @@
     "tauri:scaffold:plan": "node scripts/tauri-scaffold-plan.mjs",
     "tauri:scaffold:template": "node scripts/tauri-scaffold-template.mjs",
     "tauri:scaffold:materialize": "node scripts/tauri-scaffold-materialize.mjs",
+    "tauri:smoke:manifest": "node scripts/browser-smoke-manifest.mjs --file TAURI_DESKTOP_SMOKE_MANIFEST.json",
+    "tauri:smoke:required": "node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --list-required",
+    "tauri:smoke:results": "node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json",
+    "tauri:smoke:template": "node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --print-template",
     "tauri:readiness": "node scripts/tauri-readiness.mjs",
     "tauri:gate": "node scripts/tauri-readiness.mjs --with-web-gates"
   },

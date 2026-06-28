@@ -99,6 +99,8 @@ Before scaffold approval:
 - `npm run tauri:scaffold:plan`
 - `npm run tauri:scaffold:template`
 - `npm run tauri:scaffold:materialize`
+- `npm run tauri:smoke:manifest`
+- `npm run tauri:smoke:required`
 - `npm run tauri:readiness`
 - `npm run tauri:gate`
 
@@ -112,12 +114,15 @@ The scaffold commit must include the matching `package-lock.json` updates for
 
 `npm run tauri:gate` remains the promotion gate and must pass before merging
 desktop work back into a stable integration branch. It runs the scaffold plan,
-template, and materialize dry-run checks before typecheck, tests, and build.
+template, materialize dry-run, and desktop smoke manifest checks before
+typecheck, tests, and build.
 
 ## Desktop MVP Smoke
 
 The first scaffold is not complete until these checks pass:
 
+- `npm run tauri:smoke:manifest`
+- `npm run tauri:smoke:required`
 - `npm run tauri:gate`
 - `npm run tauri:dev` launches the desktop shell
 - Save As writes a `.tessera` file and marks the document clean
@@ -133,6 +138,9 @@ The first scaffold is not complete until these checks pass:
   browser mode, with runner output started from `npm run browser:smoke:template`
   and validated by
   `npm run browser:smoke:results -- --result <file>`
+
+Desktop smoke runner output should start from `npm run tauri:smoke:template`
+and be validated with `npm run tauri:smoke:results -- --result <file>`.
 
 ## Non-Goals
 

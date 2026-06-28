@@ -142,6 +142,35 @@ test('browser smoke results prints a pending result template from the real manif
   ]);
 });
 
+test('Tauri desktop smoke results lists and templates required desktop scenarios', () => {
+  const listResult = runResults(['--manifest', 'TAURI_DESKTOP_SMOKE_MANIFEST.json', '--list-required']);
+  assert.equal(listResult.status, 0, listResult.stderr || listResult.stdout);
+  const scenarios = JSON.parse(listResult.stdout) as RequiredScenario[];
+
+  assert.deepEqual(
+    scenarios.map((scenario) => scenario.id),
+    [
+      'tauri-shell-launch-native-bridge',
+      'tauri-save-as-clean-roundtrip',
+      'tauri-open-validation-undo-cancel',
+      'tauri-browser-smoke-regression',
+    ],
+  );
+
+  const templateResult = runResults(['--manifest', 'TAURI_DESKTOP_SMOKE_MANIFEST.json', '--print-template']);
+  assert.equal(templateResult.status, 0, templateResult.stderr || templateResult.stdout);
+  const template = JSON.parse(templateResult.stdout) as {
+    runner: { devServerUrl: string };
+    results: Array<{ id: string; status: string; requiredEvidenceTokens: string[] }>;
+  };
+
+  assert.equal(template.runner.devServerUrl, 'tauri://localhost launched by npm run tauri:dev');
+  assert.equal(template.results.length, 4);
+  assert.equal(template.results[0]?.id, 'tauri-shell-launch-native-bridge');
+  assert.equal(template.results[0]?.status, 'pending');
+  assert.ok(template.results[0]?.requiredEvidenceTokens.includes('Tauri mode enables Open and Save As through the installed native bridge.'));
+});
+
 test('browser smoke results writes a pending template that cannot pass validation unchanged', () => {
   const root = createFixture('template');
   writeManifest(root, [{ id: 'first', assertions: ['a'], requiredEvidenceTokens: ['specific evidence'] }]);

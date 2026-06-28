@@ -31,6 +31,8 @@ older broad Phase 2/3 prototype branch.
   `codex/tauri-promotion-gate-hardening`
 - Current Tauri scaffold drift gate:
   `codex/tauri-scaffold-drift-gate`
+- Current Tauri desktop smoke gate:
+  `codex/tauri-desktop-smoke-gate`
 - Current Phase 1 Tauri-gate verification:
   `codex/phase1-tauri-gate-verification`
 - Current Phase 1 strict-boundary gate:
@@ -87,12 +89,13 @@ older broad Phase 2/3 prototype branch.
 | `codex/tauri-scaffold-materialize-gate` | verified separately | Adds `npm run tauri:scaffold:materialize`, a dry-run-by-default scaffold copier that lists planned template writes and `package.json` changes. Actual writes require `--apply --approval-token APPLY_TAURI_SCAFFOLD`; existing destination files are never overwritten, and package conflicts fail before file writes. Verified with `npm run tauri:scaffold:materialize -- --list`, `npm run tauri:scaffold:plan`, `npm run tauri:readiness`, `npm run test`, and `npm run foundation:gate`. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-promotion-gate-hardening` | verified separately | Tightens `npm run tauri:gate` so the promotion gate runs Tauri scaffold plan, template, and materialize dry-run checks before typecheck, tests, and build. Adds `node scripts/tauri-readiness.mjs --list-gate` so tests can lock the gate order without recursively running the full gate. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-scaffold-drift-gate` | verified separately | Tightens `npm run tauri:scaffold:materialize` dry-run so that, once planned scaffold files or package entries exist, it rejects file drift from `templates/tauri-scaffold/` and package value drift from `TAURI_SCAFFOLD_PLAN.json`. No Tauri dependencies or real `src-tauri/` are added. |
+| `codex/tauri-desktop-smoke-gate` | verified separately | Adds `TAURI_DESKTOP_SMOKE_MANIFEST.json` plus `npm run tauri:smoke:manifest`, `npm run tauri:smoke:required`, `npm run tauri:smoke:template`, and `npm run tauri:smoke:results` so desktop shell, native file bridge, Save As/open/cancel, roundtrip, and browser regression smokes are a checked artifact before real scaffold promotion. `npm run foundation:gate` and `npm run tauri:gate` run the manifest and required-scenario contract checks. No Tauri dependencies or real `src-tauri/` are added. |
 
 ## Foundation Gate Integration
 
 | Branch | Status | Verification |
 | --- | --- | --- |
-| `codex/phase1-2-foundation-gates` | current foundation integration | Merges `codex/phase1-strict-boundary-gate`, `codex/phase2-hotpath-hardening`, and `codex/tauri-readiness-gate` onto `codex/phase2-interaction-regression-verification`. `npm run foundation:gate` runs strict boundary audit, interaction hot-path audit, browser smoke manifest validation, browser smoke result contract validation, Tauri scaffold dry-run plan validation, Tauri scaffold template validation, Tauri scaffold materialize dry-run, typecheck, tests, build, and Tauri readiness; `npm run tauri:gate` remains the scaffold promotion gate. |
+| `codex/phase1-2-foundation-gates` | current foundation integration | Merges `codex/phase1-strict-boundary-gate`, `codex/phase2-hotpath-hardening`, and `codex/tauri-readiness-gate` onto `codex/phase2-interaction-regression-verification`. `npm run foundation:gate` runs strict boundary audit, interaction hot-path audit, browser smoke manifest validation, browser smoke result contract validation, Tauri scaffold dry-run plan validation, Tauri scaffold template validation, Tauri scaffold materialize dry-run, Tauri desktop smoke manifest validation, Tauri desktop smoke result contract validation, typecheck, tests, build, and Tauri readiness; `npm run tauri:gate` remains the scaffold promotion gate. |
 
 ## Next Candidate Slices
 

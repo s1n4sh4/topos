@@ -89,6 +89,8 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   - run `npm run tauri:scaffold:plan`
   - run `npm run tauri:scaffold:template`
   - run `npm run tauri:scaffold:materialize`
+  - run `npm run tauri:smoke:manifest`
+  - run `npm run tauri:smoke:required`
   - run `npm run tauri:readiness`
   - run `npm run tauri:gate`
   - this checks Node.js, npm, Rust compiler, Cargo, optional rustup, macOS
@@ -116,9 +118,14 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   planned package entries exist, the dry-run also rejects drift from the
   templates and planned package values.
 - `npm run tauri:gate` is the promotion gate. It runs the scaffold plan,
-  template, and materialize dry-run checks before typecheck, tests, and build,
-  so the Tauri scaffold boundary stays checked from one entry point before and
-  after the real scaffold exists.
+  template, materialize dry-run, and desktop smoke manifest checks before
+  typecheck, tests, and build, so the Tauri scaffold boundary stays checked
+  from one entry point before and after the real scaffold exists.
+- `TAURI_DESKTOP_SMOKE_MANIFEST.json` tracks the desktop smoke scope. The
+  manifest can be checked with `npm run tauri:smoke:manifest`; required
+  scenarios can be listed with `npm run tauri:smoke:required`; pending runner
+  output starts from `npm run tauri:smoke:template` and is validated with
+  `npm run tauri:smoke:results -- --result <file>`.
 - Add `src-tauri/` and the Tauri frontend packages.
 - Update `package-lock.json` in the same scaffold slice; `npm run
   tauri:readiness` rejects Tauri lockfile entries before scaffold approval and
@@ -131,6 +138,8 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 
 ## Desktop MVP Gates
 
+- `npm run tauri:smoke:manifest` passes.
+- `npm run tauri:smoke:required` lists every required desktop smoke scenario.
 - `npm run tauri:gate` passes before and after the scaffold exists.
 - New document starts as untitled and dirty only after a model mutation.
 - The toolbar's dirty indicator follows `DocumentSession`, not ad hoc UI state.

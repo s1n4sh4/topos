@@ -87,6 +87,25 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
   assert.ok(scenarios.every((scenario) => scenario.assertions.length > 0));
 });
 
+test('Tauri desktop smoke manifest lists required desktop promotion scenarios', () => {
+  const result = runManifest(['--file', 'TAURI_DESKTOP_SMOKE_MANIFEST.json', '--list']);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const scenarios = JSON.parse(result.stdout) as ListedScenario[];
+
+  assert.deepEqual(
+    scenarios.map((scenario) => scenario.id),
+    [
+      'tauri-shell-launch-native-bridge',
+      'tauri-save-as-clean-roundtrip',
+      'tauri-open-validation-undo-cancel',
+      'tauri-browser-smoke-regression',
+    ],
+  );
+  assert.ok(scenarios.every((scenario) => scenario.phase === 'Tauri Desktop MVP'));
+  assert.ok(scenarios.every((scenario) => scenario.sourceDocument === 'TAURI_PLAN.md'));
+});
+
 test('browser smoke manifest rejects duplicate scenario ids', () => {
   const root = createFixture('duplicate-scenarios');
   const scenario = {

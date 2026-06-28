@@ -10,6 +10,8 @@ const steps = [
   ['Tauri scaffold plan', 'npm', ['run', 'tauri:scaffold:plan']],
   ['Tauri scaffold template', 'npm', ['run', 'tauri:scaffold:template']],
   ['Tauri scaffold materialize dry-run', 'npm', ['run', 'tauri:scaffold:materialize']],
+  ['Tauri desktop smoke manifest', 'npm', ['run', 'tauri:smoke:manifest']],
+  ['Tauri desktop smoke result contract', 'npm', ['run', 'tauri:smoke:required']],
   ['typecheck', 'npm', ['run', 'typecheck']],
   ['tests', 'npm', ['run', 'test']],
   ['build', 'npm', ['run', 'build']],
