@@ -58,6 +58,7 @@ function writePackageJson(root: string, options: FixtureOptions): void {
     build: 'tsc --noEmit && vite build',
     typecheck: 'tsc --noEmit',
     test: 'node --test',
+    'issues:gate': 'node scripts/issues-gate.mjs',
     preview: 'vite preview',
     'browser:smoke:manifest': 'node scripts/browser-smoke-manifest.mjs',
     'browser:smoke:results': 'node scripts/browser-smoke-results.mjs',
@@ -388,6 +389,7 @@ test('Tauri promotion gate includes scaffold dry-run checks before web gates', (
   assert.deepEqual(
     commands.map((entry) => `${entry.command} ${entry.args.join(' ')}`),
     [
+      'npm run issues:gate',
       'npm run tauri:scaffold:plan',
       'npm run tauri:scaffold:template',
       'npm run tauri:scaffold:materialize',

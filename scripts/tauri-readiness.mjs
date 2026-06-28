@@ -93,6 +93,7 @@ const scaffoldTokenChecks = [
 ];
 
 const promotionGateCommands = [
+  ['npm', ['run', 'issues:gate']],
   ['npm', ['run', 'tauri:scaffold:plan']],
   ['npm', ['run', 'tauri:scaffold:template']],
   ['npm', ['run', 'tauri:scaffold:materialize']],
@@ -227,6 +228,7 @@ function checkPackage(packageJson) {
     'build',
     'typecheck',
     'test',
+    'issues:gate',
     'browser:smoke:manifest',
     'browser:smoke:results',
     'browser:smoke:template',
