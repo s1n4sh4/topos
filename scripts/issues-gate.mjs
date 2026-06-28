@@ -112,7 +112,7 @@ function validatePhaseIntegrationCandidates() {
 
   const registeredText = phaseIntegrationText.slice(0, markerIndex);
   const candidateText = phaseIntegrationText.slice(markerIndex);
-  const registeredBranches = new Set(branchRefsIn(registeredText));
+  const registeredBranches = new Set(registeredBranchRefsIn(registeredText));
   const seenCandidates = new Set();
   const candidateBranches = branchRefsIn(candidateText);
 
@@ -169,6 +169,25 @@ function parseIssues(text) {
 
 function branchRefsIn(text) {
   return [...text.matchAll(/`(codex\/[^`]+)`/g)].map((branchMatch) => branchMatch[1]);
+}
+
+function registeredBranchRefsIn(text) {
+  const refs = [];
+
+  for (const line of text.split('\n')) {
+    const trimmed = line.trimStart();
+    if (trimmed.startsWith('|')) {
+      const firstCell = trimmed.split('|')[1] ?? '';
+      refs.push(...branchRefsIn(firstCell));
+      continue;
+    }
+
+    if (/^\s*-\s/.test(line) || /^`codex\/[^`]+`$/.test(line.trim())) {
+      refs.push(...branchRefsIn(line));
+    }
+  }
+
+  return refs;
 }
 
 function sectionFor(text, issueIndex) {

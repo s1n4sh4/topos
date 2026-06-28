@@ -63,7 +63,7 @@ test('issue registry gate accepts the current issue list and browser smoke manif
   assert.ok(result.stdout.includes('browser smoke scenario links done issue: phase2-text-content-hit-target -> TESS-013'));
   assert.ok(result.stdout.includes('browser smoke scenario links done issue: phase3-resize-handle-admission -> TESS-014'));
   assert.ok(result.stdout.includes('TESS-014 has verification'));
-  assert.ok(result.stdout.includes('next candidate branch not already registered: codex/tauri-scaffold-approval-decision'));
+  assert.ok(result.stdout.includes('next candidate branch not already registered: codex/tauri-scaffold-real-materialization'));
 });
 
 test('issue registry gate rejects done Phase 2 issues missing browser smoke coverage', () => {
@@ -190,4 +190,59 @@ test('issue registry gate rejects stale next-candidate branches already register
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('next candidate branch is already registered before Next Candidate Slices: codex/current-branch'));
+});
+
+test('issue registry gate allows next-candidate branches mentioned only in verification prose', () => {
+  const root = tempRoot('candidate-prose');
+  const issuesPath = join(root, 'ISSUES.md');
+  const phaseIntegrationPath = join(root, 'PHASE_INTEGRATION.md');
+  const manifestPath = writeManifest(root, []);
+
+  writeFileSync(
+    issuesPath,
+    `# Topos Issue List
+
+## Open
+
+### TESS-099 - Fixture open
+
+- Status: open
+- Phase: Phase 3
+- Source: \`codex/current-branch\`
+- Summary: Fixture summary.
+- Expected: Fixture expected.
+`,
+  );
+  writeFileSync(
+    phaseIntegrationPath,
+    `# Topos Clean Phase Integration
+
+## Branches
+
+- Current fixture: \`codex/current-branch\`
+
+## Tauri Verification Slices
+
+| Slice | Status | Verification |
+| --- | --- | --- |
+| \`codex/guard-branch\` | verified separately | The guarded apply branch is \`codex/future-branch\`, but this prose mention is not a completed slice registration. |
+
+## Next Candidate Slices
+
+- \`codex/future-branch\`, valid future candidate.
+`,
+  );
+
+  const result = runGate([
+    '--issues',
+    issuesPath,
+    '--phase-integration',
+    phaseIntegrationPath,
+    '--manifest',
+    manifestPath,
+  ]);
+  const output = result.stdout + result.stderr;
+
+  assert.equal(result.status, 0, output);
+  assert.ok(output.includes('next candidate branch not already registered: codex/future-branch'));
 });
