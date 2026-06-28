@@ -145,6 +145,38 @@ function checkPackageConflicts(packageJson, packageRows) {
   }
 }
 
+function checkExistingDestinationMatchesTemplate(row) {
+  if (!row.destinationExists || !row.templateExists) return;
+
+  if (!fileExists(row.destinationPath)) {
+    fail(`destination is not a file: ${row.destinationPath}`);
+    return;
+  }
+
+  if (readText(row.destinationPath) === readText(row.templatePath)) {
+    pass(`destination matches template: ${row.destinationPath}`);
+  } else {
+    fail(`destination differs from template: ${row.destinationPath}`);
+  }
+}
+
+function checkExistingPackageValues(packageJson, packageRows) {
+  if (!isRecord(packageJson)) return;
+
+  for (const row of packageRows) {
+    const section = packageJson[row.section];
+    if (!isRecord(section) || section[row.name] === undefined) {
+      continue;
+    }
+
+    if (section[row.name] === row.value) {
+      pass(`package matches plan: ${row.section}.${row.name}`);
+    } else {
+      fail(`package ${row.section}.${row.name} already exists with a different value`);
+    }
+  }
+}
+
 function applyPackageChanges(packageJson, packageRows) {
   if (!isRecord(packageJson)) return;
 
@@ -221,9 +253,17 @@ function printResults(rows, packageRows) {
 const plan = readJson(planPath);
 const rows = createMaterializationPlan(plan);
 const packageRows = checkPackageChanges(plan) ?? [];
+const targetPackageJson = fileExists(packagePath) ? readJson(packagePath) : null;
+
+if (failures.length === 0 && !shouldApply) {
+  for (const row of rows) {
+    checkExistingDestinationMatchesTemplate(row);
+  }
+  checkExistingPackageValues(targetPackageJson, packageRows);
+}
 
 if (failures.length === 0 && shouldApply) {
-  const packageJson = readTargetPackageJson();
+  const packageJson = targetPackageJson ?? readTargetPackageJson();
   if (failures.length === 0) {
     applyRows(rows, packageRows, packageJson);
   }

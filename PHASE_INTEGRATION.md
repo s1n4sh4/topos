@@ -29,6 +29,8 @@ older broad Phase 2/3 prototype branch.
   `codex/tauri-scaffold-materialize-gate`
 - Current Tauri promotion gate hardening:
   `codex/tauri-promotion-gate-hardening`
+- Current Tauri scaffold drift gate:
+  `codex/tauri-scaffold-drift-gate`
 - Current Phase 1 Tauri-gate verification:
   `codex/phase1-tauri-gate-verification`
 - Current Phase 1 strict-boundary gate:
@@ -84,6 +86,7 @@ older broad Phase 2/3 prototype branch.
 | `codex/tauri-scaffold-template-gate` | verified separately | Adds `templates/tauri-scaffold/` with the planned `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`, `src-tauri/src/lib.rs`, and `src/main.tauri.tsx` contents, plus `npm run tauri:scaffold:template` to verify those templates against `TAURI_SCAFFOLD_PLAN.json`. Verified with `npm run tauri:scaffold:template`, `npm run tauri:scaffold:plan`, `npm run tauri:readiness`, `npm run test` (63/63), and `npm run foundation:gate`. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-scaffold-materialize-gate` | verified separately | Adds `npm run tauri:scaffold:materialize`, a dry-run-by-default scaffold copier that lists planned template writes and `package.json` changes. Actual writes require `--apply --approval-token APPLY_TAURI_SCAFFOLD`; existing destination files are never overwritten, and package conflicts fail before file writes. Verified with `npm run tauri:scaffold:materialize -- --list`, `npm run tauri:scaffold:plan`, `npm run tauri:readiness`, `npm run test`, and `npm run foundation:gate`. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-promotion-gate-hardening` | verified separately | Tightens `npm run tauri:gate` so the promotion gate runs Tauri scaffold plan, template, and materialize dry-run checks before typecheck, tests, and build. Adds `node scripts/tauri-readiness.mjs --list-gate` so tests can lock the gate order without recursively running the full gate. No Tauri dependencies or real `src-tauri/` are added. |
+| `codex/tauri-scaffold-drift-gate` | verified separately | Tightens `npm run tauri:scaffold:materialize` dry-run so that, once planned scaffold files or package entries exist, it rejects file drift from `templates/tauri-scaffold/` and package value drift from `TAURI_SCAFFOLD_PLAN.json`. No Tauri dependencies or real `src-tauri/` are added. |
 
 ## Foundation Gate Integration
 

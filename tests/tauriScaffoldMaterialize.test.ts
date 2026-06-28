@@ -213,3 +213,65 @@ test('Tauri scaffold materialize refuses package conflicts before writing files'
   assert.equal(readFileSync(join(root, 'out/package.json'), 'utf8').includes('"@tauri-apps/cli"'), false);
   assert.equal(existsSync(join(root, 'out/src-tauri/Cargo.toml')), false);
 });
+
+test('Tauri scaffold materialize dry-run validates existing scaffold files and package values', () => {
+  const root = createFixture('dry-run-existing-match');
+  writePlan(root);
+  writeTemplates(root);
+  writePackage(root, {
+    scripts: {
+      dev: 'vite',
+      'tauri:dev': 'tauri dev',
+    },
+    dependencies: {
+      react: '19',
+      '@tauri-apps/api': '2',
+    },
+    devDependencies: {
+      '@tauri-apps/cli': '2',
+    },
+  });
+  writeText(root, 'out/src-tauri/Cargo.toml', '[dependencies]\ntauri = "2"\n');
+  writeText(root, 'out/src/main.tauri.tsx', 'bootstrapTesseraTauriApp({ deps: {} });\n');
+
+  const result = runMaterialize(['--target', 'out'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.equal(result.status, 0, output);
+  assert.ok(output.includes('destination matches template: out/src-tauri/Cargo.toml'));
+  assert.ok(output.includes('package matches plan: dependencies.@tauri-apps/api'));
+  assert.ok(output.includes('package matches plan: devDependencies.@tauri-apps/cli'));
+  assert.ok(output.includes('package matches plan: scripts.tauri:dev'));
+});
+
+test('Tauri scaffold materialize dry-run rejects existing scaffold file drift', () => {
+  const root = createFixture('dry-run-file-drift');
+  writePlan(root);
+  writeTemplates(root);
+  writePackage(root);
+  writeText(root, 'out/src-tauri/Cargo.toml', '[dependencies]\ntauri = "1"\n');
+
+  const result = runMaterialize(['--target', 'out'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('destination differs from template: out/src-tauri/Cargo.toml'));
+});
+
+test('Tauri scaffold materialize dry-run rejects package value drift', () => {
+  const root = createFixture('dry-run-package-drift');
+  writePlan(root);
+  writeTemplates(root);
+  writePackage(root, {
+    dependencies: {
+      react: '19',
+      '@tauri-apps/api': '1',
+    },
+  });
+
+  const result = runMaterialize(['--target', 'out'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('package dependencies.@tauri-apps/api already exists with a different value'));
+});

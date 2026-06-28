@@ -11,6 +11,8 @@ that the plan, this file, `TAURI_PLAN.md`, and `package.json` stay aligned.
 tauri:scaffold:materialize` dry-runs the template-to-destination file copy and
 planned `package.json` changes so the approved scaffold can be created
 deterministically.
+Once scaffold files or planned package entries exist, the dry-run also verifies
+that they still match the templates and planned package values.
 
 ## Dependency Boundary
 
