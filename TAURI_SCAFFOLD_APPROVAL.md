@@ -112,6 +112,7 @@ The first scaffold slice is not promotable until this scope is checked:
 - `close/reopen restores object positions, z-order, text, formulas, and shapes`
 - `Phase 1 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass`
 - `Phase 2 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass`
+- `Phase 3 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass`
 
 ## Non-Goals
 

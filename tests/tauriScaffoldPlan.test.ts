@@ -250,13 +250,21 @@ function writePlan(root: string, overrides: Record<string, unknown> = {}): void 
 }
 
 test('Tauri scaffold plan lists planned files and package changes', () => {
+  const validationResult = runPlan([]);
   const filesResult = runPlan(['--list-files']);
   const packageResult = runPlan(['--list-package-changes']);
   const runbookResult = runPlan(['--list-post-approval-runbook']);
 
+  assert.equal(validationResult.status, 0, validationResult.stderr || validationResult.stdout);
   assert.equal(filesResult.status, 0, filesResult.stderr || filesResult.stdout);
   assert.equal(packageResult.status, 0, packageResult.stderr || packageResult.stdout);
   assert.equal(runbookResult.status, 0, runbookResult.stderr || runbookResult.stdout);
+
+  assert.ok(
+    validationResult.stdout.includes(
+      'approval desktop smoke documented: Phase 3 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass',
+    ),
+  );
 
   const files = JSON.parse(filesResult.stdout) as PlannedScaffoldFile[];
   const packageChanges = JSON.parse(packageResult.stdout) as PlannedPackageChanges;

@@ -217,3 +217,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   in `BROWSER_SMOKE_MANIFEST.json`; runner output should start from
   `npm run browser:smoke:template` and be validated with
   `npm run browser:smoke:results -- --result <file>`.
+- Phase 3 interaction polish smoke still passes before desktop file work is
+  promoted: rect/ellipse resize handle admission, fresh-drag handle hiding,
+  selected body-drag handle follow, SE resize, and Undo. The required browser
+  smoke scope is tracked in `BROWSER_SMOKE_MANIFEST.json`; runner output should
+  start from `npm run browser:smoke:template` and be validated with
+  `npm run browser:smoke:results -- --result <file>`.

@@ -62,11 +62,13 @@
           "requiredEvidenceTokens": [
             "Phase 1 interaction tests still pass",
             "Phase 2 interaction smoke still passes before desktop file work is promoted",
+            "Phase 3 interaction polish smoke still passes before desktop file work is promoted",
             "runner output should"
           ],
           "assertions": [
             "Phase 1 interaction browser smoke results pass before desktop promotion",
             "Phase 2 interaction browser smoke results pass before desktop promotion",
+            "Phase 3 interaction polish browser smoke results pass before desktop promotion",
             "browser smoke results are validated against BROWSER_SMOKE_MANIFEST.json"
           ]
         }

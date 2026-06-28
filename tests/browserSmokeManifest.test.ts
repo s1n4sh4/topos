@@ -187,6 +187,18 @@ test('Tauri desktop smoke manifest lists required desktop promotion scenarios', 
   );
   assert.ok(scenarios.every((scenario) => scenario.phase === 'Tauri Desktop MVP'));
   assert.ok(scenarios.every((scenario) => scenario.sourceDocument === 'TAURI_PLAN.md'));
+  const browserRegression = scenarios.find((scenario) => scenario.id === 'tauri-browser-smoke-regression');
+  assert.ok(browserRegression);
+  assert.ok(
+    browserRegression.requiredEvidenceTokens.includes(
+      'Phase 3 interaction polish smoke still passes before desktop file work is promoted',
+    ),
+  );
+  assert.ok(
+    browserRegression.assertions.includes(
+      'Phase 3 interaction polish browser smoke results pass before desktop promotion',
+    ),
+  );
 });
 
 test('browser smoke manifest rejects duplicate scenario ids', () => {

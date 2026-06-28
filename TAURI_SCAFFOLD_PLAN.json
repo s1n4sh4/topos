@@ -128,7 +128,8 @@
     "picker cancellation leaves the current dirty document intact",
     "close/reopen restores object positions, z-order, text, formulas, and shapes",
     "Phase 1 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass",
-    "Phase 2 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass"
+    "Phase 2 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass",
+    "Phase 3 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass"
   ],
   "nonGoals": [
     "plugin loading",

@@ -201,6 +201,7 @@ test('Tauri approval packet prints the scoped scaffold handoff', () => {
   assert.ok(result.stdout.includes('topos_read_text_file(path) -> Result<String, String>'));
   assert.ok(result.stdout.includes('npm run tauri:gate'));
   assert.ok(result.stdout.includes('npm run tauri:dev'));
+  assert.ok(result.stdout.includes('Phase 3 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass'));
   assert.ok(result.stdout.includes('plugin loading'));
 });
 

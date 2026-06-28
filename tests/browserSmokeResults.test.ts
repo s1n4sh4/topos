@@ -270,6 +270,13 @@ test('Tauri desktop smoke results lists and templates required desktop scenarios
   assert.equal(template.results[0]?.id, 'tauri-shell-launch-native-bridge');
   assert.equal(template.results[0]?.status, 'pending');
   assert.ok(template.results[0]?.requiredEvidenceTokens.includes('Tauri mode enables Open and Save As through the installed native bridge.'));
+  const browserRegression = template.results.find((result) => result.id === 'tauri-browser-smoke-regression');
+  assert.ok(browserRegression);
+  assert.ok(
+    browserRegression.requiredEvidenceTokens.includes(
+      'Phase 3 interaction polish smoke still passes before desktop file work is promoted',
+    ),
+  );
 });
 
 test('browser smoke results rejects malformed manifest scenarios before listing or templating', () => {

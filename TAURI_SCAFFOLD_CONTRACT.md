@@ -174,6 +174,10 @@ The first scaffold is not complete until these checks pass:
   browser mode, with runner output started from `npm run browser:smoke:template`
   and validated by
   `npm run browser:smoke:results -- --result <file>`
+- Phase 3 interaction polish smokes from `BROWSER_SMOKE_MANIFEST.json` still
+  pass in browser mode, with runner output started from
+  `npm run browser:smoke:template` and validated by
+  `npm run browser:smoke:results -- --result <file>`
 
 Desktop smoke runner output should start from `npm run tauri:smoke:template`
 and be validated with `npm run tauri:smoke:results -- --result <file>`.

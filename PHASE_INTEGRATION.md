@@ -61,6 +61,8 @@ older broad Phase 2/3 prototype branch.
   `codex/tauri-web-fallback-smoke`
 - Current Tauri fake-native browser smoke:
   `codex/tauri-fake-native-browser-smoke`
+- Current Tauri Phase 3 preflight handoff:
+  `codex/tauri-preflight-phase3-handoff`
 - Current Phase 2/Tauri pre-scaffold integration:
   `codex/phase2-tauri-pre-scaffold-integration`
 - Current Phase 3 resize handle admission:
@@ -211,6 +213,7 @@ older broad Phase 2/3 prototype branch.
 | `codex/tauri-approval-handoff` | verified separately | Adds `npm run tauri:approval:packet`, a read-only handoff that prints the current explicit-approval boundary, planned package changes, scaffold files, native commands, pre-approval gates, post-approval runbook, desktop smoke scope, and non-goals from `TAURI_SCAFFOLD_PLAN.json`. Verified with `npm run tauri:approval:packet`, `npm run tauri:approval:status`, `npm run issues:gate`, `npm run test`, `npm run foundation:gate`, `npm run tauri:gate`, and `git diff --check`. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-web-fallback-smoke` | verified separately | Adds `TAURI_PRE_SCAFFOLD_VERIFICATION.md` and browser smoke manifest coverage proving the pre-scaffold web fallback keeps Open disabled without a native picker, while a model mutation enables Save and Save clears dirty state through the in-memory repository. Verified with Playwright on the Vite dev server, `npm run browser:smoke:manifest`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. No Tauri dependencies or real `src-tauri/` are added. |
 | `codex/tauri-fake-native-browser-smoke` | verified separately | Adds `TAURI_FAKE_NATIVE_VERIFICATION.md` and browser smoke manifest/result coverage proving the pre-scaffold native-bridge path in a real browser: injecting `__TOPOS_NATIVE_FILE_BRIDGE__` before mount enables Open, Save As writes `.topos`, Open loads a native `.topos` path and clears undo history, dirty state disables Open, current-document Save writes the existing path without another Save As picker, and Open cancellation keeps the active document. Verified with Playwright on `http://127.0.0.1:5173/`, `npm run typecheck`, `npm run browser:smoke:manifest`, `npm run browser:smoke:verified`, `npm run test`, `npm run foundation:gate`, `npm run tauri:gate`, and `git diff --check`. No Tauri dependencies or real `src-tauri/` are added. |
+| `codex/tauri-preflight-phase3-handoff` | verified separately | Extends the checked Tauri scaffold plan, approval packet, scaffold contract, Tauri plan, and Tauri desktop smoke handoff so the first real desktop scaffold must also prove Phase 3 browser smokes from `BROWSER_SMOKE_MANIFEST.json` still pass. `tauri-browser-smoke-regression` now carries Phase 3 interaction-polish evidence and assertions into the generated desktop smoke template. Verified with `npm run tauri:scaffold:plan`, `npm run tauri:smoke:manifest`, `npm run tauri:smoke:template`, `npm run tauri:approval:status`, `npm run test`, `npm run issues:gate`, `npm run foundation:gate`, `npm run tauri:gate`, and `git diff --check`. No Tauri dependencies or real `src-tauri/` are added. |
 
 ## Foundation Gate Integration
 
