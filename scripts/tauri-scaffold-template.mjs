@@ -94,7 +94,7 @@ function checkTemplateConfig() {
   const config = readJson(path);
   if (!config) return;
 
-  checkEqual(config.productName, 'Tessera', 'template tauri.conf.json productName');
+  checkEqual(config.productName, 'Topos', 'template tauri.conf.json productName');
   checkEqual(config.build?.beforeDevCommand, 'npm run dev', 'template tauri.conf.json build.beforeDevCommand');
   checkEqual(config.build?.beforeBuildCommand, 'npm run build', 'template tauri.conf.json build.beforeBuildCommand');
   if (typeof config.build?.devUrl === 'string' && config.build.devUrl.includes('5173')) {
@@ -133,8 +133,8 @@ function checkTemplateRustCommands() {
   checkPattern(
     text,
     /tauri::generate_handler!\s*\[[^\]]*\btessera_read_text_file\b[^\]]*\btessera_write_text_file\b[^\]]*\]/s,
-    'template registers both Tessera commands in one handler',
-    'template must register both Tessera commands in one tauri::generate_handler![...]',
+    'template registers both compatibility file commands in one handler',
+    'template must register both compatibility file commands in one tauri::generate_handler![...]',
   );
 }
 
@@ -172,7 +172,7 @@ function checkPattern(text, pattern, passMessage, failMessage) {
 }
 
 function printResults() {
-  console.log('Tessera Tauri scaffold template');
+  console.log('Topos Tauri scaffold template');
   console.log(`template root: ${templateRoot}`);
 
   for (const message of passes) {

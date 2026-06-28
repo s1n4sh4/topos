@@ -252,7 +252,7 @@ function checkCleanGitWorktree() {
 }
 
 function printResults(rows, packageRows) {
-  console.log('Tessera Tauri scaffold materialize');
+  console.log('Topos Tauri scaffold materialize');
   console.log(`plan: ${planPath}`);
   console.log(`template root: ${templateRoot}`);
   console.log(`target root: ${targetRoot}`);

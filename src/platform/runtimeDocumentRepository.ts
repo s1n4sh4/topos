@@ -37,7 +37,7 @@ export function createRuntimeDocumentRepository(
   }
 
   if (!isNativeFileBridge(bridge)) {
-    throw new Error('Invalid Tessera native file bridge');
+    throw new Error('Invalid Topos native file bridge');
   }
 
   const repository = new NativeDocumentRepository(bridge);

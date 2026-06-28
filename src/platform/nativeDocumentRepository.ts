@@ -27,7 +27,7 @@ export interface NativeFileBridge {
 
 export const TESSERA_FILE_EXTENSION = 'tessera';
 export const TESSERA_FILE_FILTER: NativeFileFilter = {
-  name: 'Tessera Document',
+  name: 'Topos Document',
   extensions: [TESSERA_FILE_EXTENSION],
 };
 

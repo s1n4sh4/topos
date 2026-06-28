@@ -29,7 +29,7 @@ if (process.argv.includes('--list')) {
   process.exit(0);
 }
 
-console.log('Tessera foundation gate');
+console.log('Topos foundation gate');
 
 for (const [name, command, args] of steps) {
   console.log(`\n> ${name}: ${command} ${args.join(' ')}`);

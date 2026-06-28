@@ -1,11 +1,11 @@
 [package]
-name = "tessera"
+name = "topos"
 version = "0.0.0"
-description = "Tessera desktop shell"
+description = "Topos desktop shell"
 edition = "2021"
 
 [lib]
-name = "tessera_lib"
+name = "topos_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

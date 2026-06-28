@@ -97,7 +97,7 @@ export function Toolbar({
       <button
         onClick={onOpenDocument}
         disabled={!canOpenDocument || documentState.dirty}
-        title={documentState.dirty ? 'Save before opening another document' : 'Open a Tessera document'}
+        title={documentState.dirty ? 'Save before opening another document' : 'Open a Topos document'}
       >
         Open
       </button>

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "displayName": "Tessera Tauri desktop smoke",
+  "displayName": "Topos Tauri desktop smoke",
   "runtime": {
     "devServerUrl": "tauri://localhost launched by npm run tauri:dev",
     "resetState": "start from a clean .tessera fixture and no unsaved dirty document"

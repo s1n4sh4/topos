@@ -1,4 +1,4 @@
-# Tessera Tauri Scaffold Contract
+# Topos Tauri Scaffold Contract
 
 This is the exact boundary for the first real Tauri shell. It is intentionally
 written before adding Tauri dependencies so the scaffold can be reviewed as a
@@ -72,6 +72,10 @@ The Rust side must expose exactly these command names:
 - `tessera_read_text_file`
 - `tessera_write_text_file`
 
+These stay under the old `tessera_*` names for the first scaffold so the
+frontend bridge and planned tests remain backward compatible while the product
+name migrates to Topos.
+
 Command argument names must stay aligned with the current frontend bridge:
 
 - read: `{ path }`
@@ -97,7 +101,8 @@ The first scaffold change must include:
 - `build.frontendDist`: `../dist`
 
 `src-tauri/src/lib.rs` must initialize `tauri_plugin_dialog::init()` and must
-register both Tessera file commands in one `tauri::generate_handler![...]` call.
+register both compatibility file commands in one `tauri::generate_handler![...]`
+call.
 
 ## Required Scripts
 

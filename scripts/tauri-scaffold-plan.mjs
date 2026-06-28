@@ -333,7 +333,7 @@ function getNpmRunScriptName(command) {
 }
 
 function printResults() {
-  console.log('Tessera Tauri scaffold plan');
+  console.log('Topos Tauri scaffold plan');
   console.log(`plan: ${planPath}`);
 
   for (const message of passes) {

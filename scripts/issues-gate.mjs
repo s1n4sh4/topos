@@ -18,12 +18,12 @@ const scenarios = flattenScenarios(manifest);
 validateIssues();
 
 if (failures.length > 0) {
-  console.error('Tessera issue registry gate failed');
+  console.error('Topos issue registry gate failed');
   for (const failure of failures) console.error(`fail ${failure}`);
   process.exit(1);
 }
 
-console.log('Tessera issue registry gate passed');
+console.log('Topos issue registry gate passed');
 for (const passMessage of passes) console.log(`ok ${passMessage}`);
 
 function validateIssues() {

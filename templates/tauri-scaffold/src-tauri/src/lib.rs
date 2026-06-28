@@ -17,5 +17,5 @@ pub fn run() {
             tessera_write_text_file
         ])
         .run(tauri::generate_context!())
-        .expect("error while running Tessera");
+        .expect("error while running Topos");
 }

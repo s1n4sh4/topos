@@ -818,7 +818,7 @@ function serializeObjectClipboard(objects: Obj[]): string {
 function objectClipboardPlainText(objects: Obj[]): string {
   const text = objects.map((obj) => objectPlainText(obj)).filter((s) => s.length > 0);
   if (text.length > 0) return text.join('\n');
-  return `${objects.length} Tessera object${objects.length === 1 ? '' : 's'}`;
+  return `${objects.length} Topos object${objects.length === 1 ? '' : 's'}`;
 }
 
 function objectPlainText(obj: Obj): string {
@@ -828,13 +828,13 @@ function objectPlainText(obj: Obj): string {
     case 'formula':
       return `$$${obj.latex}$$`;
     case 'rect':
-      return '[Tessera rect]';
+      return '[Topos rect]';
     case 'ellipse':
-      return '[Tessera ellipse]';
+      return '[Topos ellipse]';
     case 'line':
-      return '[Tessera line]';
+      return '[Topos line]';
     case 'arrow':
-      return '[Tessera arrow]';
+      return '[Topos arrow]';
   }
 }
 

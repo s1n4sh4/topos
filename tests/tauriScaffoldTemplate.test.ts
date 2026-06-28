@@ -41,7 +41,7 @@ function writePlan(root: string): void {
         scaffoldFiles: [
           {
             path: 'src-tauri/tauri.conf.json',
-            requiredTokens: ['Tessera', 'npm run dev', 'npm run build', '5173', '../dist'],
+            requiredTokens: ['Topos', 'npm run dev', 'npm run build', '5173', '../dist'],
           },
           {
             path: 'src-tauri/src/lib.rs',
@@ -91,7 +91,7 @@ test('Tauri scaffold template rejects missing planned template files', () => {
     'templates/tauri-scaffold/src-tauri/tauri.conf.json',
     JSON.stringify(
       {
-        productName: 'Tessera',
+        productName: 'Topos',
         build: {
           beforeDevCommand: 'npm run dev',
           beforeBuildCommand: 'npm run build',
@@ -119,7 +119,7 @@ test('Tauri scaffold template rejects Rust and frontend entry drift', () => {
     'templates/tauri-scaffold/src-tauri/tauri.conf.json',
     JSON.stringify(
       {
-        productName: 'Tessera',
+        productName: 'Topos',
         build: {
           beforeDevCommand: 'npm run dev',
           beforeBuildCommand: 'npm run build',
@@ -163,6 +163,6 @@ test('Tauri scaffold template rejects Rust and frontend entry drift', () => {
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('template read command must accept { path } as path: String and return Result'));
   assert.ok(output.includes('template write command must accept { path, contents } as Strings and return Result'));
-  assert.ok(output.includes('template must register both Tessera commands in one tauri::generate_handler![...]'));
+  assert.ok(output.includes('template must register both compatibility file commands in one tauri::generate_handler![...]'));
   assert.ok(output.includes('template frontend must pass deps into bootstrapTesseraTauriApp'));
 });

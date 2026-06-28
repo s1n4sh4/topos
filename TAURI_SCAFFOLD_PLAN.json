@@ -51,7 +51,7 @@
       "path": "src-tauri/tauri.conf.json",
       "purpose": "Tauri app configuration that keeps the existing Vite build flow.",
       "requiredTokens": [
-        "Tessera",
+        "Topos",
         "npm run dev",
         "npm run build",
         "5173",
@@ -60,7 +60,7 @@
     },
     {
       "path": "src-tauri/src/lib.rs",
-      "purpose": "Rust command boundary for Tessera file read/write operations.",
+      "purpose": "Rust command boundary for Topos file read/write operations.",
       "requiredTokens": [
         "#[tauri::command]",
         "tessera_read_text_file",

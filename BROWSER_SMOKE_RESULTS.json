@@ -97,13 +97,13 @@
       "sourceDocument": "PHASE2_VERIFICATION.md",
       "assertions": [
         "object selection does not create browser text selection",
-        "copy writes the Tessera object MIME payload",
+        "copy writes the Topos object MIME payload",
         "paste clones selected objects and selects the clones",
         "cut removes selected objects through the command layer",
         "undo restores the cut objects"
       ],
       "evidence": [
-        "PHASE2_VERIFICATION.md records Object Clipboard with `window.getSelection()` stayed empty, Tessera object MIME payload, pasted selected count was `2`, and Undo after cut restored object count."
+        "PHASE2_VERIFICATION.md records Object Clipboard with `window.getSelection()` stayed empty, Topos object MIME payload, pasted selected count was `2`, and Undo after cut restored object count."
       ]
     },
     {

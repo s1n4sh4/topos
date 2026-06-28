@@ -14,7 +14,7 @@ export function createSeedObjects(): Obj[] {
       y: 70,
       w: 300,
       content: textDocFromString(
-        'Tessera — drag me, shift-click to multi-select,\nInline math: $E=mc^2$.\nSpace+drag or two-finger scroll to pan,\nctrl/cmd+scroll to zoom.',
+        'Topos — drag me, shift-click to multi-select,\nInline math: $E=mc^2$.\nSpace+drag or two-finger scroll to pan,\nctrl/cmd+scroll to zoom.',
       ),
     },
     {

@@ -47,7 +47,7 @@ class FakeTauriDialogs implements TauriDialogAdapter {
   }
 }
 
-const filter: NativeFileFilter = { name: 'Tessera Document', extensions: ['tessera'] };
+const filter: NativeFileFilter = { name: 'Topos Document', extensions: ['tessera'] };
 
 test('Tauri native file bridge reads and writes through stable command names', async () => {
   const commands = new FakeTauriCommands();

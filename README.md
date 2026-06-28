@@ -1,4 +1,4 @@
-# Tessera
+# Topos
 
 A focused, local-first, plugin-friendly note app built on a **DOM-based infinite
 canvas**. Any object (text, shape, arrow) can be freely positioned and moved.
@@ -81,7 +81,7 @@ changes from `TAURI_SCAFFOLD_PLAN.json`; actual writes require
   The pasted text object appears at that cursor position, with `$...$` inline
   math rendered after commit.
 - **Copy/paste objects**: select one or more objects, then **Cmd/Ctrl+C** and
-  **Cmd/Ctrl+V**. Tessera copies the objects, not browser text selection.
+  **Cmd/Ctrl+V**. Topos copies the objects, not browser text selection.
 - **Edit text/formula**: double-click a text or formula object, or select one and
   press **Enter/F2**.
 - **Edit formula**: toolbar **+ Formula** creates a KaTeX formula and opens its

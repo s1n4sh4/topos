@@ -124,7 +124,7 @@ handle adornments that follow body-drag transforms, and one-step undo for endpoi
   `window.getSelection()` stayed empty.
 - Copy event:
   - prevented browser default: `true`
-  - Tessera object MIME payload length: `688`
+  - Topos object MIME payload length: `688`
   - plain text fallback length: `150`
   - browser selection text stayed empty.
 - Paste event:
@@ -135,7 +135,7 @@ handle adornments that follow body-drag transforms, and one-step undo for endpoi
   - browser selection text stayed empty.
 - Cut event:
   - prevented browser default: `true`
-  - Tessera object MIME payload length: `703`
+  - Topos object MIME payload length: `703`
   - object count changed from `6` to `4`
   - browser selection text stayed empty.
 - Undo after cut restored object count to `6`.

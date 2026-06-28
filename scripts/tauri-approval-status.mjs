@@ -233,7 +233,7 @@ function checkContains(text, token, passMessage) {
 }
 
 function printResults() {
-  console.log('Tessera Tauri scaffold approval status');
+  console.log('Topos Tauri scaffold approval status');
   console.log(`status: ${status}`);
   console.log(`next stage: ${nextStep.stage}`);
   console.log(`next action: ${nextStep.action}`);

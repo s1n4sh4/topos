@@ -91,7 +91,7 @@ function flattenScenarios(manifest) {
 function getDisplayName(manifest) {
   return typeof manifest?.displayName === 'string' && manifest.displayName.length > 0
     ? manifest.displayName
-    : 'Tessera browser smoke';
+    : 'Topos browser smoke';
 }
 
 function validateManifest(manifest) {

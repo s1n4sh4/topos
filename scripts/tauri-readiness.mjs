@@ -380,10 +380,10 @@ function checkScaffoldConfig() {
     return;
   }
 
-  if (config.productName === 'Tessera') {
-    pass('tauri.conf.json productName is Tessera');
+  if (config.productName === 'Topos') {
+    pass('tauri.conf.json productName is Topos');
   } else {
-    fail('tauri.conf.json productName must be Tessera');
+    fail('tauri.conf.json productName must be Topos');
   }
 
   if (config.build?.beforeDevCommand === 'npm run dev') {
@@ -446,8 +446,8 @@ function checkScaffoldRustCommands() {
   checkPattern(
     text,
     /tauri::generate_handler!\s*\[[^\]]*\btessera_read_text_file\b[^\]]*\btessera_write_text_file\b[^\]]*\]/s,
-    'src-tauri/src/lib.rs registers both Tessera commands in one handler',
-    'src-tauri/src/lib.rs must register both Tessera commands in one tauri::generate_handler![...]',
+    'src-tauri/src/lib.rs registers both compatibility file commands in one handler',
+    'src-tauri/src/lib.rs must register both compatibility file commands in one tauri::generate_handler![...]',
   );
 }
 
@@ -487,7 +487,7 @@ function checkPattern(text, pattern, passMessage, failMessage) {
 }
 
 function printResults() {
-  console.log('Tessera Tauri readiness');
+  console.log('Topos Tauri readiness');
   console.log(`cwd: ${root}`);
 
   for (const message of passes) {

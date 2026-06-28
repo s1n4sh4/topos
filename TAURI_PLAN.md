@@ -1,4 +1,4 @@
-# Tessera Tauri Plan
+# Topos Tauri Plan
 
 This file tracks the concrete path from the current web prototype to a Tauri
 desktop app. `PROJECT_PLAN.md` keeps the long-term roadmap; this file keeps the
@@ -7,7 +7,7 @@ desktop-specific integration gates.
 ## Current Ground Rules
 
 - Tauri must not own the scene model. The source of truth remains the plain
-  Tessera scene graph (`Snapshot` / `Obj`) plus the command layer.
+  Topos scene graph (`Snapshot` / `Obj`) plus the command layer.
 - File I/O must enter through `DocumentRepository`, not through React components
   or command handlers.
 - Opening a file replaces the scene and clears undo/redo history. It is not an
@@ -59,8 +59,8 @@ the clean Phase 2 schema instead of merging that older branch directly.
 - Tauri bridge contract
   - `src/platform/tauriNativeFileBridge.ts` defines the frontend side of the
     native file bridge without importing Tauri packages
-  - read/write use stable command names: `tessera_read_text_file` and
-    `tessera_write_text_file`
+  - read/write use stable compatibility command names: `tessera_read_text_file`
+    and `tessera_write_text_file`
   - native Open/Save dialogs are injected as adapters and normalized before they
     reach `DocumentRepository`
   - `installTauriNativeFileBridge(...)` installs the bridge on
@@ -78,6 +78,14 @@ the clean Phase 2 schema instead of merging that older branch directly.
   - it installs the native file bridge before mounting the React app
   - tests verify that runtime repository selection is already in native mode
     during mount
+
+## Naming Boundary
+
+Topos is the user-visible product name for web and desktop. The first Tauri
+scaffold still preserves compatibility protocol names where changing them would
+break existing gates or file data: `.tessera` files, `tessera.scene` document
+format, `application/x-tessera-objects+json` clipboard payloads, and
+`tessera_read_text_file` / `tessera_write_text_file` native commands.
 
 ## Next Adapter
 

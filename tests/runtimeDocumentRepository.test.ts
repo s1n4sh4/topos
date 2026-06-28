@@ -73,5 +73,5 @@ test('rejects an invalid runtime native bridge instead of silently falling back'
     thrown = err;
   }
   assert.ok(thrown instanceof Error);
-  assert.ok(/Invalid Tessera native file bridge/.test(thrown.message));
+  assert.ok(/Invalid Topos native file bridge/.test(thrown.message));
 });

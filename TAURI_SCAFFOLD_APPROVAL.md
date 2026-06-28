@@ -1,4 +1,4 @@
-# Tessera Tauri Scaffold Approval Checklist
+# Topos Tauri Scaffold Approval Checklist
 
 This file is the review packet for the first real Tauri scaffold. It is not
 approval by itself; it records the exact boundary that must be explicitly
@@ -26,6 +26,9 @@ The native command boundary stays fixed:
 - `tessera_read_text_file` with `{ path }` returning `Result<String, String>`
 - `tessera_write_text_file` with `{ path, contents }` returning
   `Result<(), String>`
+
+These command names are compatibility protocol names for the first scaffold.
+The desktop product name is `Topos`.
 
 ## Pre-Approval Gates
 

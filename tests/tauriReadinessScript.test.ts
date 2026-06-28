@@ -205,7 +205,7 @@ function writeCompleteScaffold(root: string): void {
     'src-tauri/tauri.conf.json',
     JSON.stringify(
       {
-        productName: 'Tessera',
+        productName: 'Topos',
         build: {
           beforeDevCommand: 'npm run dev',
           beforeBuildCommand: 'npm run build',
@@ -320,7 +320,7 @@ test('Tauri readiness passes when scaffold contract is complete', () => {
   assert.ok(result.stdout.includes('dependencies: @tauri-apps/api'));
   assert.ok(result.stdout.includes('devDependencies: @tauri-apps/cli'));
   assert.ok(result.stdout.includes('package-lock.json package entry: node_modules/@tauri-apps/api'));
-  assert.ok(result.stdout.includes('tauri.conf.json productName is Tessera'));
+  assert.ok(result.stdout.includes('tauri.conf.json productName is Topos'));
 });
 
 test('Tauri readiness rejects scaffold package-lock drift', () => {
@@ -377,7 +377,7 @@ test('Tauri readiness rejects scaffold contract drift', () => {
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('src-tauri/src/lib.rs read command must accept { path } as path: String and return Result'));
   assert.ok(output.includes('src-tauri/src/lib.rs write command must accept { path, contents } as Strings and return Result'));
-  assert.ok(output.includes('src-tauri/src/lib.rs must register both Tessera commands in one tauri::generate_handler![...]'));
+  assert.ok(output.includes('src-tauri/src/lib.rs must register both compatibility file commands in one tauri::generate_handler![...]'));
   assert.ok(output.includes('src/main.tauri.tsx must contain ./index.css'));
   assert.ok(output.includes('src/main.tauri.tsx must pass deps into bootstrapTesseraTauriApp'));
 });

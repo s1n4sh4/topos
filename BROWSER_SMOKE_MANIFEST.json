@@ -134,13 +134,13 @@
           "requiredEvidenceTokens": [
             "Object Clipboard",
             "`window.getSelection()` stayed empty",
-            "Tessera object MIME payload",
+            "Topos object MIME payload",
             "pasted selected count was `2`",
             "Undo after cut restored object count"
           ],
           "assertions": [
             "object selection does not create browser text selection",
-            "copy writes the Tessera object MIME payload",
+            "copy writes the Topos object MIME payload",
             "paste clones selected objects and selects the clones",
             "cut removes selected objects through the command layer",
             "undo restores the cut objects"

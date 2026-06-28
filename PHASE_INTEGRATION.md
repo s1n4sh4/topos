@@ -1,4 +1,4 @@
-# Tessera Clean Phase Integration
+# Topos Clean Phase Integration
 
 This branch is a clean Phase 2 integration line based on `master`. It is not the
 older broad Phase 2/3 prototype branch.
@@ -71,6 +71,8 @@ older broad Phase 2/3 prototype branch.
   `codex/phase2-paired-delimiters`
 - Current Phase 2 foundation hardening:
   `codex/phase2-foundation-hardening`
+- Current Topos naming boundary:
+  `codex/topos-naming-boundary`
 - Current Phase 2 hot-path hardening: `codex/phase2-hotpath-hardening`
 - Current Phase 1 wheel hot-path gate:
   `codex/phase1-wheel-hotpath-gate`
@@ -153,6 +155,12 @@ older broad Phase 2/3 prototype branch.
 | `codex/phase2-paired-delimiters` | verified separately | Closes `TESS-006` by adding paired `$` and `*` source-marker input in the TipTap text editor. Pure tests cover empty pair insertion, repeated delimiter upgrades, selection wrapping, wrapped-selection upgrades, and closing-delimiter skipping; Playwright on `http://127.0.0.1:5174/` verified `$` -> `$$`, repeated `$` -> `$$$$`, editable `$$x+1$$`, selected `alpha` wrapping to `$alpha$` then `$$alpha$$`, `*` -> `**`, repeated `*` -> `****`, editable `**bold**`, commit on blur, and empty browser selection. |
 | `codex/phase2-foundation-hardening` | verified separately | Closes `TESS-013` by separating static text's movable root from its visible content hit target: the root keeps `data-id` for drag collection but uses `pointer-events: none`, while visible content uses `data-hit-id` and `pointer-events: auto`. Playwright on `http://127.0.0.1:5173/` verified a short text block had outer width `300`, content hit width `49.640625`, blank-area `elementAtBlank` was `viewport` with selected count `0`, content click selected `short`, and dragging from content moved by `(60,30)`. Verified with `npm run typecheck`, `npm run interaction:hotpath`, `npm run render:performance`, `npm run test`, `npm run browser:smoke:manifest`, `npm run browser:smoke:verified`, `npm run issues:gate`, `npm run foundation:gate`, and `npm run tauri:gate`. |
 | `codex/phase2-hotpath-hardening` | verified separately | Caches SVG line elements once at endpoint-drag start so line/arrow resize no longer calls `querySelectorAll('line')` per `pointermove`; adds `npm run interaction:hotpath` and wires it into `npm run test` to reject dispatcher calls, React commits, state setters, and DOM queries inside `onPointerMove`. Verified with `npm run interaction:hotpath`, `npm run typecheck`, `npm run test`, `npm run build`, and a Playwright smoke that dragged a seed arrow endpoint by `(72, -36)` then restored it with Undo. |
+
+## Project Hygiene Slices
+
+| Slice | Status | Verification |
+| --- | --- | --- |
+| `codex/topos-naming-boundary` | in progress | Starts `TESS-008` by moving user-facing web and planned Tauri desktop product names to Topos while preserving compatibility protocol names for `.tessera`, `tessera.scene`, `application/x-tessera-objects+json`, and `tessera_read_text_file` / `tessera_write_text_file`. Verified with `npm run typecheck`, `npm run tauri:scaffold:template`, `npm run tauri:readiness`, `npm run issues:gate`, and `npm run test`. |
 
 ## Desktop Readiness Slices
 

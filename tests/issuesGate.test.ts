@@ -56,7 +56,7 @@ test('issue registry gate accepts the current issue list and browser smoke manif
   const result = runGate([]);
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.ok(result.stdout.includes('Tessera issue registry gate passed'));
+  assert.ok(result.stdout.includes('Topos issue registry gate passed'));
   assert.ok(result.stdout.includes('TESS-004 covered by browser smoke manifest'));
   assert.ok(result.stdout.includes('browser smoke scenario links done issue: phase2-line-arrow-body-drag-endpoint-resize -> TESS-001'));
   assert.ok(result.stdout.includes('TESS-013 covered by browser smoke manifest'));
@@ -106,7 +106,7 @@ test('issue registry gate rejects issue status and section drift', () => {
 
   writeFileSync(
     issuesPath,
-    `# Tessera Issue List
+    `# Topos Issue List
 
 ## Done
 
