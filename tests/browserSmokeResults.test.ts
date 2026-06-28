@@ -153,7 +153,7 @@ test('browser smoke results prints a pending result template from the real manif
   assert.equal(template.schemaVersion, 1);
   assert.equal(template.runner.mode, 'manual');
   assert.equal(template.runner.devServerUrl, 'http://127.0.0.1:5173/');
-  assert.equal(template.results.length, 15);
+  assert.equal(template.results.length, 16);
   assert.equal(template.results[0]?.id, 'phase1-marquee-multiselect-group-drag');
   assert.equal(template.results[0]?.status, 'pending');
   assert.ok(template.results[0]?.assertions.includes('marquee selects intersecting objects'));

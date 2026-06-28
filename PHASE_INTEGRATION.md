@@ -59,6 +59,8 @@ older broad Phase 2/3 prototype branch.
   `codex/tauri-web-fallback-smoke`
 - Current Tauri fake-native browser smoke:
   `codex/tauri-fake-native-browser-smoke`
+- Current Phase 2/Tauri pre-scaffold integration:
+  `codex/phase2-tauri-pre-scaffold-integration`
 - Current Phase 1 Tauri-gate verification:
   `codex/phase1-tauri-gate-verification`
 - Current Phase 1 strict-boundary gate:
@@ -203,6 +205,7 @@ older broad Phase 2/3 prototype branch.
 | --- | --- | --- |
 | `codex/phase1-2-foundation-gates` | current foundation integration | Merges `codex/phase1-strict-boundary-gate`, `codex/phase2-hotpath-hardening`, and `codex/tauri-readiness-gate` onto `codex/phase2-interaction-regression-verification`. `npm run foundation:gate` runs strict boundary audit, interaction hot-path audit, browser smoke manifest validation, browser smoke result contract validation, browser smoke template source-evidence validation, committed browser smoke result and provenance validation, Tauri scaffold dry-run plan validation, Tauri scaffold template validation, Tauri scaffold materialize dry-run, Tauri scaffold approval status, Tauri desktop smoke manifest validation, Tauri desktop smoke result contract validation, Tauri desktop smoke template source-evidence validation, typecheck, tests, build, and Tauri readiness; `npm run tauri:gate` remains the scaffold promotion gate. |
 | `codex/phase-issue-registry-gate` | verified separately | Adds `npm run issues:gate` and wires it into `npm run foundation:gate` so `ISSUES.md`, `BROWSER_SMOKE_MANIFEST.json`, and `PHASE_INTEGRATION.md` cannot drift: Done/Open sections must match statuses, required issue fields must be present, Phase 2 done issues must be covered by browser smoke scenarios, Open issues cannot be claimed by smoke scenarios, and referenced `codex/*` branches must be registered. Verified with `npm run issues:gate`, `npm run test`, and `npm run foundation:gate`. |
+| `codex/phase2-tauri-pre-scaffold-integration` | current pre-scaffold integration | Integrates `codex/phase2-popout-split-text-blocks` and `codex/tauri-fake-native-browser-smoke` on top of `codex/phase2-doc-canvas-entry`, so the browser smoke registry contains both `phase2-text-block-popout-split` for `TESS-012` and `tauri-fake-native-open-save` for the pre-scaffold native bridge path. Verified with `npm run typecheck`, `npm run browser:smoke:manifest`, `npm run browser:smoke:verified`, `npm run issues:gate`, `npm run test`, `npm run foundation:gate`, and `npm run tauri:gate`. |
 
 ## Next Candidate Slices
 
@@ -218,10 +221,6 @@ Merge only one verified capability at a time:
 - `codex/runtime-document-repository-wiring`, after runtime factory tests and a
   browser smoke prove the web fallback keeps Open disabled and Save/dirty still
   works.
-- `codex/tauri-fake-native-browser-smoke`, after Playwright proves the
-  installed native bridge path enables Open/Save As, clears undo on Open, writes
-  the current native path on Save, and handles cancellation before the real
-  scaffold exists.
 - `codex/app-bootstrap-entrypoint`, after root resolution tests and build prove
   web entry still mounts through the shared `mountTesseraApp()` boundary.
 - `codex/tauri-bootstrap-contract`, after tests prove the native bridge is
