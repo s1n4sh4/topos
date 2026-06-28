@@ -57,6 +57,24 @@ const checks = [
       message: 'must commit React state only inside the wheel burst timeout',
     },
   },
+  {
+    name: 'collectEls',
+    start: 'function collectEls(ids: Id[]): TransformableElement[] {',
+    end: 'return els;',
+    required: [
+      'if (ids.length === 1)',
+      'const wanted = new Set(ids)',
+      "world.querySelectorAll('[data-id]')",
+      'byId.set(id, el)',
+      'byId.get(id)',
+    ],
+    forbidden: [
+      {
+        pattern: /for\s*\(\s*const\s+id\s+of\s+ids\s*\)\s*\{[\s\S]*?\bworld\.querySelector\s*\(/g,
+        message: 'must not query DOM once per selected id',
+      },
+    ],
+  },
 ];
 
 const failures = [];

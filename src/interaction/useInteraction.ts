@@ -601,10 +601,24 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   function collectEls(ids: Id[]): TransformableElement[] {
     const world = worldRef.current;
     if (!world) return [];
+
+    if (ids.length === 1) {
+      const el = world.querySelector(`[data-id="${cssEscape(ids[0])}"]`);
+      return el && isTransformableElement(el) ? [el] : [];
+    }
+
+    const wanted = new Set(ids);
+    const byId = new Map<Id, TransformableElement>();
+    for (const el of world.querySelectorAll('[data-id]')) {
+      const id = el.getAttribute('data-id');
+      if (!id || !wanted.has(id) || !isTransformableElement(el)) continue;
+      byId.set(id, el);
+    }
+
     const els: TransformableElement[] = [];
     for (const id of ids) {
-      const el = world.querySelector(`[data-id="${cssEscape(id)}"]`);
-      if (el && isTransformableElement(el)) els.push(el);
+      const el = byId.get(id);
+      if (el) els.push(el);
     }
     return els;
   }

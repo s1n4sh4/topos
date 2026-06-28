@@ -47,6 +47,8 @@ useEffect(() => {
 }, [commitCamera]);
 
 // --- Keyboard: space (pan), undo/redo, delete ---------------------------
+
+${validCollectEls}
 `;
 }
 
@@ -82,6 +84,33 @@ if (wheelCommitRef.current) clearTimeout(wheelCommitRef.current);
 wheelCommitRef.current = setTimeout(() => {
   commitCamera(cameraRef.current);
 }, WHEEL_COMMIT_DELAY);
+`;
+
+const validCollectEls = `
+function collectEls(ids: Id[]): TransformableElement[] {
+  const world = worldRef.current;
+  if (!world) return [];
+
+  if (ids.length === 1) {
+    const el = world.querySelector(\`[data-id="\${cssEscape(ids[0])}"]\`);
+    return el && isTransformableElement(el) ? [el] : [];
+  }
+
+  const wanted = new Set(ids);
+  const byId = new Map<Id, TransformableElement>();
+  for (const el of world.querySelectorAll('[data-id]')) {
+    const id = el.getAttribute('data-id');
+    if (!id || !wanted.has(id) || !isTransformableElement(el)) continue;
+    byId.set(id, el);
+  }
+
+  const els: TransformableElement[] = [];
+  for (const id of ids) {
+    const el = byId.get(id);
+    if (el) els.push(el);
+  }
+  return els;
+}
 `;
 
 test('interaction hot-path audit accepts a pointermove that only mutates refs and DOM', () => {
@@ -142,4 +171,28 @@ test('interaction hot-path audit rejects React state setters inside wheel handli
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('must not call React state setters'));
+});
+
+test('interaction hot-path audit rejects per-selected-id DOM queries at drag start', () => {
+  const source = sourceForPointerMove(validHotPath).replace(
+    validCollectEls,
+    `
+function collectEls(ids: Id[]): TransformableElement[] {
+  const world = worldRef.current;
+  if (!world) return [];
+  const els: TransformableElement[] = [];
+  for (const id of ids) {
+    const el = world.querySelector(\`[data-id="\${cssEscape(id)}"]\`);
+    if (el && isTransformableElement(el)) els.push(el);
+  }
+  return els;
+}
+`,
+  );
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('collectEls is missing required hot-path token: if (ids.length === 1)'));
+  assert.ok(output.includes('must not query DOM once per selected id'));
 });
