@@ -1,6 +1,6 @@
 import type { BBox, Obj } from '../model/types';
 import { textContentFromDoc } from '../model/textContent';
-import { getMeasuredSize } from '../render/measure';
+import { getMeasuredSize } from '../geometry/measure';
 
 const TEXT_LINE_HEIGHT = 20; // px per line (fontSize 14 * 1.4 ~= 19.6)
 const TEXT_PADDING = 16; // 8px top + 8px bottom

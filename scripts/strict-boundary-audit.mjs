@@ -5,7 +5,7 @@ import process from 'node:process';
 
 const roots = argValues('--root');
 const files = argValues('--file');
-const defaultRoots = ['src/model', 'src/commands', 'src/camera', 'src/interaction'];
+const defaultRoots = ['src/model', 'src/commands', 'src/camera', 'src/interaction', 'src/geometry'];
 const targets = files.length > 0 ? files : collectTypeScriptFiles(roots.length > 0 ? roots : defaultRoots);
 const failures = [];
 
@@ -117,12 +117,17 @@ function scanAnyTokens(file, source, violations) {
 
 function scanInteractionRenderImports(file, source, violations) {
   if (!isInteractionSource(file)) return;
-  const pattern = /(?:\bfrom\s+|import\s*\(\s*)['"]\.\.\/render\/render['"]/g;
+  const pattern = /(?:\bfrom\s+|import\s*\(\s*)['"]\.\.\/render(?:\/[^'"]*)?['"]/g;
   for (const match of source.matchAll(pattern)) {
     violations.push(
-      `${file}:${lineFor(source, match.index ?? 0)} interaction code must not import React render components: ../render/render`,
+      `${file}:${lineFor(source, match.index ?? 0)} interaction code must not import render modules: ${renderImportPath(match[0])}`,
     );
   }
+}
+
+function renderImportPath(matchText) {
+  const importPath = matchText.match(/['"]([^'"]+)['"]/)?.[1];
+  return importPath ?? '../render';
 }
 
 function isInteractionSource(file) {

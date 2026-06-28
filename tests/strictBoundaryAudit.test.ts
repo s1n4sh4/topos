@@ -65,7 +65,7 @@ export const value: unknown = 1;
   assert.ok(output.includes('TypeScript suppression directive is not allowed'));
 });
 
-test('strict boundary audit rejects interaction imports from render components', () => {
+test('strict boundary audit rejects interaction imports from render modules', () => {
   const result = runAudit(
     `
 import { objBBox } from '../render/render';
@@ -79,5 +79,22 @@ export function readBox(): unknown {
   const output = result.stdout + result.stderr;
 
   assert.ok(result.status !== 0, output);
-  assert.ok(output.includes('interaction code must not import React render components'));
+  assert.ok(output.includes('interaction code must not import render modules: ../render/render'));
+});
+
+test('strict boundary audit rejects interaction imports from render helpers', () => {
+  const result = runAudit(
+    `
+import { getMeasuredSize } from '../render/measure';
+
+export function readMeasure(): unknown {
+  return getMeasuredSize;
+}
+`,
+    'src/interaction/sample.ts',
+  );
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('interaction code must not import render modules: ../render/measure'));
 });

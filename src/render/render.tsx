@@ -2,7 +2,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, 
 import type { Id, Obj, Snapshot } from '../model/types';
 import { textContentToHtml, hydrateMath } from './textHtml';
 import { KaTeXView } from './KaTeXView';
-import { setMeasuredSize } from './measure';
+import { setMeasuredSize } from '../geometry/measure';
 
 // Pure render: a function of (snapshot, selection) -> DOM/SVG. No camera read
 // (objects live in world coords inside the .world div, which carries the camera
