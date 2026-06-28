@@ -170,7 +170,24 @@ handle adornments that follow body-drag transforms, and one-step undo for endpoi
   editor, committed text included `transparent edit`, static text background was
   still transparent, and browser selection stayed empty.
 
+### Paired Delimiter Input
+
+- Runtime: Vite dev server at `http://127.0.0.1:5174/` after restart, with
+  IndexedDB cleared before the scenario.
+- Empty cursor math input: pressing `$` produced `$$` with exactly one TipTap
+  editor mounted; pressing `$` again upgraded it to `$$$$`; typing `x+1` then
+  left editable source as `$$x+1$$`.
+- Selected text math wrapping: after typing `alpha` and selecting it with
+  Shift+ArrowLeft, selected text was `alpha`; pressing `$` produced `$alpha$`
+  while keeping `alpha` selected; pressing `$` again upgraded it to
+  `$$alpha$$` while keeping `alpha` selected.
+- Markdown emphasis input: pressing `*` produced `**`; pressing `*` again
+  upgraded it to `****`; typing `bold` then left editable source as `**bold**`.
+- After commit: clicking empty space unmounted the editor, committed text
+  included `**bold**`, and browser selection stayed empty.
+
 Conclusion: inline math, formula double-click editing, and object clipboard
 copy/paste/cut still pass on top of the current Tauri gate branch, and text
 editing no longer renders a per-object floating format menu or forced opaque
-editing background.
+editing background. Paired delimiter input now preserves editable source markers
+for `$`, `$$`, `*`, and `**`, including selection wrapping.

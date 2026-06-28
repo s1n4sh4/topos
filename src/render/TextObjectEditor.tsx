@@ -5,6 +5,11 @@ import type { CommandDispatcher } from '../commands/dispatch';
 import type { Obj, TextContent } from '../model/types';
 import { textContentFromDoc } from '../model/textContent';
 import { Math, MathLivePreview, demathifyDoc, mathifyDoc } from './math/math';
+import {
+  handlePairedDelimiterBeforeInput,
+  handlePairedDelimiterKey,
+  handlePairedDelimiterTextInput,
+} from './pairedDelimiters';
 
 interface TextObjectEditorProps {
   obj: Extract<Obj, { type: 'text' }>;
@@ -36,13 +41,18 @@ export function TextObjectEditor({ obj, isNew, dispatcher, commitRef, onExit }: 
     onUpdate: () => {},
     editorProps: {
       attributes: { class: 'tiptap-edit', 'data-editing': 'true' },
+      handleDOMEvents: {
+        beforeinput: (view, event) => handlePairedDelimiterBeforeInput(view, event),
+      },
       handleKeyDown: (_view, e) => {
         if (e.key === 'Escape') {
           doCommitRef.current();
           return true;
         }
+        if (handlePairedDelimiterKey(_view, e)) return true;
         return false;
       },
+      handleTextInput: (view, from, to, text) => handlePairedDelimiterTextInput(view, from, to, text),
     },
   });
 

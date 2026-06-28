@@ -104,17 +104,30 @@
   Background evidence in `PHASE2_VERIFICATION.md` and covers it from
   `BROWSER_SMOKE_MANIFEST.json` / `BROWSER_SMOKE_RESULTS.json`.
 
-## Open
-
 ### TESS-006 — 公式和 Markdown 标记缺少成对快捷输入
 
-- Status: open
-- 完成状态: [ ] 未完成
+- Status: done
+- 完成状态: [x] 已完成
 - Phase: Phase 2
 - Source: User report 2026-06-28
 - Summary: text block 编辑时，公式和语法标记还没有类似现代 Markdown 编辑器的成对输入行为。用户期望输入 `$` 自动补第二个 `$`，连续输入 `$$` 自动形成四个 `$`；`*` 也要同理支持 italic/bold 场景。
 - Expected: 在 text block 编辑模式里，输入 `$`、`$$`、`*`、`**` 时自动插入配对标记并把光标放在中间；选中文本后输入这些 delimiter 应包裹选区；行为要保留可编辑源标记，不能只靠 toolbar 或 hover 格式化。
-- Notes: 需要同时覆盖空光标输入、选区包裹、连续输入、undo 粒度、和 inline math / block math 的静态预览回退。
+- Fix: `codex/phase2-paired-delimiters` adds a TipTap paired delimiter input
+  adapter for `$` and `*`, with pure text transformation helpers and
+  ProseMirror keyboard/text-input hooks. Empty cursor input creates paired
+  markers, repeated input upgrades `$...$` to `$$...$$` and `*...*` to
+  `**...**`, and selected text stays selected while being wrapped/upgraded.
+- Verification: unit tests cover empty pair insertion, repeated delimiter
+  upgrades, selection wrapping, wrapped-selection upgrades, and skipping closing
+  delimiters. Playwright on `http://127.0.0.1:5174/` verified `$` -> `$$`,
+  second `$` -> `$$$$`, `$$x+1$$` editable source, selected `alpha` wrapping to
+  `$alpha$` then `$$alpha$$`, `*` -> `**`, second `*` -> `****`, `**bold**`
+  editable source, commit on blur, and empty browser selection.
+- Current re-verification: This branch records Paired Delimiter Input evidence
+  in `PHASE2_VERIFICATION.md` and covers it from
+  `BROWSER_SMOKE_MANIFEST.json` / `BROWSER_SMOKE_RESULTS.json`.
+
+## Open
 
 ### TESS-008 — 项目命名需要从 Tessera 统一改为 Topos
 

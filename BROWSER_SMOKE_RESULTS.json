@@ -4,7 +4,7 @@
     "name": "documented-playwright-browser-smoke",
     "mode": "playwright-plus-recorded-verification",
     "devServerUrl": "http://127.0.0.1:5174/",
-    "commit": "codex/phase2-transparent-text-editing pre-commit verification"
+    "commit": "codex/phase2-paired-delimiters pre-commit verification"
   },
   "results": [
     {
@@ -133,6 +133,22 @@
       ],
       "evidence": [
         "PHASE2_VERIFICATION.md records Text Editing Transparent Background with Before edit, During edit, editing background was transparent: `rgba(0, 0, 0, 0)`, focus border stayed visible, committed text included `transparent edit`, and browser selection stayed empty."
+      ]
+    },
+    {
+      "id": "phase2-paired-delimiter-input",
+      "status": "passed",
+      "sourceDocument": "PHASE2_VERIFICATION.md",
+      "assertions": [
+        "empty cursor math delimiter input inserts paired source markers",
+        "second math delimiter input upgrades an empty pair to display math markers",
+        "selected text can be wrapped with inline and display math markers",
+        "asterisk input supports italic and bold source markers",
+        "committing text after paired delimiter input still works",
+        "browser text selection stays empty after commit"
+      ],
+      "evidence": [
+        "PHASE2_VERIFICATION.md records Paired Delimiter Input with Empty cursor math input: pressing `$` produced `$$`, pressing `$` again upgraded it to `$$$$`, and left editable source as `$$x+1$$`; Selected text math wrapping: pressing `$` produced `$alpha$`, pressing `$` again upgraded it to `$$alpha$$`; Markdown emphasis input: pressing `*` produced `**`, pressing `*` again upgraded it to `****`, and left editable source as `**bold**`; after commit browser selection stayed empty."
       ]
     },
     {

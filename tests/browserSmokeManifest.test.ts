@@ -84,6 +84,7 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
       'phase2-object-clipboard',
       'phase2-text-floating-menu-removed',
       'phase2-text-edit-transparent-background',
+      'phase2-paired-delimiter-input',
       'tauri-web-fallback-save-open-disabled',
     ],
   );
@@ -104,6 +105,11 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
   assert.ok(transparentText);
   assert.ok(transparentText.assertions.includes('text edit mode does not force an opaque block background'));
   assert.ok(transparentText.requiredEvidenceTokens.includes('editing background was transparent: `rgba(0, 0, 0, 0)`'));
+  const pairedDelimiters = scenarios.find((scenario) => scenario.id === 'phase2-paired-delimiter-input');
+  assert.ok(pairedDelimiters);
+  assert.ok(pairedDelimiters.assertions.includes('selected text can be wrapped with inline and display math markers'));
+  assert.ok(pairedDelimiters.requiredEvidenceTokens.includes('pressing `$` again upgraded it to `$$$$`'));
+  assert.ok(pairedDelimiters.requiredEvidenceTokens.includes('left editable source as `**bold**`'));
   const webFallback = scenarios.find((scenario) => scenario.id === 'tauri-web-fallback-save-open-disabled');
   assert.ok(webFallback);
   assert.equal(webFallback.phase, 'Tauri Pre-Scaffold');
