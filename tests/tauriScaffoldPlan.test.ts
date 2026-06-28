@@ -169,6 +169,29 @@ function createFixture(name: string): string {
       'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
     ].join('\n'),
   );
+  writeText(
+    root,
+    'TAURI_DESKTOP_SMOKE_MANIFEST.json',
+    JSON.stringify(
+      {
+        schemaVersion: 1,
+        suites: [
+          {
+            id: 'tauri-desktop-mvp',
+            scenarios: [
+              {
+                id: 'tauri-shell-launch-native-bridge',
+                requiredEvidenceTokens: ['`npm run tauri:gate` passes.'],
+                assertions: ['npm run tauri:gate'],
+              },
+            ],
+          },
+        ],
+      },
+      null,
+      2,
+    ),
+  );
   return root;
 }
 
@@ -306,6 +329,11 @@ test('Tauri scaffold plan lists planned files and package changes', () => {
       'approval decision command documented: npm run tauri:approval:decision',
     ),
   );
+  assert.ok(
+    validationResult.stdout.includes(
+      'desktop smoke manifest covers: Phase 3 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass',
+    ),
+  );
 
   const files = JSON.parse(filesResult.stdout) as PlannedScaffoldFile[];
   const packageChanges = JSON.parse(packageResult.stdout) as PlannedPackageChanges;
@@ -336,6 +364,23 @@ test('Tauri scaffold plan lists planned files and package changes', () => {
     'npm run tauri:smoke:template',
     'npm run tauri:smoke:results -- --result <file>',
   ]);
+});
+
+test('Tauri scaffold plan rejects desktop smoke manifest drift', () => {
+  const root = createFixture('desktop-smoke-manifest-drift');
+  writePlan(root, {
+    desktopSmoke: ['new desktop-only smoke behavior'],
+  });
+
+  const result = runPlan(['--plan', 'TAURI_SCAFFOLD_PLAN.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(
+    output.includes(
+      'desktopSmoke entry missing from TAURI_DESKTOP_SMOKE_MANIFEST.json: new desktop-only smoke behavior',
+    ),
+  );
 });
 
 test('Tauri scaffold plan rejects duplicate scaffold files', () => {

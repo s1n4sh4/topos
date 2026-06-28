@@ -25,7 +25,12 @@
           ],
           "assertions": [
             "desktop smoke manifest, required scenario listing, template, and result validation commands pass",
+            "npm run tauri:smoke:manifest",
+            "npm run tauri:smoke:required",
+            "npm run tauri:smoke:template",
+            "npm run tauri:smoke:results -- --result <file>",
             "tauri gate passes before desktop smoke",
+            "npm run tauri:gate",
             "npm run tauri:dev launches the desktop shell",
             "Tauri runtime installs the native file bridge before React mounts",
             "Tauri mode enables Open and Save As through the installed native bridge"
@@ -41,8 +46,10 @@
           ],
           "assertions": [
             "new document dirtiness follows model mutations",
+            "Save As writes a .topos file and marks the document clean",
             "Save As writes a .topos file",
             "Save As marks the document session clean",
+            "close/reopen restores object positions, z-order, text, formulas, and shapes",
             "close and reopen restores objects and z-order from the saved file"
           ]
         },
@@ -57,9 +64,12 @@
           ],
           "assertions": [
             "Open validates a .topos file before replacing the scene",
+            "Open still accepts a legacy .tessera file before replacing the scene",
             "Open accepts a legacy .tessera file before replacing the scene",
             "invalid open does not mutate the active document",
+            "Open clears undo/redo history from the previous document",
             "Open clears undo and redo history from the previous document",
+            "picker cancellation leaves the current dirty document intact",
             "native picker cancellation leaves the current dirty document intact"
           ]
         },
@@ -73,8 +83,12 @@
             "browser smoke runner output starts from `npm run browser:smoke:template` and is validated with `npm run browser:smoke:results -- --result <file>`"
           ],
           "assertions": [
+            "npm run browser:smoke:verified",
+            "Phase 1 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass",
             "Phase 1 interaction browser smoke results pass before desktop promotion",
+            "Phase 2 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass",
             "Phase 2 interaction browser smoke results pass before desktop promotion",
+            "Phase 3 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass",
             "Phase 3 interaction polish browser smoke results pass before desktop promotion",
             "browser smoke results are validated against BROWSER_SMOKE_MANIFEST.json"
           ]

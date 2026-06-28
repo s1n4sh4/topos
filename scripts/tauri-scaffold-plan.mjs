@@ -6,6 +6,7 @@ const planPath = getArgValue('--plan') ?? 'TAURI_SCAFFOLD_PLAN.json';
 const packageJsonPath = getArgValue('--package') ?? 'package.json';
 const contractPath = getArgValue('--contract') ?? 'TAURI_SCAFFOLD_CONTRACT.md';
 const tauriPlanPath = getArgValue('--tauri-plan') ?? 'TAURI_PLAN.md';
+const desktopSmokeManifestPath = getArgValue('--desktop-smoke-manifest') ?? 'TAURI_DESKTOP_SMOKE_MANIFEST.json';
 const listFiles = process.argv.includes('--list-files');
 const listPackageChanges = process.argv.includes('--list-package-changes');
 const listPostApprovalRunbook = process.argv.includes('--list-post-approval-runbook');
@@ -386,6 +387,81 @@ function getNpmRunScriptName(command) {
   return match?.[1] ?? null;
 }
 
+function checkDesktopSmokeManifestCoverage(plan) {
+  if (!plan || !isStringArray(plan.desktopSmoke)) {
+    return;
+  }
+
+  const manifest = readJson(desktopSmokeManifestPath);
+  if (!manifest) {
+    return;
+  }
+
+  const manifestTokens = collectDesktopSmokeManifestTokens(manifest);
+  if (manifestTokens.length === 0) {
+    fail(`${desktopSmokeManifestPath} must contain desktop smoke required evidence tokens or assertions`);
+    return;
+  }
+
+  for (const smoke of plan.desktopSmoke) {
+    if (manifestTokens.some((token) => coversDesktopSmoke(token, smoke))) {
+      pass(`desktop smoke manifest covers: ${smoke}`);
+    } else {
+      fail(`desktopSmoke entry missing from ${desktopSmokeManifestPath}: ${smoke}`);
+    }
+  }
+}
+
+function collectDesktopSmokeManifestTokens(manifest) {
+  const tokens = [];
+
+  if (!Array.isArray(manifest?.suites)) {
+    fail(`${desktopSmokeManifestPath} must contain suites`);
+    return tokens;
+  }
+
+  for (const [suiteIndex, suite] of manifest.suites.entries()) {
+    if (!Array.isArray(suite?.scenarios)) {
+      fail(`${desktopSmokeManifestPath}.suites[${suiteIndex}].scenarios must be an array`);
+      continue;
+    }
+
+    for (const [scenarioIndex, scenario] of suite.scenarios.entries()) {
+      collectDesktopSmokeTokenArray(
+        tokens,
+        scenario?.requiredEvidenceTokens,
+        `${desktopSmokeManifestPath}.suites[${suiteIndex}].scenarios[${scenarioIndex}].requiredEvidenceTokens`,
+      );
+      collectDesktopSmokeTokenArray(
+        tokens,
+        scenario?.assertions,
+        `${desktopSmokeManifestPath}.suites[${suiteIndex}].scenarios[${scenarioIndex}].assertions`,
+      );
+    }
+  }
+
+  return tokens;
+}
+
+function collectDesktopSmokeTokenArray(tokens, value, label) {
+  if (!isStringArray(value)) {
+    fail(`${label} must be a string array`);
+    return;
+  }
+
+  tokens.push(...value);
+}
+
+function coversDesktopSmoke(manifestToken, planSmoke) {
+  const token = normalizeDesktopSmoke(manifestToken);
+  const smoke = normalizeDesktopSmoke(planSmoke);
+  return token.includes(smoke) || smoke.includes(token);
+}
+
+function normalizeDesktopSmoke(text) {
+  return text.replace(/[`'".]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+}
+
 function printResults() {
   console.log('Topos Tauri scaffold plan');
   console.log(`plan: ${planPath}`);
@@ -403,6 +479,7 @@ const plan = readJson(planPath);
 validatePlan(plan);
 checkDocs(plan);
 checkPackageScript(plan);
+checkDesktopSmokeManifestCoverage(plan);
 
 if (failures.length === 0 && listFiles) {
   console.log(JSON.stringify(plan.scaffoldFiles, null, 2));
