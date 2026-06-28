@@ -306,4 +306,12 @@
 
 ## Open
 
-No open issues currently registered.
+### TESS-015 — 自动整理周围 text block
+
+- Status: open
+- 完成状态: [ ] 未完成
+- Phase: Product direction
+- Source: User report 2026-06-28
+- Summary: 用户希望增加自动整理周围 text block 的功能，让散落在附近的文字块看起来更规整。
+- Expected: 选中一个或多个 text block 后，可触发“整理周围文本块”命令；系统只影响附近 text block，保持大致空间关系，把它们对齐到统一间距/列宽，避免明显重叠或歪斜，并通过命令层一次性提交，支持 undo/redo。
+- Notes: 第一版不做持续自动整理，避免用户拖动或编辑后位置突然变化。建议入口放在顶部多级菜单中，例如 `Edit -> Arrange Nearby Text Blocks`。后续可再扩展为“整理当前视口”或“整理全部 text block”。默认整理范围是当前选中对象附近；默认整理方式是网格/列宽对齐，尽量保持相对位置，不做语义重排；默认触发方式是手动菜单命令；第一版只整理 `text` block，不移动公式、形状、线条、嵌入对象，除非以后单独扩展。
