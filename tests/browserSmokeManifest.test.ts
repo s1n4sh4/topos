@@ -196,7 +196,7 @@ test('Tauri desktop smoke manifest lists required desktop promotion scenarios', 
   );
   assert.ok(
     browserRegression.requiredEvidenceTokens.includes(
-      'runner output should start from `npm run browser:smoke:template` and be validated with `npm run browser:smoke:results -- --result <file>`',
+      'browser smoke runner output starts from `npm run browser:smoke:template` and is validated with `npm run browser:smoke:results -- --result <file>`',
     ),
   );
   assert.ok(
@@ -204,6 +204,18 @@ test('Tauri desktop smoke manifest lists required desktop promotion scenarios', 
       'Phase 3 interaction polish browser smoke results pass before desktop promotion',
     ),
   );
+  const shellLaunch = scenarios.find((scenario) => scenario.id === 'tauri-shell-launch-native-bridge');
+  assert.ok(shellLaunch);
+  assert.ok(shellLaunch.requiredEvidenceTokens.includes('`npm run tauri:smoke:manifest` passes.'));
+  assert.ok(
+    shellLaunch.assertions.includes(
+      'desktop smoke manifest, required scenario listing, template, and result validation commands pass',
+    ),
+  );
+  const openScenario = scenarios.find((scenario) => scenario.id === 'tauri-open-validation-undo-cancel');
+  assert.ok(openScenario);
+  assert.ok(openScenario.requiredEvidenceTokens.includes('Open still accepts legacy `.tessera` files.'));
+  assert.ok(openScenario.assertions.includes('Open accepts a legacy .tessera file before replacing the scene'));
 });
 
 test('browser smoke manifest rejects duplicate scenario ids', () => {

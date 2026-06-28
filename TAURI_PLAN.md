@@ -250,3 +250,5 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   smoke scope is tracked in `BROWSER_SMOKE_MANIFEST.json`; runner output should
   start from `npm run browser:smoke:template` and be validated with
   `npm run browser:smoke:results -- --result <file>`.
+- The browser smoke runner output starts from `npm run browser:smoke:template`
+  and is validated with `npm run browser:smoke:results -- --result <file>`.

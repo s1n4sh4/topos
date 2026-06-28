@@ -269,7 +269,11 @@ test('Tauri desktop smoke results lists and templates required desktop scenarios
   assert.equal(template.results.length, 4);
   assert.equal(template.results[0]?.id, 'tauri-shell-launch-native-bridge');
   assert.equal(template.results[0]?.status, 'pending');
+  assert.ok(template.results[0]?.requiredEvidenceTokens.includes('`npm run tauri:smoke:manifest` passes.'));
   assert.ok(template.results[0]?.requiredEvidenceTokens.includes('Tauri mode enables Open and Save As through the installed native bridge.'));
+  const openScenario = template.results.find((result) => result.id === 'tauri-open-validation-undo-cancel');
+  assert.ok(openScenario);
+  assert.ok(openScenario.requiredEvidenceTokens.includes('Open still accepts legacy `.tessera` files.'));
   const browserRegression = template.results.find((result) => result.id === 'tauri-browser-smoke-regression');
   assert.ok(browserRegression);
   assert.ok(
@@ -279,7 +283,7 @@ test('Tauri desktop smoke results lists and templates required desktop scenarios
   );
   assert.ok(
     browserRegression.requiredEvidenceTokens.includes(
-      'runner output should start from `npm run browser:smoke:template` and be validated with `npm run browser:smoke:results -- --result <file>`',
+      'browser smoke runner output starts from `npm run browser:smoke:template` and is validated with `npm run browser:smoke:results -- --result <file>`',
     ),
   );
 });
