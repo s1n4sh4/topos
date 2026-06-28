@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import process from 'node:process';
 
@@ -9,6 +10,7 @@ const scaffoldDir = argValue('--scaffold-dir') ?? 'src-tauri';
 const outputJson = process.argv.includes('--json');
 const printPacket = process.argv.includes('--print-packet');
 const approvalCommand = 'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD';
+const applyPreflightCommand = 'npm run tauri:scaffold:apply-preflight';
 
 const failures = [];
 const passes = [];
@@ -16,6 +18,8 @@ const passes = [];
 const plan = readJson(planPath);
 const packageJson = readJson(packageJsonPath);
 const hasScaffold = dirExists(scaffoldDir);
+const gitState = inspectGitState();
+const applyReadiness = getApplyReadiness(plan, gitState);
 const status = hasScaffold ? 'scaffold-present' : 'waiting-for-explicit-approval';
 const nextStep = getNextStep(status);
 
@@ -32,6 +36,7 @@ if (outputJson) {
         approvalRequired: plan?.approvalRequired === true,
         nextStep,
         approvalCommand,
+        applyReadiness,
         applyBranchName: typeof plan?.applyBranchName === 'string' ? plan.applyBranchName : null,
         scaffoldDir,
         preApprovalGates: Array.isArray(plan?.preApprovalGates) ? plan.preApprovalGates : [],
@@ -284,6 +289,9 @@ function printApprovalPacket() {
   console.log(approvalCommand);
   console.log('```');
   console.log('');
+  console.log('## Current Apply Readiness');
+  printApplyReadiness();
+  console.log('');
   console.log('## Package Changes');
   printPackageChanges();
   console.log('');
@@ -304,6 +312,19 @@ function printApprovalPacket() {
   console.log('');
   console.log('## Non-Goals');
   printList(plan?.nonGoals);
+}
+
+function printApplyReadiness() {
+  console.log(`- Apply preflight command: ${applyReadiness.preflightCommand}`);
+  console.log(`- Required apply branch: ${formatNullable(applyReadiness.requiredBranch)}`);
+  console.log(`- Current branch: ${formatNullable(applyReadiness.currentBranch)}`);
+  console.log(`- Branch matches required apply branch: ${formatBoolean(applyReadiness.branchMatchesRequired)}`);
+  console.log(`- Git worktree clean: ${formatBoolean(applyReadiness.worktreeClean)}`);
+  console.log(`- Scaffold directory present: ${hasScaffold ? 'yes' : 'no'}`);
+  console.log('- Approval command remains gated by explicit approval token: yes');
+  if (applyReadiness.note) {
+    console.log(`- Note: ${applyReadiness.note}`);
+  }
 }
 
 function approvalChecklistName() {
@@ -364,6 +385,77 @@ function getNextStep(currentStatus) {
     applyCommand: approvalCommand,
     requiresExplicitApproval: true,
   };
+}
+
+function getApplyReadiness(value, git) {
+  const requiredBranch = typeof value?.applyBranchName === 'string' ? value.applyBranchName : null;
+  const currentBranch = git.insideWorktree ? git.currentBranch : null;
+  const branchMatchesRequired = requiredBranch && currentBranch
+    ? currentBranch === requiredBranch
+    : null;
+
+  let note = null;
+  if (!git.insideWorktree) {
+    note = 'Target is not a git worktree; branch and clean-worktree checks are skipped by apply preflight.';
+  } else if (!currentBranch) {
+    note = 'Target is on a detached HEAD; apply preflight will reject scaffold writes.';
+  } else if (branchMatchesRequired === false) {
+    note = 'Current branch does not match the required apply branch; apply preflight will reject scaffold writes.';
+  } else if (git.worktreeClean === false) {
+    note = 'Current worktree is dirty; apply preflight will reject scaffold writes.';
+  }
+
+  return {
+    preflightCommand: applyPreflightCommand,
+    requiredBranch,
+    currentBranch,
+    branchMatchesRequired,
+    worktreeClean: git.worktreeClean,
+    scaffoldDir,
+    hasScaffold,
+    note,
+  };
+}
+
+function inspectGitState() {
+  const inside = runGit(['rev-parse', '--is-inside-work-tree']);
+  if (inside.status !== 0 || inside.stdout.trim() !== 'true') {
+    return {
+      insideWorktree: false,
+      currentBranch: null,
+      worktreeClean: null,
+    };
+  }
+
+  const branch = runGit(['branch', '--show-current']);
+  const statusResult = runGit(['status', '--porcelain=v1', '--untracked-files=all']);
+
+  return {
+    insideWorktree: true,
+    currentBranch: branch.status === 0 ? branch.stdout.trim() || null : null,
+    worktreeClean: statusResult.status === 0 ? statusResult.stdout.trim().length === 0 : null,
+  };
+}
+
+function runGit(args) {
+  const result = spawnSync('git', args, {
+    encoding: 'utf8',
+  });
+
+  return {
+    status: result.status ?? 1,
+    stdout: result.stdout ?? '',
+  };
+}
+
+function formatNullable(value) {
+  return typeof value === 'string' && value.length > 0 ? value : 'unknown';
+}
+
+function formatBoolean(value) {
+  if (value === true) return 'yes';
+  if (value === false) return 'no';
+  return 'unknown';
 }
 
 function readText(path) {

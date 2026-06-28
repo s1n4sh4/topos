@@ -6,8 +6,8 @@ approved before adding Tauri packages or `src-tauri/`.
 
 Run `npm run tauri:approval:packet` to print the current approval boundary,
 planned package changes, scaffold files, native commands, pre-approval gates,
-post-approval runbook, desktop smoke scope, and non-goals from the checked
-machine-readable plan.
+current apply-readiness state, post-approval runbook, desktop smoke scope, and
+non-goals from the checked machine-readable plan.
 
 ## Approval Scope
 

@@ -165,6 +165,14 @@ test('Tauri approval status reports the current repo is waiting for explicit sca
   const status = JSON.parse(result.stdout) as {
     status: string;
     approvalCommand: string;
+    applyReadiness: {
+      preflightCommand: string;
+      requiredBranch: string | null;
+      currentBranch: string | null;
+      branchMatchesRequired: boolean | null;
+      worktreeClean: boolean | null;
+      hasScaffold: boolean;
+    };
     applyBranchName: string | null;
     nextStep: {
       stage: string;
@@ -181,6 +189,9 @@ test('Tauri approval status reports the current repo is waiting for explicit sca
   assert.equal(status.nextStep.applyCommand, status.approvalCommand);
   assert.equal(status.nextStep.requiresExplicitApproval, true);
   assert.equal(status.applyBranchName, 'codex/tauri-scaffold-real-materialization');
+  assert.equal(status.applyReadiness.preflightCommand, 'npm run tauri:scaffold:apply-preflight');
+  assert.equal(status.applyReadiness.requiredBranch, 'codex/tauri-scaffold-real-materialization');
+  assert.equal(typeof status.applyReadiness.hasScaffold, 'boolean');
   assert.ok(status.nextStep.action.includes('explicit approval'));
   assert.equal(
     status.approvalCommand,
@@ -198,6 +209,12 @@ test('Tauri approval packet prints the scoped scaffold handoff', () => {
   assert.ok(result.stdout.includes('Explicit approval required: yes'));
   assert.ok(result.stdout.includes('Approval checklist: TAURI_SCAFFOLD_APPROVAL.md'));
   assert.ok(result.stdout.includes('Apply branch: codex/tauri-scaffold-real-materialization'));
+  assert.ok(result.stdout.includes('## Current Apply Readiness'));
+  assert.ok(result.stdout.includes('- Apply preflight command: npm run tauri:scaffold:apply-preflight'));
+  assert.ok(result.stdout.includes('- Required apply branch: codex/tauri-scaffold-real-materialization'));
+  assert.ok(result.stdout.includes('- Git worktree clean:'));
+  assert.ok(result.stdout.includes('- Scaffold directory present: no'));
+  assert.ok(result.stdout.includes('- Approval command remains gated by explicit approval token: yes'));
   assert.ok(result.stdout.includes('npm run tauri:scaffold:apply-preflight'));
   assert.ok(result.stdout.includes('npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD'));
   assert.ok(result.stdout.includes('dependencies.@tauri-apps/api: 2'));
