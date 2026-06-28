@@ -43,7 +43,7 @@ export type PointerMode =
       startWx: number;
       startWy: number;
       ids: Id[];
-      els: TransformableElement[]; // collected once at pointerdown, mutated in place
+      els: TransformableElement[]; // objects + adornments collected once at pointerdown, mutated in place
     }
   // Resizing a line/arrow by dragging one endpoint. The live SVG is updated
   // imperatively during pointermove; pointerup commits one command.

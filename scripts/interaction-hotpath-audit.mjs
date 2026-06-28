@@ -60,12 +60,14 @@ const checks = [
   {
     name: 'collectEls',
     start: 'function collectEls(ids: Id[]): TransformableElement[] {',
-    end: 'return els;',
+    end: 'function collectAdornmentEls(',
     required: [
       'if (ids.length === 1)',
       'const wanted = new Set(ids)',
       "world.querySelectorAll('[data-id]')",
-      'byId.set(id, el)',
+      "world.querySelectorAll('[data-adornment-for]')",
+      'collectAdornmentEls(world, escaped, els)',
+      'add(id, el)',
       'byId.get(id)',
     ],
     forbidden: [

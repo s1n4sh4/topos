@@ -73,9 +73,15 @@
 
 ### TESS-001 — 选中框/缩放手柄拖动滞留
 
-- Status: open
+- Status: in-progress
 - Phase: Phase 3
 - Source: `codex/phase2-3-archive`
 - Summary: 单击选中对象后直接拖动 block，四角/手柄标记会留在原地。
 - Expected: 拖动期间手柄要么隐藏，要么跟随对象一起做命令式 `transform`。优先选择跟随，除非性能或复杂度不划算。
-- Notes: 当前 Phase 1 主线没有手柄；合并 Phase 3 手柄能力前必须验证。
+- Progress: `codex/phase1-adornment-drag-hotpath` tags current line/arrow
+  endpoint handles with `data-adornment-for` and collects those adornments once
+  at drag start, so body-drag applies the same imperative `transform` to the
+  selected object and its handles.
+- Notes: 当前 Phase 1/2 主线只有 line/arrow endpoint handles；未来合并 Phase 3
+  四角 resize handles 前，新的 handles 也必须复用 `data-adornment-for` 并通过
+  browser smoke 验证后才能关闭此 issue。

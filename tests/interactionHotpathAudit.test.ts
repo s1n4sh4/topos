@@ -92,24 +92,45 @@ function collectEls(ids: Id[]): TransformableElement[] {
   if (!world) return [];
 
   if (ids.length === 1) {
-    const el = world.querySelector(\`[data-id="\${cssEscape(ids[0])}"]\`);
-    return el && isTransformableElement(el) ? [el] : [];
+    const escaped = cssEscape(ids[0]);
+    const els: TransformableElement[] = [];
+    const el = world.querySelector(\`[data-id="\${escaped}"]\`);
+    if (el && isTransformableElement(el)) els.push(el);
+    collectAdornmentEls(world, escaped, els);
+    return els;
   }
 
   const wanted = new Set(ids);
-  const byId = new Map<Id, TransformableElement>();
+  const byId = new Map<Id, TransformableElement[]>();
+  const add = (id: Id, el: TransformableElement): void => {
+    const existing = byId.get(id);
+    if (existing) existing.push(el);
+    else byId.set(id, [el]);
+  };
+
   for (const el of world.querySelectorAll('[data-id]')) {
     const id = el.getAttribute('data-id');
     if (!id || !wanted.has(id) || !isTransformableElement(el)) continue;
-    byId.set(id, el);
+    add(id, el);
+  }
+  for (const el of world.querySelectorAll('[data-adornment-for]')) {
+    const id = el.getAttribute('data-adornment-for');
+    if (!id || !wanted.has(id) || !isTransformableElement(el)) continue;
+    add(id, el);
   }
 
   const els: TransformableElement[] = [];
   for (const id of ids) {
-    const el = byId.get(id);
-    if (el) els.push(el);
+    const group = byId.get(id);
+    if (group) els.push(...group);
   }
   return els;
+}
+
+function collectAdornmentEls(world: HTMLElement, escapedId: string, els: TransformableElement[]): void {
+  for (const el of world.querySelectorAll(\`[data-adornment-for="\${escapedId}"]\`)) {
+    if (isTransformableElement(el)) els.push(el);
+  }
 }
 `;
 
@@ -187,6 +208,8 @@ function collectEls(ids: Id[]): TransformableElement[] {
   }
   return els;
 }
+
+function collectAdornmentEls(world: HTMLElement, escapedId: string, els: TransformableElement[]): void {}
 `,
   );
   const result = runAudit(source);
@@ -195,4 +218,44 @@ function collectEls(ids: Id[]): TransformableElement[] {
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('collectEls is missing required hot-path token: if (ids.length === 1)'));
   assert.ok(output.includes('must not query DOM once per selected id'));
+});
+
+test('interaction hot-path audit rejects drag collection without adornments', () => {
+  const source = sourceForPointerMove(validHotPath).replace(
+    validCollectEls,
+    `
+function collectEls(ids: Id[]): TransformableElement[] {
+  const world = worldRef.current;
+  if (!world) return [];
+
+  if (ids.length === 1) {
+    const el = world.querySelector(\`[data-id="\${cssEscape(ids[0])}"]\`);
+    return el && isTransformableElement(el) ? [el] : [];
+  }
+
+  const wanted = new Set(ids);
+  const byId = new Map<Id, TransformableElement>();
+  for (const el of world.querySelectorAll('[data-id]')) {
+    const id = el.getAttribute('data-id');
+    if (!id || !wanted.has(id) || !isTransformableElement(el)) continue;
+    byId.set(id, el);
+  }
+
+  const els: TransformableElement[] = [];
+  for (const id of ids) {
+    const el = byId.get(id);
+    if (el) els.push(el);
+  }
+  return els;
+}
+
+function collectAdornmentEls(world: HTMLElement, escapedId: string, els: TransformableElement[]): void {}
+`,
+  );
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes("collectEls is missing required hot-path token: world.querySelectorAll('[data-adornment-for]')"));
+  assert.ok(output.includes('collectEls is missing required hot-path token: collectAdornmentEls(world, escaped, els)'));
 });
