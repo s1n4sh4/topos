@@ -13,6 +13,7 @@ interface FixtureOptions {
   includeEarlyPackages?: boolean;
   includeEarlyScripts?: boolean;
   missingApprovalToken?: boolean;
+  missingReadOnlyGuard?: boolean;
   includeScaffold?: boolean;
   planOverrides?: Record<string, unknown>;
 }
@@ -76,33 +77,31 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
   writeText(
     root,
     'TAURI_SCAFFOLD_APPROVAL.md',
-    options.missingApprovalToken
-      ? [
-          '# Approval',
-          'This scaffold needs explicit approval.',
-          'npm run issues:gate',
-          'npm run foundation:gate',
-          'npm run browser:smoke:manifest',
-          'npm run browser:smoke:verified',
-          'npm run tauri:scaffold:plan',
-          'npm run tauri:approval:status',
-          'npm run tauri:approval:decision',
-          'codex/tauri-scaffold-real-materialization',
-        ].join('\n')
-      : [
-          '# Approval',
-          'This scaffold needs explicit approval.',
-          'APPLY_TAURI_SCAFFOLD',
-          'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
-          'npm run tauri:approval:decision',
-          'npm run issues:gate',
-          'npm run foundation:gate',
-          'npm run browser:smoke:manifest',
-          'npm run browser:smoke:verified',
-          'npm run tauri:scaffold:plan',
-          'npm run tauri:approval:status',
-          'codex/tauri-scaffold-real-materialization',
-        ].join('\n'),
+    [
+      '# Approval',
+      'This scaffold needs explicit approval.',
+      ...(options.missingApprovalToken
+        ? []
+        : [
+            'APPLY_TAURI_SCAFFOLD',
+            'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
+          ]),
+      'npm run tauri:approval:decision',
+      ...(options.missingReadOnlyGuard
+        ? []
+        : [
+            'The approval decision guard checks git status.',
+            'The approval decision guard checks package.json.',
+            'The approval decision guard checks planned scaffold file existence.',
+          ]),
+      'npm run issues:gate',
+      'npm run foundation:gate',
+      'npm run browser:smoke:manifest',
+      'npm run browser:smoke:verified',
+      'npm run tauri:scaffold:plan',
+      'npm run tauri:approval:status',
+      'codex/tauri-scaffold-real-materialization',
+    ].join('\n'),
   );
 
   if (options.includeScaffold) {
@@ -246,6 +245,12 @@ test('Tauri approval packet prints the scoped scaffold handoff', () => {
   assert.ok(result.stdout.includes('## Current Apply Readiness'));
   assert.ok(result.stdout.includes('## Approval Decision Check'));
   assert.ok(result.stdout.includes('npm run tauri:approval:decision'));
+  assert.ok(result.stdout.includes('Runs approval-ready, apply-preflight, and approval-packet checks in order.'));
+  assert.ok(
+    result.stdout.includes(
+      'Confirms target git status, package.json, and planned scaffold file existence stay unchanged.',
+    ),
+  );
   assert.ok(result.stdout.includes('- Apply preflight command: npm run tauri:scaffold:apply-preflight'));
   assert.ok(result.stdout.includes('- Required apply branch: codex/tauri-scaffold-real-materialization'));
   assert.ok(result.stdout.includes('- Git worktree clean:'));
@@ -415,6 +420,17 @@ test('Tauri approval status rejects missing approval token coverage', () => {
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('missing approval token: APPLY_TAURI_SCAFFOLD'));
   assert.ok(output.includes('missing approval token: npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD'));
+});
+
+test('Tauri approval status rejects missing approval decision read-only guard coverage', () => {
+  const root = createFixture('missing-read-only-guard', { missingReadOnlyGuard: true });
+  const result = runStatus([], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('missing approval token: git status'));
+  assert.ok(output.includes('missing approval token: package.json'));
+  assert.ok(output.includes('missing approval token: planned scaffold file'));
 });
 
 test('Tauri approval status accepts a complete scaffolded fixture', () => {

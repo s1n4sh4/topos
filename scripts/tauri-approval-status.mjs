@@ -174,6 +174,9 @@ function validateApprovalChecklist(value) {
   if (typeof value.approvalDecisionCommand === 'string') {
     checkContains(text, value.approvalDecisionCommand, 'approval decision command documented');
   }
+  checkContains(text, 'git status', 'approval decision git status guard documented');
+  checkContains(text, 'package.json', 'approval decision package guard documented');
+  checkContains(text, 'planned scaffold file', 'approval decision scaffold file guard documented');
   if (typeof value.applyBranchName === 'string') {
     checkContains(text, value.applyBranchName, 'approval apply branch name documented');
   }
@@ -395,6 +398,9 @@ function printApprovalPacket() {
   console.log('```sh');
   console.log(approvalDecisionCommandName());
   console.log('```');
+  console.log('');
+  console.log('- Runs approval-ready, apply-preflight, and approval-packet checks in order.');
+  console.log('- Confirms target git status, package.json, and planned scaffold file existence stay unchanged.');
   console.log('');
   console.log('## Current Apply Readiness');
   printApplyReadiness();
