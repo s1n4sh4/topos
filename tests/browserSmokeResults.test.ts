@@ -63,6 +63,10 @@ function writeManifest(root: string, scenarios: RequiredScenario[], displayName?
   );
 }
 
+function writeRawManifest(root: string, manifest: unknown): void {
+  writeText(root, 'BROWSER_SMOKE_MANIFEST.json', JSON.stringify(manifest, null, 2));
+}
+
 function writeResult(
   root: string,
   results: Array<{
@@ -173,6 +177,50 @@ test('Tauri desktop smoke results lists and templates required desktop scenarios
   assert.equal(template.results[0]?.id, 'tauri-shell-launch-native-bridge');
   assert.equal(template.results[0]?.status, 'pending');
   assert.ok(template.results[0]?.requiredEvidenceTokens.includes('Tauri mode enables Open and Save As through the installed native bridge.'));
+});
+
+test('browser smoke results rejects malformed manifest scenarios before listing or templating', () => {
+  const root = createFixture('malformed-manifest');
+  writeRawManifest(root, {
+    schemaVersion: 1,
+    runtime: {
+      devServerUrl: 'http://127.0.0.1:5173/',
+      resetState: 'clear IndexedDB',
+    },
+    suites: [
+      {
+        id: 'fixture-suite',
+        phase: 'Phase 1',
+        scenarios: [
+          {
+            id: 'first',
+            title: 'First',
+            assertions: ['a'],
+          },
+        ],
+      },
+    ],
+  });
+
+  const listResult = runResults(['--manifest', 'BROWSER_SMOKE_MANIFEST.json', '--list-required'], root);
+  const listOutput = listResult.stdout + listResult.stderr;
+
+  assert.ok(listResult.status !== 0, listOutput);
+  assert.ok(
+    listOutput.includes(
+      'manifest.suites[0].scenarios[0].requiredEvidenceTokens must be a non-empty string array',
+    ),
+  );
+
+  const templateResult = runResults(['--manifest', 'BROWSER_SMOKE_MANIFEST.json', '--print-template'], root);
+  const templateOutput = templateResult.stdout + templateResult.stderr;
+
+  assert.ok(templateResult.status !== 0, templateOutput);
+  assert.ok(
+    templateOutput.includes(
+      'manifest.suites[0].scenarios[0].requiredEvidenceTokens must be a non-empty string array',
+    ),
+  );
 });
 
 test('browser smoke results writes a pending template that cannot pass validation unchanged', () => {

@@ -73,17 +73,49 @@ function flattenScenarios(manifest) {
     return [];
   }
 
-  return manifest.suites.flatMap((suite) => {
-    if (!Array.isArray(suite.scenarios)) return [];
-    return suite.scenarios.map((scenario) => ({
-      id: scenario.id,
-      suiteId: suite.id,
-      phase: suite.phase,
-      title: scenario.title,
-      assertions: scenario.assertions,
-      requiredEvidenceTokens: scenario.requiredEvidenceTokens,
-    }));
-  });
+  const scenarios = [];
+  for (const [suiteIndex, suite] of manifest.suites.entries()) {
+    const suiteLabel = `manifest.suites[${suiteIndex}]`;
+    if (!isRecord(suite)) {
+      fail(`${suiteLabel} must be an object`);
+      continue;
+    }
+
+    requireString(suite.id, `${suiteLabel}.id`);
+    requireString(suite.phase, `${suiteLabel}.phase`);
+
+    if (!Array.isArray(suite.scenarios) || suite.scenarios.length === 0) {
+      fail(`${suiteLabel}.scenarios must be a non-empty array`);
+      continue;
+    }
+
+    for (const [scenarioIndex, scenario] of suite.scenarios.entries()) {
+      const scenarioLabel = `${suiteLabel}.scenarios[${scenarioIndex}]`;
+      if (!isRecord(scenario)) {
+        fail(`${scenarioLabel} must be an object`);
+        continue;
+      }
+
+      const valid = [
+        requireString(scenario.id, `${scenarioLabel}.id`),
+        requireString(scenario.title, `${scenarioLabel}.title`),
+        requireStringArray(scenario.assertions, `${scenarioLabel}.assertions`),
+        requireStringArray(scenario.requiredEvidenceTokens, `${scenarioLabel}.requiredEvidenceTokens`),
+      ].every(Boolean);
+      if (!valid) continue;
+
+      scenarios.push({
+        id: scenario.id,
+        suiteId: suite.id,
+        phase: suite.phase,
+        title: scenario.title,
+        assertions: scenario.assertions,
+        requiredEvidenceTokens: scenario.requiredEvidenceTokens,
+      });
+    }
+  }
+
+  return scenarios;
 }
 
 function getDisplayName(manifest) {
@@ -130,6 +162,15 @@ function requireString(value, label) {
   }
 
   fail(`${label} must be a non-empty string`);
+  return false;
+}
+
+function requireStringArray(value, label) {
+  if (isStringArray(value) && value.length > 0) {
+    return true;
+  }
+
+  fail(`${label} must be a non-empty string array`);
   return false;
 }
 
@@ -280,6 +321,11 @@ if ((shouldPrintTemplate || templatePath) && failures.length === 0) {
   }
 
   process.exit(0);
+}
+
+if ((shouldListRequired || shouldPrintTemplate || templatePath) && failures.length > 0) {
+  printResults(manifest);
+  process.exit(1);
 }
 
 if (!resultPath) {
