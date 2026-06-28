@@ -96,11 +96,67 @@ function validatePlan(value) {
     fail('preApprovalGates must be a non-empty string array');
   }
 
-  if (isRecord(value.packageChanges)) pass('packageChanges present');
-  else fail('packageChanges must be an object');
+  validatePackageChanges(value.packageChanges);
 
-  if (Array.isArray(value.scaffoldFiles) && value.scaffoldFiles.length > 0) pass(`planned scaffold files: ${value.scaffoldFiles.length}`);
-  else fail('scaffoldFiles must be a non-empty array');
+  validatePlannedScaffoldFiles(value.scaffoldFiles);
+}
+
+function validatePackageChanges(packageChanges) {
+  if (!isRecord(packageChanges)) {
+    fail('packageChanges must be an object');
+    return;
+  }
+
+  pass('packageChanges present');
+  for (const section of ['dependencies', 'devDependencies', 'scripts']) {
+    const entries = packageChanges[section];
+    if (!isRecord(entries) || Object.keys(entries).length === 0) {
+      fail(`packageChanges.${section} must be a non-empty object`);
+      continue;
+    }
+
+    for (const [name, value] of Object.entries(entries)) {
+      if (!isNonEmptyString(name) || !isNonEmptyString(value)) {
+        fail(`packageChanges.${section} entries must be non-empty string values`);
+      } else {
+        pass(`planned package change: ${section}.${name}`);
+      }
+    }
+  }
+}
+
+function validatePlannedScaffoldFiles(scaffoldFiles) {
+  if (!Array.isArray(scaffoldFiles) || scaffoldFiles.length === 0) {
+    fail('scaffoldFiles must be a non-empty array');
+    return;
+  }
+
+  pass(`planned scaffold files: ${scaffoldFiles.length}`);
+  const seen = new Set();
+  for (const file of scaffoldFiles) {
+    if (!isRecord(file) || !isNonEmptyString(file.path)) {
+      fail('each scaffold file must include a non-empty path');
+      continue;
+    }
+
+    if (seen.has(file.path)) {
+      fail(`duplicate scaffold file path: ${file.path}`);
+    } else {
+      seen.add(file.path);
+    }
+
+    if (isSafeRelativeSlashPath(file.path)) {
+      pass(`planned scaffold path is safe: ${file.path}`);
+    } else {
+      fail(`planned scaffold path must be a safe relative slash path: ${file.path}`);
+    }
+
+    if (isStringArray(file.requiredTokens) && file.requiredTokens.length > 0) {
+      pass(`planned scaffold required tokens: ${file.path}`);
+    } else {
+      fail(`planned scaffold file must include requiredTokens: ${file.path}`);
+    }
+  }
 }
 
 function validateApprovalChecklist(value) {
@@ -267,6 +323,7 @@ function requirePlannedScaffoldFiles(scaffoldFiles) {
   if (!Array.isArray(scaffoldFiles)) return;
   for (const file of scaffoldFiles) {
     if (!isRecord(file) || typeof file.path !== 'string') continue;
+    if (!isSafeRelativeSlashPath(file.path)) continue;
     if (fileExists(file.path)) pass(`scaffold file: ${file.path}`);
     else fail(`scaffold file missing: ${file.path}`);
   }
@@ -537,8 +594,20 @@ function isRecord(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isNonEmptyString(value) {
+  return typeof value === 'string' && value.length > 0;
+}
+
 function isStringArray(value) {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
+}
+
+function isSafeRelativeSlashPath(path) {
+  if (!isNonEmptyString(path) || path.startsWith('/') || path.includes('\\')) {
+    return false;
+  }
+
+  return path.split('/').every((part) => part.length > 0 && part !== '.' && part !== '..');
 }
 
 function npmRunScriptName(command) {

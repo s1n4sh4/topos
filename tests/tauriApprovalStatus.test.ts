@@ -14,6 +14,7 @@ interface FixtureOptions {
   includeEarlyScripts?: boolean;
   missingApprovalToken?: boolean;
   includeScaffold?: boolean;
+  planOverrides?: Record<string, unknown>;
 }
 
 function runStatus(args: string[], cwd = process.cwd()) {
@@ -71,7 +72,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
     'package-lock.json',
     JSON.stringify(packageLock(Boolean(options.includeScaffold || options.includeEarlyPackages)), null, 2),
   );
-  writeText(root, 'TAURI_SCAFFOLD_PLAN.json', JSON.stringify(plan(), null, 2));
+  writeText(root, 'TAURI_SCAFFOLD_PLAN.json', JSON.stringify(plan(options.planOverrides ?? {}), null, 2));
   writeText(
     root,
     'TAURI_SCAFFOLD_APPROVAL.md',
@@ -112,7 +113,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
   return root;
 }
 
-function plan() {
+function plan(overrides: Record<string, unknown> = {}) {
   return {
     schemaVersion: 1,
     approvalRequired: true,
@@ -144,6 +145,7 @@ function plan() {
       { path: 'src/main.tauri.tsx', requiredTokens: ['bootstrapToposTauriApp'] },
       { path: 'src-tauri/Cargo.toml', requiredTokens: ['tauri'] },
     ],
+    ...overrides,
   };
 }
 
@@ -359,6 +361,49 @@ test('Tauri approval status rejects planned packages or scripts before scaffold 
   assert.ok(output.includes('planned package entry is present before scaffold approval: dependencies:@tauri-apps/api'));
   assert.ok(output.includes('planned Tauri script is present before scaffold approval: tauri:dev'));
   assert.ok(output.includes('planned Tauri lockfile entries are present before scaffold approval'));
+});
+
+test('Tauri approval status rejects unsafe planned scaffold paths', () => {
+  const root = createFixture('unsafe-scaffold-paths', {
+    planOverrides: {
+      scaffoldFiles: [
+        { path: '../escape.txt', requiredTokens: ['escape'] },
+        { path: 'src-tauri/./Cargo.toml', requiredTokens: ['tauri'] },
+      ],
+    },
+  });
+  const result = runStatus([], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('planned scaffold path must be a safe relative slash path: ../escape.txt'));
+  assert.ok(output.includes('planned scaffold path must be a safe relative slash path: src-tauri/./Cargo.toml'));
+});
+
+test('Tauri approval status rejects weak scaffold tokens and package specs', () => {
+  const root = createFixture('weak-plan-shape', {
+    planOverrides: {
+      packageChanges: {
+        dependencies: {
+          '@tauri-apps/api': '',
+        },
+        devDependencies: {},
+        scripts: {
+          'tauri:dev': 'tauri dev',
+        },
+      },
+      scaffoldFiles: [
+        { path: 'src/main.tauri.tsx', requiredTokens: [] },
+      ],
+    },
+  });
+  const result = runStatus([], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('packageChanges.dependencies entries must be non-empty string values'));
+  assert.ok(output.includes('packageChanges.devDependencies must be a non-empty object'));
+  assert.ok(output.includes('planned scaffold file must include requiredTokens: src/main.tauri.tsx'));
 });
 
 test('Tauri approval status rejects missing approval token coverage', () => {
