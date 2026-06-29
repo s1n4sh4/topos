@@ -19,6 +19,7 @@ import { screenToWorld, viewportCenterWorld } from '../camera/transform';
 import { estimateTextBlockHeight, planArrangeNearbyTextBlocks } from '../model/arrangeTextBlocks';
 import { splitTextContent, textDocFromString } from '../model/textContent';
 import type { Obj } from '../model/types';
+import { selectionPresentation } from './selectionPresentation';
 
 // Wires the model + command layer + interaction engine to the DOM. The viewport
 // owns the pointer/wheel/keyboard handlers; the .world div carries the camera
@@ -66,20 +67,12 @@ export function App() {
     startResize,
   } = useInteraction({ dispatcher, snapshot });
 
-  const soleId = selection.size === 1 ? [...selection][0] : undefined;
-  const soleObj = soleId ? snapshot.objects.get(soleId) : undefined;
-  const lineEndpointObj =
-    soleObj &&
-    soleObj.id !== hiddenAdornmentId &&
-    (soleObj.type === 'line' || soleObj.type === 'arrow')
-      ? soleObj
-      : undefined;
-  const resizeObj =
-    soleObj &&
-    soleObj.id !== hiddenAdornmentId &&
-    (soleObj.type === 'rect' || soleObj.type === 'ellipse')
-      ? soleObj
-      : undefined;
+  const {
+    selectedObject: soleObj,
+    lineEndpointObject,
+    resizeObject,
+    editingObject,
+  } = selectionPresentation(snapshot, selection, hiddenAdornmentId, editingId);
   const renderedObjects = useMemo(
     () => renderObjects(snapshot, selection, editingId),
     [snapshot, selection, editingId],
@@ -197,8 +190,6 @@ export function App() {
     setDocumentError(null);
   };
 
-  const editingObj = editingId ? snapshot.objects.get(editingId) : undefined;
-
   return (
     <>
       <Toolbar
@@ -236,23 +227,23 @@ export function App() {
         <div ref={worldRef} className="world">
           {documentState.workspaceMode === 'doc' && <div className="doc-page-guide" aria-hidden="true" />}
           {renderedObjects}
-          {lineEndpointObj && (
+          {lineEndpointObject && (
             <LineEndpointHandles
-              obj={lineEndpointObj}
+              obj={lineEndpointObject}
               zoom={camera.k}
               onEndpointStart={startLineEndpoint}
             />
           )}
-          {resizeObj && (
+          {resizeObject && (
             <SelectionResizeHandles
-              obj={resizeObj}
+              obj={resizeObject}
               zoom={camera.k}
               onResizeStart={startResize}
             />
           )}
-          {editingObj && (
+          {editingObject && (
             <EditingSurface
-              obj={editingObj}
+              obj={editingObject}
               isNew={editingIsNew}
               dispatcher={dispatcher}
               commitRef={commitEditRef}
