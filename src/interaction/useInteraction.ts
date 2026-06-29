@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { nanoid } from 'nanoid';
 import type { CommandDispatcher } from '../commands/dispatch';
 import type { Id, Obj, Snapshot } from '../model/types';
-import type { Camera } from '../camera/types';
+import type { Camera, ScreenPoint, ScreenRect } from '../camera/types';
 import { IDENTITY_CAMERA } from '../camera/types';
 import {
   clampZoom,
@@ -51,6 +51,15 @@ const WHEEL_COMMIT_DELAY = 100; // ms — collapse a wheel burst into one React 
 const RESIZE_THRESHOLD = 0.5; // world px — a click on a handle is not a resize
 const PASTE_TEXT_WIDTH = 300;
 
+function fallbackViewportRect(): ScreenRect {
+  return {
+    left: 0,
+    top: 0,
+    width: typeof window === 'undefined' ? 0 : window.innerWidth,
+    height: typeof window === 'undefined' ? 0 : window.innerHeight,
+  };
+}
+
 interface UseInteractionArgs {
   dispatcher: CommandDispatcher;
   snapshot: Snapshot;
@@ -78,7 +87,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   const snapshotRef = useRef(snapshot);
   const spaceRef = useRef(false);
   const modeRef = useRef<PointerMode>(IDLE);
-  const lastPointerScreenRef = useRef<{ sx: number; sy: number } | null>(null);
+  const viewportRectRef = useRef<ScreenRect>(fallbackViewportRect());
+  const lastPointerScreenRef = useRef<ScreenPoint | null>(null);
   const hiddenAdornmentIdRef = useRef<Id | null>(null);
 
   // DOM refs.
@@ -121,16 +131,21 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     setHiddenAdornmentId(null);
   }, []);
 
-  const viewportPointAt = useCallback((sx: number, sy: number) => {
+  const readViewportRect = useCallback((): ScreenRect => {
     const rect = viewportRef.current?.getBoundingClientRect();
-    return rect ? viewportLocalPoint({ sx, sy }, rect) : { sx, sy };
+    const next = rect
+      ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+      : fallbackViewportRect();
+    viewportRectRef.current = next;
+    return next;
   }, []);
 
-  const screenToWorldAt = useCallback((sx: number, sy: number) => {
-    const rect = viewportRef.current?.getBoundingClientRect();
-    return rect
-      ? viewportPointToWorld({ sx, sy }, rect, cameraRef.current)
-      : screenToWorld(sx, sy, cameraRef.current);
+  const viewportPointAt = useCallback((sx: number, sy: number, rect = viewportRectRef.current) => {
+    return viewportLocalPoint({ sx, sy }, rect);
+  }, []);
+
+  const screenToWorldAt = useCallback((sx: number, sy: number, rect = viewportRectRef.current) => {
+    return viewportPointToWorld({ sx, sy }, rect, cameraRef.current);
   }, []);
 
   const rememberPointerScreen = useCallback((sx: number, sy: number): void => {
@@ -139,13 +154,29 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
   const pasteWorldAnchor = useCallback((): { wx: number; wy: number } => {
     const p = lastPointerScreenRef.current;
-    const rect = viewportRef.current?.getBoundingClientRect();
-    if (p && rect && isScreenPointInside(viewportRef.current, p)) {
+    const rect = readViewportRect();
+    if (p && isScreenPointInsideRect(rect, p)) {
       return viewportPointToWorld(p, rect, cameraRef.current);
     }
-    if (rect) return viewportCenterWorld(rect, cameraRef.current);
-    return screenToWorld(window.innerWidth / 2, window.innerHeight / 2, cameraRef.current);
-  }, []);
+    return viewportCenterWorld(rect, cameraRef.current);
+  }, [readViewportRect]);
+
+  useEffect(() => {
+    const refresh = (): void => {
+      readViewportRect();
+    };
+    refresh();
+    const vp = viewportRef.current;
+    const observer = vp && typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(refresh)
+      : null;
+    if (vp) observer?.observe(vp);
+    window.addEventListener('resize', refresh);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', refresh);
+    };
+  }, [readViewportRect]);
 
   // Begin a camera pan from a pointerdown.
   const startPan = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
@@ -198,7 +229,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         return;
       }
 
-      const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
+      const viewportRect = readViewportRect();
+      const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, viewportRect);
       const newId = nanoid();
       dispatcher.dispatch({
         kind: 'addObject',
@@ -206,7 +238,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       });
       beginEdit(newId, true);
     },
-    [beginEdit, dispatcher, objectAt, rememberPointerScreen, screenToWorldAt],
+    [beginEdit, dispatcher, objectAt, readViewportRect, rememberPointerScreen, screenToWorldAt],
   );
 
   // --- Pointer handlers (attached to the viewport) -------------------------
@@ -219,7 +251,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       const el = worldRef.current?.querySelector(`[data-id="${cssEscape(id)}"]`);
       if (!(el instanceof SVGSVGElement)) return;
       const lineEls = collectSvgLines(el);
-      const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
+      const viewportRect = readViewportRect();
+      const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, viewportRect);
       viewportRef.current?.setPointerCapture(e.pointerId);
       modeRef.current = {
         kind: 'lineEndpoint',
@@ -227,13 +260,14 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         endpoint,
         startWx: wx,
         startWy: wy,
+        viewportRect,
         start: { x1: obj.x1, y1: obj.y1, x2: obj.x2, y2: obj.y2 },
         el,
         lineEls,
         handleEl: e.currentTarget instanceof HTMLElement ? e.currentTarget : null,
       };
     },
-    [screenToWorldAt],
+    [readViewportRect, screenToWorldAt],
   );
 
   const startResize = useCallback(
@@ -244,7 +278,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       const el = worldRef.current?.querySelector(`[data-id="${cssEscape(id)}"]`);
       if (!(el instanceof HTMLElement)) return;
       const handleEls = collectResizeHandleEls(worldRef.current, id);
-      const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
+      const viewportRect = readViewportRect();
+      const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, viewportRect);
       setResizeWillChange([el, ...handleEls], true);
       viewportRef.current?.setPointerCapture(e.pointerId);
       modeRef.current = {
@@ -253,12 +288,13 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         handle,
         startWx: wx,
         startWy: wy,
+        viewportRect,
         start: { x: obj.x, y: obj.y, w: obj.w, h: obj.h },
         el,
         handleEls,
       };
     },
-    [screenToWorldAt],
+    [readViewportRect, screenToWorldAt],
   );
 
   const onPointerDown = useCallback(
@@ -279,7 +315,6 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       if (e.button !== 0) return;
       const clientSx = e.clientX;
       const clientSy = e.clientY;
-      const { sx, sy } = viewportPointAt(clientSx, clientSy);
       const id = objectAt(e.target);
 
       // Space-drag always pans, even over an object.
@@ -312,8 +347,9 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         const els = collectEls(ids);
         setDragWillChange(els, true);
         viewportRef.current?.setPointerCapture(e.pointerId);
-        const { wx, wy } = screenToWorldAt(clientSx, clientSy);
-        modeRef.current = { kind: 'drag', startWx: wx, startWy: wy, ids, els };
+        const viewportRect = readViewportRect();
+        const { wx, wy } = screenToWorldAt(clientSx, clientSy, viewportRect);
+        modeRef.current = { kind: 'drag', startWx: wx, startWy: wy, viewportRect, ids, els };
         return;
       }
 
@@ -321,6 +357,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       const additive = e.shiftKey;
       const base = additive ? new Set(selectionRef.current) : new Set<Id>();
       if (!additive) commitSelection(new Set());
+      const viewportRect = readViewportRect();
+      const { sx, sy } = viewportPointAt(clientSx, clientSy, viewportRect);
       viewportRef.current?.setPointerCapture(e.pointerId);
       modeRef.current = {
         kind: 'marquee',
@@ -328,11 +366,21 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         startSy: sy,
         curSx: sx,
         curSy: sy,
+        viewportRect,
         additive,
         base,
       };
     },
-    [commitSelection, endEdit, hideDragAdornments, objectAt, rememberPointerScreen, screenToWorldAt, viewportPointAt],
+    [
+      commitSelection,
+      endEdit,
+      hideDragAdornments,
+      objectAt,
+      readViewportRect,
+      rememberPointerScreen,
+      screenToWorldAt,
+      viewportPointAt,
+    ],
   );
 
   const onPointerMove = useCallback(
@@ -340,7 +388,6 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       const mode = modeRef.current;
       const clientSx = e.clientX;
       const clientSy = e.clientY;
-      const { sx, sy } = viewportPointAt(clientSx, clientSy);
       rememberPointerScreen(clientSx, clientSy);
 
       if (mode.kind === 'pan') {
@@ -355,6 +402,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       }
 
       if (mode.kind === 'marquee') {
+        const { sx, sy } = viewportPointAt(clientSx, clientSy, mode.viewportRect);
         mode.curSx = sx;
         mode.curSy = sy;
         const left = Math.min(mode.startSx, sx);
@@ -373,7 +421,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       }
 
       if (mode.kind === 'drag') {
-        const { wx, wy } = screenToWorldAt(clientSx, clientSy);
+        const { wx, wy } = screenToWorldAt(clientSx, clientSy, mode.viewportRect);
         const dx = wx - mode.startWx;
         const dy = wy - mode.startWy;
         for (const el of mode.els) el.style.transform = dragTransformForElement(el, dx, dy);
@@ -381,7 +429,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       }
 
       if (mode.kind === 'lineEndpoint') {
-        const { wx, wy } = screenToWorldAt(clientSx, clientSy);
+        const { wx, wy } = screenToWorldAt(clientSx, clientSy, mode.viewportRect);
         const g = lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy);
         applyLineGeometry(mode.el, mode.lineEls, g);
         moveLineEndpointHandle(mode.handleEl, mode.endpoint, g);
@@ -389,7 +437,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       }
 
       if (mode.kind === 'resize') {
-        const { wx, wy } = screenToWorldAt(clientSx, clientSy);
+        const { wx, wy } = screenToWorldAt(clientSx, clientSy, mode.viewportRect);
         const g = resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy);
         applyBoxGeometry(mode.el, g);
         applyResizeHandlesGeometry(mode.handleEls, g);
@@ -446,7 +494,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       }
 
       if (mode.kind === 'drag') {
-        const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
+        const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, mode.viewportRect);
         const dx = wx - mode.startWx;
         const dy = wy - mode.startWy;
         // A click (no meaningful move) is not a command — leave the model alone.
@@ -466,7 +514,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       }
 
       if (mode.kind === 'lineEndpoint') {
-        const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
+        const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, mode.viewportRect);
         const g = lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy);
         const moved =
           mode.endpoint === 'start'
@@ -490,7 +538,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       }
 
       if (mode.kind === 'resize') {
-        const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
+        const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, mode.viewportRect);
         const g = resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy);
         setResizeWillChange([mode.el, ...mode.handleEls], false);
         if (sameBox(mode.start, g, RESIZE_THRESHOLD)) {
@@ -550,11 +598,12 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     const native = (e: WheelEvent): void => {
       e.preventDefault();
       if (modeRef.current.kind !== 'idle') return;
+      if (!wheelCommitRef.current) readViewportRect();
 
       const cam = cameraRef.current;
       const next = e.ctrlKey || e.metaKey
         ? zoomAtCursor(
-            viewportPointAt(e.clientX, e.clientY),
+            viewportPointAt(e.clientX, e.clientY, viewportRectRef.current),
             clampZoom(cam.k * Math.exp(-e.deltaY * 0.0015)),
             cam,
           )
@@ -581,7 +630,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         setWorldWillChange(worldRef.current, false);
       }
     };
-  }, [commitCamera, viewportPointAt]);
+  }, [commitCamera, readViewportRect, viewportPointAt]);
 
   // --- Keyboard: space (pan), undo/redo, delete ---------------------------
 
@@ -933,8 +982,11 @@ function isEditableTarget(t: EventTarget | null): boolean {
   );
 }
 
-function isScreenPointInside(el: HTMLElement | null, p: { sx: number; sy: number }): boolean {
-  if (!el) return false;
-  const rect = el.getBoundingClientRect();
-  return p.sx >= rect.left && p.sx <= rect.right && p.sy >= rect.top && p.sy <= rect.bottom;
+function isScreenPointInsideRect(rect: ScreenRect, p: ScreenPoint): boolean {
+  return (
+    p.sx >= rect.left &&
+    p.sx <= rect.left + rect.width &&
+    p.sy >= rect.top &&
+    p.sy <= rect.top + rect.height
+  );
 }

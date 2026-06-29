@@ -63,7 +63,6 @@ const onPointerDown = useCallback(
   (e: React.PointerEvent<HTMLDivElement>) => {
     const clientSx = e.clientX;
     const clientSy = e.clientY;
-    const { sx, sy } = viewportPointAt(clientSx, clientSy);
     const id = objectAt(e.target);
     if (id) {
       const sel = selectionRef.current;
@@ -77,7 +76,9 @@ const onPointerDown = useCallback(
         commitSelection(selectOne(id));
       }
       const els = collectEls(ids);
-      modeRef.current = { kind: 'drag', startWx: 0, startWy: 0, ids, els };
+      const viewportRect = readViewportRect();
+      const { wx, wy } = screenToWorldAt(clientSx, clientSy, viewportRect);
+      modeRef.current = { kind: 'drag', startWx: wx, startWy: wy, viewportRect, ids, els };
     }
   },
   [],
@@ -88,24 +89,27 @@ const validHotPath = `
 const mode = modeRef.current;
 const clientSx = e.clientX;
 const clientSy = e.clientY;
-const { sx, sy } = viewportPointAt(clientSx, clientSy);
 if (mode.kind === 'pan') {
   applyCameraToDom(worldRef.current, cameraRef.current);
   return;
 }
 if (mode.kind === 'marquee') {
+  const { sx, sy } = viewportPointAt(clientSx, clientSy, mode.viewportRect);
   marqueeRef.current.style.width = '1px';
   return;
 }
 if (mode.kind === 'drag') {
+  const { wx, wy } = screenToWorldAt(clientSx, clientSy, mode.viewportRect);
   for (const el of mode.els) el.style.transform = dragTransformForElement(el, 1, 1);
   return;
 }
 if (mode.kind === 'lineEndpoint') {
+  const { wx, wy } = screenToWorldAt(clientSx, clientSy, mode.viewportRect);
   applyLineGeometry(mode.el, mode.lineEls, mode.start);
   return;
 }
 if (mode.kind === 'resize') {
+  const { wx, wy } = screenToWorldAt(clientSx, clientSy, mode.viewportRect);
   applyBoxGeometry(mode.el, mode.start);
   applyResizeHandlesGeometry(mode.handleEls, mode.start);
   return;
@@ -114,9 +118,10 @@ if (mode.kind === 'resize') {
 
 const validWheelHotPath = `
 e.preventDefault();
+if (!wheelCommitRef.current) readViewportRect();
 const cam = cameraRef.current;
 const next = e.ctrlKey || e.metaKey
-  ? zoomAtCursor(viewportPointAt(e.clientX, e.clientY), clampZoom(cam.k * 2), cam)
+  ? zoomAtCursor(viewportPointAt(e.clientX, e.clientY, viewportRectRef.current), clampZoom(cam.k * 2), cam)
   : { ...cam, x: cam.x - e.deltaX, y: cam.y - e.deltaY };
 cameraRef.current = next;
 applyCameraToDom(worldRef.current, next);
@@ -208,6 +213,24 @@ test('interaction hot-path audit rejects DOM queries inside pointermove', () => 
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('must not query DOM per pointermove'));
+});
+
+test('interaction hot-path audit rejects viewport rect refreshes inside pointermove', () => {
+  const result = runAudit(sourceForPointerMove(`${validHotPath}\nreadViewportRect();\nviewportRef.current.getBoundingClientRect();`));
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('must not refresh viewport rect per pointermove'));
+  assert.ok(output.includes('must not read layout per pointermove'));
+});
+
+test('interaction hot-path audit rejects pointermove coordinate helpers without cached rects', () => {
+  const result = runAudit(sourceForPointerMove(`${validHotPath}\nviewportPointAt(clientSx, clientSy);\nscreenToWorldAt(clientSx, clientSy);`));
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('must use the cached mode viewport rect for pointermove screen coordinates'));
+  assert.ok(output.includes('must use the cached mode viewport rect for pointermove world coordinates'));
 });
 
 test('interaction hot-path audit rejects missing required interaction modes', () => {

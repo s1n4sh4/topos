@@ -1,16 +1,4 @@
-import type { Camera } from './types';
-
-export interface ScreenRect {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
-export interface ScreenPoint {
-  sx: number;
-  sy: number;
-}
+import type { Camera, ScreenPoint, ScreenRect } from './types';
 
 // World <-> screen. Screen coordinates here are viewport-local pixels:
 // screen = world * k + (x, y). Pure functions, no DOM access.

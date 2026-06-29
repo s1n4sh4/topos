@@ -1,4 +1,4 @@
-import type { Camera } from '../camera/types';
+import type { Camera, ScreenRect } from '../camera/types';
 import type { Id } from '../model/types';
 
 // The interaction state machine. Lives in a ref (NOT React state) so the hot
@@ -39,6 +39,7 @@ export type PointerMode =
       startSy: number;
       curSx: number;
       curSy: number;
+      viewportRect: ScreenRect;
       additive: boolean; // shift-drag adds to existing selection
       base: ReadonlySet<Id>; // selection to start from when additive
     }
@@ -50,6 +51,7 @@ export type PointerMode =
       kind: 'drag';
       startWx: number;
       startWy: number;
+      viewportRect: ScreenRect;
       ids: Id[];
       els: TransformableElement[]; // objects + adornments collected once at pointerdown, mutated in place
     }
@@ -61,6 +63,7 @@ export type PointerMode =
       endpoint: LineEndpoint;
       startWx: number;
       startWy: number;
+      viewportRect: ScreenRect;
       start: LineGeometry;
       el: SVGSVGElement;
       lineEls: SVGLineElement[];
@@ -75,6 +78,7 @@ export type PointerMode =
       handle: ResizeHandle;
       startWx: number;
       startWy: number;
+      viewportRect: ScreenRect;
       start: BoxGeometry;
       el: HTMLElement;
       handleEls: HTMLElement[];

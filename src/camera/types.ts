@@ -10,4 +10,16 @@ export interface Camera {
   k: number;
 }
 
+export interface ScreenRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface ScreenPoint {
+  sx: number;
+  sy: number;
+}
+
 export const IDENTITY_CAMERA: Camera = { x: 0, y: 0, k: 1 };
