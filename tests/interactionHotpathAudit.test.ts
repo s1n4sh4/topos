@@ -73,6 +73,8 @@ ${validWheelCameraHelpers}
 ${validWheelBurstCommitHelpers}
 
 ${validPointerCommitHelpers}
+
+${validObjectDragStartHelper}
 `;
 }
 
@@ -137,18 +139,18 @@ const onPointerDown = useCallback(
     const clientSy = e.clientY;
     const id = objectAt(e.target);
     if (id) {
-      const intent = objectPointerIntent(selectionRef.current, id, e.shiftKey);
+      const obj = snapshotRef.current.objects.get(id);
+      const intent = objectDragStartIntent(selectionRef.current, id, e.shiftKey, obj);
       if (intent.kind === 'toggleSelection') {
         commitSelection(intent.nextSelection);
         modeRef.current = IDLE;
         return;
       }
-      if (intent.nextSelection && intent.freshSelectionId) {
+      if (intent.nextSelection) {
         const nextSelection = intent.nextSelection;
-        const obj = snapshotRef.current.objects.get(intent.freshSelectionId);
-        if (obj && hasDragAdornments(obj)) {
-          hideDragAdornments(intent.freshSelectionId);
-          setAdornmentVisibility(worldRef.current, intent.freshSelectionId, false);
+        if (intent.hideAdornmentId) {
+          hideDragAdornments(intent.hideAdornmentId);
+          setAdornmentVisibility(worldRef.current, intent.hideAdornmentId, false);
         }
         commitSelection(nextSelection);
       }
@@ -401,6 +403,31 @@ export function resizeCommit(mode: ResizePointerMode, wx: number, wy: number): R
 }
 `;
 
+const validObjectDragStartHelper = `
+export function objectDragStartIntent(
+  selection: ReadonlySet<Id>,
+  id: Id,
+  shiftKey: boolean,
+  obj: Obj | undefined,
+): ObjectDragStartIntent {
+  const intent = objectPointerIntent(selection, id, shiftKey);
+  if (intent.kind === 'toggleSelection') return intent;
+
+  return {
+    kind: 'startDrag',
+    ids: intent.ids,
+    nextSelection: intent.nextSelection,
+    hideAdornmentId: intent.freshSelectionId && obj && hasDragAdornments(obj)
+      ? intent.freshSelectionId
+      : null,
+  };
+}
+
+export function hasDragAdornments(obj: Obj): boolean {
+  return obj.type === 'line' || obj.type === 'arrow' || obj.type === 'rect' || obj.type === 'ellipse';
+}
+`;
+
 const validCollectTargets = `
 function collectDragTargets(world: HTMLElement | null, ids: Id[]): DragTarget[] {
   if (!world) return [];
@@ -580,6 +607,30 @@ test('interaction hot-path audit rejects pointer commit helpers without drag thr
   assert.ok(output.includes('pointerCommit is missing required hot-path token: isDragDeltaSignificant(dx, dy)'));
 });
 
+test('interaction hot-path audit rejects pointerdown without object drag start helper', () => {
+  const source = sourceForPointerMove(validHotPath).replace(
+    'const intent = objectDragStartIntent(selectionRef.current, id, e.shiftKey, obj);',
+    'const intent = objectPointerIntent(selectionRef.current, id, e.shiftKey);',
+  );
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('onPointerDown is missing required hot-path token: const intent = objectDragStartIntent(selectionRef.current, id, e.shiftKey, obj)'));
+});
+
+test('interaction hot-path audit rejects object drag start helpers without adornment filtering', () => {
+  const source = sourceForPointerMove(validHotPath).replace(
+    'hideAdornmentId: intent.freshSelectionId && obj && hasDragAdornments(obj)',
+    'hideAdornmentId: intent.freshSelectionId',
+  );
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('objectDragStart is missing required hot-path token: hideAdornmentId: intent.freshSelectionId && obj && hasDragAdornments(obj)'));
+});
+
 test('interaction hot-path audit rejects missing resize cleanup on pointercancel', () => {
   const source = sourceForPointerMove(validHotPath).replace(
     "    } else if (mode.kind === 'resize') {\n      restoreResizeDom(mode);\n",
@@ -687,13 +738,14 @@ const onPointerDown = useCallback(
   (e: React.PointerEvent<HTMLDivElement>) => {
     const id = objectAt(e.target);
     if (id) {
-      const intent = objectPointerIntent(selectionRef.current, id, e.shiftKey);
+      const obj = snapshotRef.current.objects.get(id);
+      const intent = objectDragStartIntent(selectionRef.current, id, e.shiftKey, obj);
       if (intent.kind === 'toggleSelection') {
         commitSelection(intent.nextSelection);
         return;
       }
       const targets = collectDragTargets(worldRef.current, intent.ids);
-      if (intent.nextSelection && intent.freshSelectionId) {
+      if (intent.nextSelection) {
         const nextSelection = intent.nextSelection;
         commitSelection(nextSelection);
       }
@@ -708,10 +760,11 @@ const onPointerDown = useCallback(
   const output = result.stdout + result.stderr;
 
   assert.ok(result.status !== 0, output);
-  assert.ok(output.includes('onPointerDown is missing required hot-path token: hideDragAdornments(intent.freshSelectionId)'));
+  assert.ok(output.includes('onPointerDown is missing required hot-path token: intent.hideAdornmentId'));
+  assert.ok(output.includes('onPointerDown is missing required hot-path token: hideDragAdornments(intent.hideAdornmentId)'));
   assert.ok(
     output.includes(
-      'onPointerDown is missing required hot-path token: setAdornmentVisibility(worldRef.current, intent.freshSelectionId, false)',
+      'onPointerDown is missing required hot-path token: setAdornmentVisibility(worldRef.current, intent.hideAdornmentId, false)',
     ),
   );
   assert.ok(output.includes('must commit the new solo selection before collecting drag targets'));

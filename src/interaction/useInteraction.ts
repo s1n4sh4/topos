@@ -21,7 +21,7 @@ import {
   selectedObjectsForClipboard,
   serializeObjectClipboard,
 } from './objectClipboard';
-import { objectPointerIntent } from './objectPointerIntent';
+import { objectDragStartIntent } from './objectDragStart';
 import { sameSelection, selectByMarquee, selectOne } from './selection';
 import {
   IDLE,
@@ -354,22 +354,22 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       }
 
       if (id) {
-        const intent = objectPointerIntent(selectionRef.current, id, e.shiftKey);
+        const obj = snapshotRef.current.objects.get(id);
+        const intent = objectDragStartIntent(selectionRef.current, id, e.shiftKey, obj);
         if (intent.kind === 'toggleSelection') {
           commitSelection(intent.nextSelection);
           modeRef.current = IDLE;
           return;
         }
-        // Plain click on an object: drag the selection. If the target isn't
+        // Plain click on an object: drag the selection. If the target is not
         // already selected, it becomes a solo selection first.
-        if (intent.nextSelection && intent.freshSelectionId) {
+        if (intent.nextSelection) {
           const nextSelection = intent.nextSelection;
-          const obj = snapshotRef.current.objects.get(intent.freshSelectionId);
-          if (obj && hasDragAdornments(obj)) {
+          if (intent.hideAdornmentId) {
             // Fresh drags select the object, but hide newly rendered adornment
             // handles until pointerup so they never appear detached mid-drag.
-            hideDragAdornments(intent.freshSelectionId);
-            setAdornmentVisibility(worldRef.current, intent.freshSelectionId, false);
+            hideDragAdornments(intent.hideAdornmentId);
+            setAdornmentVisibility(worldRef.current, intent.hideAdornmentId, false);
           }
           commitSelection(nextSelection);
         }
@@ -814,8 +814,4 @@ return {
     startLineEndpoint,
     startResize,
   };
-}
-
-function hasDragAdornments(obj: Obj): boolean {
-  return obj.type === 'line' || obj.type === 'arrow' || obj.type === 'rect' || obj.type === 'ellipse';
 }

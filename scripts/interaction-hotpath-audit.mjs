@@ -9,6 +9,7 @@ const domTargetsFile = argValue('--dom-targets-file') ?? (explicitFile ? interac
 const wheelCameraFile = argValue('--wheel-camera-file') ?? (explicitFile ? interactionFile : 'src/interaction/wheelCamera.ts');
 const wheelBurstFile = argValue('--wheel-burst-file') ?? (explicitFile ? interactionFile : 'src/interaction/wheelBurstCommit.ts');
 const pointerCommitFile = argValue('--pointer-commit-file') ?? (explicitFile ? interactionFile : 'src/interaction/pointerCommit.ts');
+const objectDragStartFile = argValue('--object-drag-start-file') ?? (explicitFile ? interactionFile : 'src/interaction/objectDragStart.ts');
 const sources = new Map();
 
 const checks = [
@@ -17,14 +18,14 @@ const checks = [
     start: 'const onPointerDown = useCallback(',
     end: 'const onPointerMove = useCallback(',
     required: [
-      'const intent = objectPointerIntent(selectionRef.current, id, e.shiftKey)',
+      'const obj = snapshotRef.current.objects.get(id)',
+      'const intent = objectDragStartIntent(selectionRef.current, id, e.shiftKey, obj)',
       "intent.kind === 'toggleSelection'",
       'commitSelection(intent.nextSelection)',
-      'intent.freshSelectionId',
+      'intent.hideAdornmentId',
       'const nextSelection = intent.nextSelection',
-      'hasDragAdornments(obj)',
-      'hideDragAdornments(intent.freshSelectionId)',
-      'setAdornmentVisibility(worldRef.current, intent.freshSelectionId, false)',
+      'hideDragAdornments(intent.hideAdornmentId)',
+      'setAdornmentVisibility(worldRef.current, intent.hideAdornmentId, false)',
       'commitSelection(nextSelection)',
       'const viewportRect = readViewportRect()',
       'screenToWorldAt(clientSx, clientSy, viewportRect)',
@@ -34,12 +35,12 @@ const checks = [
     forbidden: [],
     ordered: [
       {
-        before: 'hideDragAdornments(intent.freshSelectionId)',
-        after: 'setAdornmentVisibility(worldRef.current, intent.freshSelectionId, false)',
+        before: 'hideDragAdornments(intent.hideAdornmentId)',
+        after: 'setAdornmentVisibility(worldRef.current, intent.hideAdornmentId, false)',
         message: 'must hide existing fresh line/arrow adornment DOM before collecting drag elements',
       },
       {
-        before: 'setAdornmentVisibility(worldRef.current, intent.freshSelectionId, false)',
+        before: 'setAdornmentVisibility(worldRef.current, intent.hideAdornmentId, false)',
         after: 'commitSelection(nextSelection)',
         message: 'must hide fresh line/arrow adornments before committing new solo selection',
       },
@@ -180,6 +181,29 @@ const checks = [
       'resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy)',
       'didResizeBoxChange(mode.start, geometry)',
       "kind: 'resizeObject'",
+    ],
+    forbidden: [
+      { pattern: /dispatcher\./g, message: 'must not call the command dispatcher' },
+      { pattern: /\bflushSync\s*\(/g, message: 'must not force React commits' },
+      { pattern: /\bset[A-Z][A-Za-z0-9_]*\s*\(/g, message: 'must not call React state setters' },
+      { pattern: /\b(window|document)\b/g, message: 'must stay DOM-free' },
+      { pattern: /\bquerySelector(All)?\s*\(/g, message: 'must not query DOM' },
+      { pattern: /\bgetBoundingClientRect\s*\(/g, message: 'must not read layout' },
+    ],
+  },
+  {
+    name: 'objectDragStart',
+    file: objectDragStartFile,
+    start: 'export function objectDragStartIntent(',
+    end: null,
+    required: [
+      'objectPointerIntent(selection, id, shiftKey)',
+      "intent.kind === 'toggleSelection'",
+      'ids: intent.ids',
+      'nextSelection: intent.nextSelection',
+      'hideAdornmentId: intent.freshSelectionId && obj && hasDragAdornments(obj)',
+      'export function hasDragAdornments(obj: Obj): boolean',
+      "obj.type === 'line' || obj.type === 'arrow' || obj.type === 'rect' || obj.type === 'ellipse'",
     ],
     forbidden: [
       { pattern: /dispatcher\./g, message: 'must not call the command dispatcher' },
