@@ -52,9 +52,15 @@ useEffect(() => {
 
 ${validCollectTargets}
 
+${validResizeHandleCollection}
+
 ${validDragTransformPlan}
 
+${validResizeHandleGeometry}
+
 function setDragWillChange(): void {}
+
+function isTransformableElement(): void {}
 `;
 }
 
@@ -110,8 +116,9 @@ if (mode.kind === 'lineEndpoint') {
 }
 if (mode.kind === 'resize') {
   const { wx, wy } = screenToWorldAt(clientSx, clientSy, mode.viewportRect);
-  applyBoxGeometry(mode.el, mode.start);
-  applyResizeHandlesGeometry(mode.handleEls, mode.start);
+  const g = mode.start;
+  applyBoxGeometry(mode.el, g);
+  applyResizeHandlesGeometry(mode.handleTargets, g);
   return;
 }
 `;
@@ -179,6 +186,25 @@ function collectAdornmentEls(world: HTMLElement, escapedId: string, targets: Dra
 }
 `;
 
+const validResizeHandleCollection = `
+function collectResizeHandleTargets(world: HTMLElement | null, id: Id): ResizeTarget[] {
+  if (!world) return [];
+  const escapedId = cssEscape(id);
+  const targets: ResizeTarget[] = [];
+  for (const el of world.querySelectorAll(\`[data-adornment-for="\${escapedId}"][data-resize-handle]\`)) {
+    if (!(el instanceof HTMLElement)) continue;
+    const handle = resizeHandleFromAttribute(el.getAttribute('data-resize-handle'));
+    if (handle) targets.push({ el, handle });
+  }
+  return targets;
+}
+
+function resizeHandleFromAttribute(value: string | null): ResizeHandle | null {
+  if (value === 'nw' || value === 'ne' || value === 'sw' || value === 'se') return value;
+  return null;
+}
+`;
+
 const validDragTransformPlan = `
 function dragTransformPlanForElement(
   el: { hasAttribute(name: string): boolean; getAttribute?(name: string): string | null },
@@ -193,6 +219,17 @@ function dragTransformForPlan(plan: DragTransformPlan, dx: number, dy: number): 
   if (plan.kind === 'base') return \`\${plan.baseTransform} translate(\${dx}px, \${dy}px)\`;
   if (plan.kind === 'adornment') return \`translate(calc(-50% + \${dx}px), calc(-50% + \${dy}px))\`;
   return \`translate(\${dx}px, \${dy}px)\`;
+}
+`;
+
+const validResizeHandleGeometry = `
+function applyResizeHandlesGeometry(targets: readonly ResizeTarget[], g: BoxGeometry): void {
+  for (const target of targets) {
+    const point = resizeHandlePoint(g, target.handle);
+    if (!point) continue;
+    target.el.style.left = \`\${point.x}px\`;
+    target.el.style.top = \`\${point.y}px\`;
+  }
 }
 `;
 
@@ -383,4 +420,25 @@ test('interaction hot-path audit rejects adornment drag transforms that drop cen
       'dragTransformForPlan is missing required hot-path token: translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))',
     ),
   );
+});
+
+test('interaction hot-path audit rejects resize handle geometry that rereads handle attributes', () => {
+  const badResizeHandleGeometry = `
+function applyResizeHandlesGeometry(targets: readonly ResizeTarget[], g: BoxGeometry): void {
+  for (const target of targets) {
+    const handle = target.el.getAttribute('data-resize-handle');
+    const point = resizeHandlePoint(g, handle);
+    if (!point) continue;
+    target.el.style.left = \`\${point.x}px\`;
+    target.el.style.top = \`\${point.y}px\`;
+  }
+}
+`;
+  const source = sourceForPointerMove(validHotPath).replace(validResizeHandleGeometry, badResizeHandleGeometry);
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('must use cached resize handle targets per pointermove'));
+  assert.ok(output.includes('getAttribute('));
 });

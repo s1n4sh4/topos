@@ -34,6 +34,7 @@ import {
   type LineGeometry,
   type PointerMode,
   type ResizeHandle,
+  type ResizeTarget,
   type TransformableElement,
 } from './state-machine';
 import {
@@ -279,10 +280,10 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       if (!obj || (obj.type !== 'rect' && obj.type !== 'ellipse')) return;
       const el = worldRef.current?.querySelector(`[data-id="${cssEscape(id)}"]`);
       if (!(el instanceof HTMLElement)) return;
-      const handleEls = collectResizeHandleEls(worldRef.current, id);
+      const handleTargets = collectResizeHandleTargets(worldRef.current, id);
       const viewportRect = readViewportRect();
       const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, viewportRect);
-      setResizeWillChange([el, ...handleEls], true);
+      setResizeWillChange([el, ...resizeTargetElements(handleTargets)], true);
       viewportRef.current?.setPointerCapture(e.pointerId);
       modeRef.current = {
         kind: 'resize',
@@ -293,7 +294,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         viewportRect,
         start: { x: obj.x, y: obj.y, w: obj.w, h: obj.h },
         el,
-        handleEls,
+        handleTargets,
       };
     },
     [readViewportRect, screenToWorldAt],
@@ -444,7 +445,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         const { wx, wy } = screenToWorldAt(clientSx, clientSy, mode.viewportRect);
         const g = resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy);
         applyBoxGeometry(mode.el, g);
-        applyResizeHandlesGeometry(mode.handleEls, g);
+        applyResizeHandlesGeometry(mode.handleTargets, g);
         return;
       }
     },
@@ -544,10 +545,10 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       if (mode.kind === 'resize') {
         const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, mode.viewportRect);
         const g = resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy);
-        setResizeWillChange([mode.el, ...mode.handleEls], false);
+        setResizeWillChange([mode.el, ...resizeTargetElements(mode.handleTargets)], false);
         if (sameBox(mode.start, g, RESIZE_THRESHOLD)) {
           applyBoxGeometry(mode.el, mode.start);
-          applyResizeHandlesGeometry(mode.handleEls, mode.start);
+          applyResizeHandlesGeometry(mode.handleTargets, mode.start);
           return;
         }
         flushSync(() => {
@@ -577,8 +578,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         moveLineEndpointHandle(mode.handleEl, mode.endpoint, mode.start);
       } else if (mode.kind === 'resize') {
         applyBoxGeometry(mode.el, mode.start);
-        applyResizeHandlesGeometry(mode.handleEls, mode.start);
-        setResizeWillChange([mode.el, ...mode.handleEls], false);
+        applyResizeHandlesGeometry(mode.handleTargets, mode.start);
+        setResizeWillChange([mode.el, ...resizeTargetElements(mode.handleTargets)], false);
       }
       try {
         viewportRef.current?.releasePointerCapture(e.pointerId);
@@ -849,12 +850,21 @@ function setAdornmentVisibility(world: HTMLElement | null, id: Id, visible: bool
   }
 }
 
-function collectResizeHandleEls(world: HTMLElement | null, id: Id): HTMLElement[] {
+function collectResizeHandleTargets(world: HTMLElement | null, id: Id): ResizeTarget[] {
   if (!world) return [];
   const escapedId = cssEscape(id);
-  return Array.from(world.querySelectorAll(`[data-adornment-for="${escapedId}"][data-resize-handle]`)).filter(
-    (el): el is HTMLElement => el instanceof HTMLElement,
-  );
+  const targets: ResizeTarget[] = [];
+  for (const el of world.querySelectorAll(`[data-adornment-for="${escapedId}"][data-resize-handle]`)) {
+    if (!(el instanceof HTMLElement)) continue;
+    const handle = resizeHandleFromAttribute(el.getAttribute('data-resize-handle'));
+    if (handle) targets.push({ el, handle });
+  }
+  return targets;
+}
+
+function resizeHandleFromAttribute(value: string | null): ResizeHandle | null {
+  if (value === 'nw' || value === 'ne' || value === 'sw' || value === 'se') return value;
+  return null;
 }
 
 return {
@@ -905,8 +915,12 @@ function clearDragTargets(targets: DragTarget[]): void {
   }
 }
 
-function setResizeWillChange(els: HTMLElement[], active: boolean): void {
+function setResizeWillChange(els: readonly HTMLElement[], active: boolean): void {
   for (const el of els) el.style.willChange = active ? 'left, top, width, height' : '';
+}
+
+function resizeTargetElements(targets: readonly ResizeTarget[]): HTMLElement[] {
+  return targets.map((target) => target.el);
 }
 
 function hasDragAdornments(obj: Obj): boolean {
@@ -949,13 +963,12 @@ function applyBoxGeometry(el: HTMLElement, g: BoxGeometry): void {
   el.style.height = `${g.h}px`;
 }
 
-function applyResizeHandlesGeometry(els: readonly HTMLElement[], g: BoxGeometry): void {
-  for (const el of els) {
-    const handle = el.getAttribute('data-resize-handle');
-    const point = resizeHandlePoint(g, handle);
+function applyResizeHandlesGeometry(targets: readonly ResizeTarget[], g: BoxGeometry): void {
+  for (const target of targets) {
+    const point = resizeHandlePoint(g, target.handle);
     if (!point) continue;
-    el.style.left = `${point.x}px`;
-    el.style.top = `${point.y}px`;
+    target.el.style.left = `${point.x}px`;
+    target.el.style.top = `${point.y}px`;
   }
 }
 

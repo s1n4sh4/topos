@@ -17,6 +17,10 @@ export interface DragTarget {
   el: TransformableElement;
   transform: DragTransformPlan;
 }
+export interface ResizeTarget {
+  el: HTMLElement;
+  handle: ResizeHandle;
+}
 export interface LineGeometry {
   x1: number;
   y1: number;
@@ -89,7 +93,7 @@ export type PointerMode =
       viewportRect: ScreenRect;
       start: BoxGeometry;
       el: HTMLElement;
-      handleEls: HTMLElement[];
+      handleTargets: ResizeTarget[];
     };
 
 export const IDLE: PointerMode = { kind: 'idle' };

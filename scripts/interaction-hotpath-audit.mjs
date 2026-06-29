@@ -54,7 +54,7 @@ const checks = [
       'applyCameraToDom',
       'applyLineGeometry',
       'applyBoxGeometry',
-      'applyResizeHandlesGeometry',
+      'applyResizeHandlesGeometry(mode.handleTargets, g)',
       'dragTransformForPlan',
       'mode.targets',
       'target.transform',
@@ -148,6 +148,33 @@ const checks = [
       "{ kind: 'plain' }",
     ],
     forbidden: [],
+  },
+  {
+    name: 'collectResizeHandleTargets',
+    start: 'function collectResizeHandleTargets(',
+    end: 'function resizeHandleFromAttribute(',
+    required: [
+      '[data-resize-handle]',
+      "getAttribute('data-resize-handle')",
+      'resizeHandleFromAttribute',
+      'targets.push({ el, handle })',
+    ],
+    forbidden: [],
+  },
+  {
+    name: 'applyResizeHandlesGeometry',
+    start: 'function applyResizeHandlesGeometry(',
+    end: 'function isTransformableElement(',
+    required: [
+      'readonly ResizeTarget[]',
+      'target.handle',
+      'resizeHandlePoint(g, target.handle)',
+      'target.el.style.left',
+      'target.el.style.top',
+    ],
+    forbidden: [
+      { pattern: /\b(get|has)Attribute\s*\(/g, message: 'must use cached resize handle targets per pointermove' },
+    ],
   },
   {
     name: 'dragTransformForPlan',
