@@ -20,7 +20,10 @@ For automation or handoff notes, `npm run tauri:approval:decision:json` is
 recorded as `approvalDecisionJsonCommand` in `TAURI_SCAFFOLD_PLAN.json`. It runs
 the same read-only checks and emits a concise JSON summary with step status,
 read-only guard status, `explicitApprovalStillRequired: true`, and
-`scaffoldApplied: false`.
+`scaffoldApplied: false`. Its `approval` object includes the approval checklist,
+packet/decision commands, apply branch, preflight command, apply command, and
+approval token, so automation can hand off the exact post-approval command
+without scraping packet text.
 
 ## Approval Scope
 
@@ -94,7 +97,8 @@ stale apply branch cannot be mistaken for a scaffold write target.
 read-only guard must report unchanged `git status`, `TAURI_SCAFFOLD_PLAN.json`,
 approval checklist, `package.json`, `package-lock.json`, and planned scaffold
 file existence. `npm run tauri:approval:decision:json` must report the same
-decision as JSON without printing the full approval packet log.
+decision as JSON without printing the full approval packet log, including the
+same approval checklist, command, branch, and token handoff fields.
 
 ## Apply Command
 

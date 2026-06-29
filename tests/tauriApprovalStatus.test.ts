@@ -307,6 +307,11 @@ test('Tauri approval packet prints the scoped scaffold handoff', () => {
   assert.ok(result.stdout.includes('The JSON variant reports step statuses and keeps scaffoldApplied false before explicit approval.'));
   assert.ok(
     result.stdout.includes(
+      'The JSON variant includes the approval checklist, packet/decision commands, apply branch, preflight command, apply command, and approval token.',
+    ),
+  );
+  assert.ok(
+    result.stdout.includes(
       'Confirms target git status, TAURI_SCAFFOLD_PLAN.json, approval checklist, package files, and planned scaffold file existence stay unchanged.',
     ),
   );
@@ -483,6 +488,16 @@ test('Tauri approval decision JSON reports the read-only go/no-go summary', () =
     mode: string;
     explicitApprovalStillRequired: boolean;
     scaffoldApplied: boolean;
+    approval: {
+      approvalChecklist: string;
+      approvalPacketCommand: string;
+      approvalDecisionCommand: string;
+      approvalDecisionJsonCommand: string;
+      applyBranchName: string;
+      applyPreflightCommand: string;
+      applyCommand: string;
+      approvalToken: string;
+    };
     steps: Array<{ name: string; ok: boolean; status: number }>;
     readOnlyGuard: { ok: boolean; failures: string[]; checked: string[] };
   };
@@ -491,6 +506,17 @@ test('Tauri approval decision JSON reports the read-only go/no-go summary', () =
   assert.equal(summary.mode, 'read-only');
   assert.equal(summary.explicitApprovalStillRequired, true);
   assert.equal(summary.scaffoldApplied, false);
+  assert.equal(summary.approval.approvalChecklist, 'TAURI_SCAFFOLD_APPROVAL.md');
+  assert.equal(summary.approval.approvalPacketCommand, 'npm run tauri:approval:packet');
+  assert.equal(summary.approval.approvalDecisionCommand, 'npm run tauri:approval:decision');
+  assert.equal(summary.approval.approvalDecisionJsonCommand, 'npm run tauri:approval:decision:json');
+  assert.equal(summary.approval.applyBranchName, 'codex/tauri-scaffold-real-materialization');
+  assert.equal(summary.approval.applyPreflightCommand, 'npm run tauri:scaffold:apply-preflight');
+  assert.equal(
+    summary.approval.applyCommand,
+    'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
+  );
+  assert.equal(summary.approval.approvalToken, 'APPLY_TAURI_SCAFFOLD');
   assert.deepEqual(
     summary.steps.map((step) => step.name),
     ['approval ready', 'apply preflight', 'approval packet'],
@@ -529,6 +555,13 @@ test('Tauri approval decision JSON reports the failed step without running later
     failure: string;
     explicitApprovalStillRequired: boolean;
     scaffoldApplied: boolean;
+    approval: {
+      approvalPacketCommand: string;
+      approvalDecisionCommand: string;
+      approvalDecisionJsonCommand: string;
+      applyBranchName: string;
+      applyCommand: string;
+    };
     steps: Array<{ name: string; ok: boolean; status: number; stderrTail?: string }>;
     readOnlyGuard: null;
   };
@@ -538,6 +571,14 @@ test('Tauri approval decision JSON reports the failed step without running later
   assert.ok(summary.failure.includes('approval decision failed at: approval ready'));
   assert.equal(summary.explicitApprovalStillRequired, true);
   assert.equal(summary.scaffoldApplied, false);
+  assert.equal(summary.approval.approvalPacketCommand, 'npm run tauri:approval:packet');
+  assert.equal(summary.approval.approvalDecisionCommand, 'npm run tauri:approval:decision');
+  assert.equal(summary.approval.approvalDecisionJsonCommand, 'npm run tauri:approval:decision:json');
+  assert.equal(summary.approval.applyBranchName, 'codex/tauri-scaffold-real-materialization');
+  assert.equal(
+    summary.approval.applyCommand,
+    'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
+  );
   assert.deepEqual(summary.steps.map((step) => step.name), ['approval ready']);
   assert.equal(summary.steps[0]?.ok, false);
   assert.ok(summary.steps[0]?.stderrTail?.includes('approval apply readiness requires current branch'));

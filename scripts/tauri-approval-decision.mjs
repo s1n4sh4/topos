@@ -14,6 +14,9 @@ const packageLockPath = argValue('--package-lock') ?? 'package-lock.json';
 const scaffoldDir = argValue('--scaffold-dir') ?? 'src-tauri';
 const templateRoot = resolve(argValue('--template-root') ?? join(repoRoot, 'templates/tauri-scaffold'));
 const outputJson = process.argv.includes('--json');
+const approvalToken = 'APPLY_TAURI_SCAFFOLD';
+const applyCommand = `npm run tauri:scaffold:materialize -- --apply --approval-token ${approvalToken}`;
+const applyPreflightCommand = 'npm run tauri:scaffold:apply-preflight';
 
 const approvalStatusScript = join(scriptDir, 'tauri-approval-status.mjs');
 const scaffoldMaterializeScript = join(scriptDir, 'tauri-scaffold-materialize.mjs');
@@ -64,12 +67,14 @@ const steps = [
   },
 ];
 
+const scaffoldPlan = readJsonIfExists(resolve(targetRoot, planPath));
 const summary = {
   status: 'running',
   target: targetRoot,
   mode: 'read-only',
   explicitApprovalStillRequired: true,
   scaffoldApplied: false,
+  approval: approvalSummary(scaffoldPlan),
   plan: planPath,
   packageJson: packageJsonPath,
   packageLock: packageLockPath,
@@ -198,6 +203,19 @@ function printSummary(value) {
 
 function tailLines(text, count) {
   return text.trimEnd().split('\n').slice(-count).join('\n');
+}
+
+function approvalSummary(plan) {
+  return {
+    approvalChecklist: typeof plan?.approvalChecklist === 'string' ? plan.approvalChecklist : null,
+    approvalPacketCommand: typeof plan?.approvalPacketCommand === 'string' ? plan.approvalPacketCommand : null,
+    approvalDecisionCommand: typeof plan?.approvalDecisionCommand === 'string' ? plan.approvalDecisionCommand : null,
+    approvalDecisionJsonCommand: typeof plan?.approvalDecisionJsonCommand === 'string' ? plan.approvalDecisionJsonCommand : null,
+    applyBranchName: typeof plan?.applyBranchName === 'string' ? plan.applyBranchName : null,
+    applyPreflightCommand,
+    applyCommand,
+    approvalToken,
+  };
 }
 
 function inspectReadOnlyState() {

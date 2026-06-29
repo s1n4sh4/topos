@@ -592,6 +592,7 @@ function printApprovalPacket() {
     '- Confirms target git status, TAURI_SCAFFOLD_PLAN.json, approval checklist, package files, and planned scaffold file existence stay unchanged.',
   );
   console.log('- The JSON variant reports step statuses and keeps scaffoldApplied false before explicit approval.');
+  console.log('- The JSON variant includes the approval checklist, packet/decision commands, apply branch, preflight command, apply command, and approval token.');
   console.log('');
   console.log('## Current Apply Readiness');
   printApplyReadiness();

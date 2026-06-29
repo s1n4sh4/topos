@@ -66,7 +66,10 @@ approval packet without writing files. It also snapshots target git status,
 checks, failing if the decision path mutates the target while presenting itself
 as read-only. `npm run tauri:approval:decision:json` is recorded as
 `approvalDecisionJsonCommand` in `TAURI_SCAFFOLD_PLAN.json`; it runs that same
-path and emits only a structured decision summary for automation.
+path and emits only a structured decision summary for automation. Its
+`approval` object must carry the approval checklist, packet/decision commands,
+apply branch, preflight command, apply command, and approval token so a caller
+can hand off the exact post-approval action without scraping the human packet.
 `npm run tauri:readiness` validates that `approvalPacketCommand`,
 `approvalDecisionCommand`, and `approvalDecisionJsonCommand` exist in the plan,
 resolve to `npm run` commands, and map to existing package scripts before the
