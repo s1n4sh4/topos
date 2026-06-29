@@ -81,6 +81,7 @@ function writeResult(
     assertions?: string[];
     evidence?: string[];
   }>,
+  runner: Partial<{ name: string; mode: string; devServerUrl: string; commit: string }> = {},
 ): void {
   writeText(
     root,
@@ -93,6 +94,7 @@ function writeResult(
           mode: 'manual',
           devServerUrl: 'http://127.0.0.1:5173/',
           commit: 'abcdef0',
+          ...runner,
         },
         results: results.map((result) => ({
           sourceDocument: 'PHASE.md',
@@ -261,11 +263,12 @@ test('Tauri desktop smoke results lists and templates required desktop scenarios
   const templateResult = runResults(['--manifest', 'TAURI_DESKTOP_SMOKE_MANIFEST.json', '--print-template']);
   assert.equal(templateResult.status, 0, templateResult.stderr || templateResult.stdout);
   const template = JSON.parse(templateResult.stdout) as {
-    runner: { devServerUrl: string };
+    runner: { devServerUrl: string; mode: string };
     results: Array<{ id: string; status: string; requiredEvidenceTokens: string[] }>;
   };
 
   assert.equal(template.runner.devServerUrl, 'tauri://localhost launched by npm run tauri:dev');
+  assert.equal(template.runner.mode, 'manual-tauri-desktop');
   assert.equal(template.results.length, 4);
   assert.equal(template.results[0]?.id, 'tauri-shell-launch-native-bridge');
   assert.equal(template.results[0]?.status, 'pending');
@@ -286,6 +289,54 @@ test('Tauri desktop smoke results lists and templates required desktop scenarios
       'browser smoke runner output starts from `npm run browser:smoke:template` and is validated with `npm run browser:smoke:results -- --result <file>`',
     ),
   );
+});
+
+test('browser smoke results rejects runner metadata that does not match manifest runtime', () => {
+  const root = createFixture('runner-metadata');
+  writeRawManifest(root, {
+    schemaVersion: 1,
+    runtime: {
+      devServerUrl: 'tauri://localhost launched by npm run tauri:dev',
+      runnerMode: 'manual-tauri-desktop',
+      resetState: 'start from clean state',
+    },
+    suites: [
+      {
+        id: 'fixture-suite',
+        phase: 'Tauri Desktop MVP',
+        sourceDocument: 'PHASE.md',
+        scenarios: [
+          {
+            id: 'desktop',
+            title: 'desktop',
+            assertions: ['a'],
+            requiredEvidenceTokens: ['specific evidence'],
+          },
+        ],
+      },
+    ],
+  });
+  writeText(root, 'PHASE.md', 'specific evidence');
+
+  writeResult(
+    root,
+    [{ id: 'desktop', status: 'passed', assertions: ['a'], evidence: ['specific evidence'] }],
+    {
+      mode: 'manual',
+      devServerUrl: 'http://127.0.0.1:5173/',
+    },
+  );
+
+  const result = runResults(['--manifest', 'BROWSER_SMOKE_MANIFEST.json', '--result', 'smoke-results.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(
+    output.includes(
+      'runner.devServerUrl must match manifest runtime.devServerUrl: tauri://localhost launched by npm run tauri:dev',
+    ),
+  );
+  assert.ok(output.includes('runner.mode must match manifest runtime.runnerMode: manual-tauri-desktop'));
 });
 
 test('browser smoke results rejects malformed manifest scenarios before listing or templating', () => {

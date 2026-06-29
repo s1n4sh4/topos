@@ -132,7 +132,39 @@ function getTemplateWriteLabel(manifest) {
     : 'browser smoke result template';
 }
 
-function validateResultEnvelope(result) {
+function validateManifestRuntime(manifest) {
+  if (!isRecord(manifest?.runtime)) {
+    fail(`${manifestPath} must contain runtime metadata`);
+    return;
+  }
+
+  requireString(manifest.runtime.devServerUrl, 'manifest.runtime.devServerUrl');
+
+  if (
+    manifest.runtime.runnerMode !== undefined &&
+    !requireString(manifest.runtime.runnerMode, 'manifest.runtime.runnerMode')
+  ) {
+    return;
+  }
+}
+
+function expectedDevServerUrl(manifest) {
+  return isRecord(manifest?.runtime) && typeof manifest.runtime.devServerUrl === 'string'
+    ? manifest.runtime.devServerUrl
+    : null;
+}
+
+function expectedRunnerMode(manifest) {
+  return isRecord(manifest?.runtime) && typeof manifest.runtime.runnerMode === 'string'
+    ? manifest.runtime.runnerMode
+    : null;
+}
+
+function templateRunnerMode(manifest) {
+  return expectedRunnerMode(manifest) ?? 'manual';
+}
+
+function validateResultEnvelope(result, manifest) {
   if (!result) return;
 
   if (result.schemaVersion === 1) {
@@ -147,6 +179,7 @@ function validateResultEnvelope(result) {
     requireString(result.runner.mode, 'runner.mode');
     requireString(result.runner.devServerUrl, 'runner.devServerUrl');
     requireString(result.runner.commit, 'runner.commit');
+    validateRunnerManifestContract(result.runner, manifest);
   } else {
     fail('result.runner must be an object');
   }
@@ -155,6 +188,26 @@ function validateResultEnvelope(result) {
     pass('result entries present');
   } else {
     fail('result.results must be an array');
+  }
+}
+
+function validateRunnerManifestContract(runner, manifest) {
+  const devServerUrl = expectedDevServerUrl(manifest);
+  if (devServerUrl) {
+    if (runner.devServerUrl === devServerUrl) {
+      pass(`runner devServerUrl matched manifest: ${devServerUrl}`);
+    } else {
+      fail(`runner.devServerUrl must match manifest runtime.devServerUrl: ${devServerUrl}`);
+    }
+  }
+
+  const runnerMode = expectedRunnerMode(manifest);
+  if (runnerMode) {
+    if (runner.mode === runnerMode) {
+      pass(`runner mode matched manifest: ${runnerMode}`);
+    } else {
+      fail(`runner.mode must match manifest runtime.runnerMode: ${runnerMode}`);
+    }
   }
 }
 
@@ -295,7 +348,7 @@ function createResultTemplate(manifest, requiredScenarios) {
     schemaVersion: 1,
     runner: {
       name: 'manual-or-automation-runner',
-      mode: 'manual',
+      mode: templateRunnerMode(manifest),
       devServerUrl,
       commit: '<git commit sha>',
     },
@@ -342,6 +395,7 @@ function printResults(manifest) {
 
 const manifest = readJson(manifestPath);
 const requiredScenarios = flattenScenarios(manifest);
+validateManifestRuntime(manifest);
 
 if ((shouldListRequired || shouldPrintTemplate || templatePath) && failures.length === 0) {
   validateRequiredScenarioSourceEvidence(requiredScenarios);
@@ -378,7 +432,7 @@ if (!resultPath) {
 }
 
 const result = readJson(resultPath);
-validateResultEnvelope(result);
+validateResultEnvelope(result, manifest);
 validateScenarioCoverage(requiredScenarios, result);
 printResults(manifest);
 

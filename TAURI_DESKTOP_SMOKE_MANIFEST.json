@@ -3,6 +3,7 @@
   "displayName": "Topos Tauri desktop smoke",
   "runtime": {
     "devServerUrl": "tauri://localhost launched by npm run tauri:dev",
+    "runnerMode": "manual-tauri-desktop",
     "resetState": "start from a clean .topos fixture and no unsaved dirty document"
   },
   "suites": [
