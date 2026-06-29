@@ -8,28 +8,45 @@ Topos is a **focused, local-first, plugin-friendly note app** built on a **DOM-b
 
 It is **NOT** a mindmap or kanban tool, and **NOT** a `<canvas>`/WebGL pixel app. Rendering is plain DOM.
 
-Long-term roadmap lives in `PROJECT_PLAN.md`. **Do not build future milestones early.** Stay on the current goal below.
+Long-term roadmap lives in `PROJECT_PLAN.md`. Stay on the current goal below.
 
 ## CURRENT GOAL (build this, nothing more)
 
-Implement the **interaction engine core** on a DOM-based surface:
+Advance the **Tauri desktop shell** while preserving the latest verified web
+canvas behavior.
 
-1. **Camera / coordinates** — a world↔screen transform; pan (drag empty space or Space+drag) and zoom (wheel/ctrl-wheel) that keeps the point under the cursor fixed.
-2. **Selection state machine** — click to select; Shift to add/remove; drag on empty space draws a marquee (box) that selects intersecting objects.
-3. **Drag** — dragging a selected object moves all selected objects together.
+1. **Preserve the web baseline** — keep the current Phase 1/2/3 behavior working
+   on the Tauri apply branch: camera/pan/zoom, selection/marquee/group drag,
+   line/arrow body drag and endpoint resize, text/formula rendering/editing,
+   object clipboard, resize handles, and the current toolbar/workspace flows.
+2. **Materialize the Tauri scaffold only from the approved apply branch** —
+   `codex/tauri-scaffold-real-materialization` is the integration/apply branch.
+   Do not add `@tauri-apps/*` packages or `src-tauri/` from another branch.
+3. **Wire native open/save through the existing document repository bridge** —
+   Tauri must provide the native file bridge; it must not own the scene model.
+4. **Verify desktop behavior with the existing gates and smoke contracts** —
+   keep `npm run tauri:gate` green before scaffold approval, then run the
+   post-approval Tauri runbook and desktop smoke validation after scaffold apply.
 
-All model mutations go through the **command layer** (see below). **Yjs** provides undo/redo.
+All model mutations still go through the **command layer** (see below). **Yjs**
+provides undo/redo. Phase work is now a regression baseline, not the main line
+unless it blocks Tauri or loses an already verified behavior.
 
 ### Acceptance criteria (definition of done for this goal)
-- [ ] An infinite, pannable + zoomable surface renders objects from the model.
-- [ ] Box-select multiple objects and drag them together, smoothly.
-- [ ] Zoom keeps the point under the cursor fixed.
-- [ ] Undo/redo works for create / move / delete, driven by the command layer + Yjs.
-- [ ] During drag/pan/zoom there is **no framework re-render per `pointermove`** (hot path is imperative; commit once on `pointerup`).
-- [ ] Strict TypeScript; no `any` in `model/`, `commands/`, `camera/`, `interaction/`.
-- [ ] `npm run dev` works; a short README says how to try it.
-
-Seed the canvas with a few hardcoded objects (a text box, a rect, an arrow) so selection/drag can be tested before content types exist.
+- [ ] The Tauri apply branch contains the latest verified web functionality; no
+      known Phase 1/2/3 regression is introduced while moving toward desktop.
+- [ ] `npm run tauri:approval:gate` passes from
+      `codex/tauri-scaffold-real-materialization` immediately before explicit
+      scaffold approval.
+- [ ] After explicit approval, the scaffold apply runbook in
+      `TAURI_SCAFFOLD_APPROVAL.md` succeeds: approval-ready, apply-preflight,
+      tokenized materialize, `npm install`, readiness, promotion gate,
+      `npm run tauri:dev`, and desktop smoke validation.
+- [ ] Native Open / Save As / Save use the existing document repository bridge,
+      preserve undo/session semantics, and handle picker cancellation without
+      corrupting the current document.
+- [ ] Strict TypeScript and the interaction hot-path rules remain enforced by
+      the existing gates.
 
 ## Tech stack — use these; do NOT introduce alternatives without asking
 
@@ -39,7 +56,9 @@ Seed the canvas with a few hardcoded objects (a text box, a rect, an arrow) so s
 - **Rendering:** plain DOM + inline SVG + CSS transforms. **NO `<canvas>` / WebGL / pixel rendering.**
 - **Input:** native **Pointer Events API** (`pointerdown/move/up`, `setPointerCapture`). **Do NOT add any drag/pan/zoom/gesture library.**
 - **Spatial queries (only when object counts get large):** `rbush`.
-- **Later milestones (do not pull in yet):** TipTap (ProseMirror) for text, KaTeX + typst.ts for math, DOMPurify + sandboxed iframe + CSP for embeds/plugins, Tauri for the desktop shell.
+- **Current desktop milestone:** Tauri.
+- **Already present web baseline:** TipTap (ProseMirror) for text and KaTeX for math.
+- **Later milestones (do not pull in yet):** typst.ts, DOMPurify + sandboxed iframe + CSP for embeds/plugins.
 
 ## Architecture invariants (ALWAYS / NEVER)
 
@@ -108,7 +127,8 @@ PROJECT_PLAN.md
 - Prefer clarity over cleverness — this is a long-lived codebase, not a demo.
 - In each change, note **what to click to verify it** (manual test).
 - Keep the hot-path performance rule above in mind for every interaction you add.
-- Don't implement Phase 2+ content types, Tauri, plugins, or export yet.
+- Do not keep expanding Phase 1/2/3 unless it prevents a regression or blocks
+  Tauri. The main implementation track is now the Tauri desktop shell.
 
 ## Commands
 
