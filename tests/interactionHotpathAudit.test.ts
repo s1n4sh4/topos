@@ -181,7 +181,10 @@ if (mode.kind === 'resize') {
 
 const validWheelHotPath = `
 e.preventDefault();
-if (!wheelCommitRef.current) readViewportRect();
+if (!wheelCommitRef.current) {
+  readViewportRect();
+  setWorldWillChange(worldRef.current, true);
+}
 const cam = cameraRef.current;
 const next = e.ctrlKey || e.metaKey
   ? zoomAtCursor(viewportPointAt(e.clientX, e.clientY, viewportRectRef.current), clampZoom(cam.k * 2), cam)
@@ -456,6 +459,19 @@ test('interaction hot-path audit rejects React state setters inside wheel handli
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('must not call React state setters'));
+});
+
+test('interaction hot-path audit rejects wheel will-change writes outside burst start', () => {
+  const badWheelHotPath = validWheelHotPath.replace(
+    'applyCameraToDom(worldRef.current, next);',
+    'setWorldWillChange(worldRef.current, true);\napplyCameraToDom(worldRef.current, next);',
+  );
+  const result = runAudit(sourceForPointerMove(`${validHotPath}`, badWheelHotPath));
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('must call setWorldWillChange(worldRef.current, true) exactly once in the wheel region'));
+  assert.ok(output.includes('must enable wheel will-change only when a wheel burst starts'));
 });
 
 test('interaction hot-path audit rejects per-selected-id DOM queries at drag start', () => {

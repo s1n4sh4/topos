@@ -122,7 +122,9 @@ const checks = [
       "removeEventListener('wheel', native)",
       'e.preventDefault()',
       'zoomAtCursor',
-      'if (!wheelCommitRef.current) readViewportRect()',
+      'if (!wheelCommitRef.current) {',
+      'readViewportRect()',
+      'setWorldWillChange(worldRef.current, true)',
       'viewportPointAt(e.clientX, e.clientY, viewportRectRef.current)',
       'clampZoom',
       'cameraRef.current = next',
@@ -143,6 +145,15 @@ const checks = [
       end: '}, WHEEL_COMMIT_DELAY);',
       message: 'must commit React state only inside the wheel burst timeout',
     },
+    scopedCalls: [
+      {
+        pattern: /\bsetWorldWillChange\s*\(\s*worldRef\.current\s*,\s*true\s*\)/g,
+        start: 'if (!wheelCommitRef.current) {',
+        end: 'const cam = cameraRef.current;',
+        message: 'must enable wheel will-change only when a wheel burst starts',
+        countMessage: 'must call setWorldWillChange(worldRef.current, true) exactly once in the wheel region',
+      },
+    ],
   },
   {
     name: 'collectDragTargets',
@@ -267,6 +278,27 @@ for (const check of checks) {
       const index = match.index ?? 0;
       if (scopeStart === -1 || scopeEnd === -1 || index < scopeStart || index > scopeEnd) {
         failures.push(`${check.name}:${lineFor(region.source, region.offset + index)} ${check.scopedCommit.message}: ${match[0]}`);
+      }
+    }
+  }
+
+  for (const scopedCall of check.scopedCalls ?? []) {
+    const scopeStart = region.text.indexOf(scopedCall.start);
+    const scopeEnd = scopeStart === -1
+      ? -1
+      : region.text.indexOf(scopedCall.end, scopeStart + scopedCall.start.length);
+    if (scopeStart === -1 || scopeEnd === -1) {
+      failures.push(`${check.name} is missing scoped call boundary: ${scopedCall.start}`);
+    }
+
+    const calls = [...region.text.matchAll(scopedCall.pattern)];
+    if (calls.length !== 1) {
+      failures.push(`${check.name} ${scopedCall.countMessage}`);
+    }
+    for (const match of calls) {
+      const index = match.index ?? 0;
+      if (scopeStart === -1 || scopeEnd === -1 || index < scopeStart || index > scopeEnd) {
+        failures.push(`${check.name}:${lineFor(region.source, region.offset + index)} ${scopedCall.message}: ${match[0]}`);
       }
     }
   }

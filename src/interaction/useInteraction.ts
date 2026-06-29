@@ -608,7 +608,10 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     const native = (e: WheelEvent): void => {
       e.preventDefault();
       if (modeRef.current.kind !== 'idle') return;
-      if (!wheelCommitRef.current) readViewportRect();
+      if (!wheelCommitRef.current) {
+        readViewportRect();
+        setWorldWillChange(worldRef.current, true);
+      }
 
       const cam = cameraRef.current;
       const next = e.ctrlKey || e.metaKey
@@ -620,7 +623,6 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         : { ...cam, x: cam.x - e.deltaX, y: cam.y - e.deltaY };
 
       cameraRef.current = next;
-      setWorldWillChange(worldRef.current, true);
       applyCameraToDom(worldRef.current, next);
 
       if (wheelCommitRef.current) clearTimeout(wheelCommitRef.current);
