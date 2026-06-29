@@ -222,7 +222,8 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - `npm run tauri:approval:gate` is recorded as `approvalGateCommand` in
   `TAURI_SCAFFOLD_PLAN.json`. It is the final one-command approval gate: run it
   from `codex/tauri-scaffold-real-materialization` immediately before explicit
-  approval. It runs `npm run tauri:gate` first, then
+  approval. It runs `npm run tauri:approval:ready` first for a fast exact-branch
+  and clean-worktree check, then `npm run tauri:gate`, then
   `npm run tauri:approval:decision:json`, then
   `npm run tauri:approval:decision`, without applying the scaffold.
 - `npm run tauri:readiness` checks that `approvalPacketCommand`,

@@ -214,8 +214,8 @@ worktree, an absent `src-tauri/`, and the pre-scaffold approval boundary without
 writing files. The apply-preflight step then checks that branch and
 clean-worktree boundary without requiring the approval token.
 Before granting approval, `npm run tauri:approval:gate` should pass from the
-same branch. It runs `npm run tauri:gate` first, then runs
-`npm run tauri:approval:decision:json`, then runs
+same branch. It runs `npm run tauri:approval:ready` first, then runs
+`npm run tauri:gate`, then runs `npm run tauri:approval:decision:json`, then runs
 `npm run tauri:approval:decision` and prints the current approval packet.
 The JSON step is part of the final gate so callers can inspect the same
 read-only decision as structured data without relying on a separate handoff.

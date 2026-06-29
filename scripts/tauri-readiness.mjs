@@ -261,6 +261,7 @@ function checkPackage(packageJson) {
   const approvalGateScript = packageJson.scripts?.['tauri:approval:gate'];
   if (typeof approvalGateScript === 'string') {
     const requiredApprovalGateCommands = [
+      'npm run tauri:approval:ready',
       'npm run tauri:gate',
       'npm run tauri:approval:decision:json',
       'npm run tauri:approval:decision',
@@ -268,10 +269,10 @@ function checkPackage(packageJson) {
     if (
       packageScriptRunsCommandSequence(approvalGateScript, requiredApprovalGateCommands)
     ) {
-      pass('package script tauri:approval:gate runs promotion, JSON decision, and approval decision');
+      pass('package script tauri:approval:gate runs approval-ready, promotion, JSON decision, and approval decision');
     } else {
       fail(
-        'package script tauri:approval:gate must run npm run tauri:gate, npm run tauri:approval:decision:json, and npm run tauri:approval:decision',
+        'package script tauri:approval:gate must run npm run tauri:approval:ready, npm run tauri:gate, npm run tauri:approval:decision:json, and npm run tauri:approval:decision',
       );
     }
   }

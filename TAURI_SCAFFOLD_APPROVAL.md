@@ -107,8 +107,9 @@ note so a non-apply or stale apply branch cannot be mistaken for a scaffold
 write target.
 `npm run tauri:approval:gate` must pass from
 `codex/tauri-scaffold-real-materialization` before approval is granted. It must
-run `npm run tauri:gate` first, then `npm run tauri:approval:decision:json`,
-then `npm run tauri:approval:decision`.
+run `npm run tauri:approval:ready` first, then `npm run tauri:gate`, then
+`npm run tauri:approval:decision:json`, then
+`npm run tauri:approval:decision`.
 `npm run tauri:approval:decision` must pass from
 `codex/tauri-scaffold-real-materialization` before approval is granted, and its
 read-only guard must report unchanged `git status`, git branch and HEAD refs,

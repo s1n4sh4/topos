@@ -56,7 +56,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
     'tauri:approval:decision': 'node scripts/tauri-approval-decision.mjs',
     'tauri:approval:decision:json': 'node scripts/tauri-approval-decision.mjs --json',
     'tauri:approval:gate':
-      'npm run tauri:gate && npm run tauri:approval:decision:json && npm run tauri:approval:decision',
+      'npm run tauri:approval:ready && npm run tauri:gate && npm run tauri:approval:decision:json && npm run tauri:approval:decision',
   };
   if (options.includeEarlyScripts || options.includeScaffold) {
     scripts['tauri:dev'] = 'tauri dev';
