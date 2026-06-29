@@ -1,8 +1,8 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactElement } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactElement } from 'react';
 import type { Id, Obj, Snapshot } from '../model/types';
 import { textContentToHtml, hydrateMath } from './textHtml';
 import { KaTeXView } from './KaTeXView';
-import { clearMeasuredSize, setMeasuredSize } from '../geometry/measure';
+import { useMeasuredSize } from './useMeasuredSize';
 
 // Pure render: a function of (snapshot, selection) -> DOM/SVG. No camera read
 // (objects live in world coords inside the .world div, which carries the camera
@@ -132,6 +132,7 @@ function TextView({ obj, selected }: { obj: Extract<Obj, { type: 'text' }>; sele
   const ref = useRef<HTMLDivElement>(null);
   const renderedHtmlRef = useRef<string | null>(null);
   const html = useMemo(() => textContentToHtml(obj.content), [obj.content]);
+  useMeasuredSize(obj.id, ref);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -141,20 +142,6 @@ function TextView({ obj, selected }: { obj: Extract<Obj, { type: 'text' }>; sele
     }
     hydrateMath(el);
   }, [html]);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = (): void => {
-      setMeasuredSize(obj.id, { w: el.offsetWidth, h: el.offsetHeight });
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => {
-      ro.disconnect();
-      clearMeasuredSize(obj.id);
-    };
-  }, [obj.id]);
   return (
     <div
       data-id={obj.id}
@@ -186,20 +173,7 @@ function TextView({ obj, selected }: { obj: Extract<Obj, { type: 'text' }>; sele
 
 function FormulaView({ obj, selected }: { obj: Extract<Obj, { type: 'formula' }>; selected: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const measure = (): void => {
-      setMeasuredSize(obj.id, { w: el.offsetWidth, h: el.offsetHeight });
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => {
-      ro.disconnect();
-      clearMeasuredSize(obj.id);
-    };
-  }, [obj.id]);
+  useMeasuredSize(obj.id, ref);
   return (
     <div
       ref={ref}

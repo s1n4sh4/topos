@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { clearMeasuredSize, getMeasuredSize, setMeasuredSize } from '../src/geometry/measure';
 import { objBBox } from '../src/interaction/objectBounds';
 import { textDocFromString } from '../src/model/textContent';
@@ -37,4 +38,15 @@ test('clearing measured size returns content objects to deterministic fallback b
 
   clearMeasuredSize(text.id);
   assert.deepEqual(objBBox(text), { x: 10, y: 20, w: 300, h: 56 });
+});
+
+test('static render size measurement stays behind the shared observer hook', () => {
+  const renderSource = readFileSync('src/render/render.tsx', 'utf8');
+  const hookSource = readFileSync('src/render/useMeasuredSize.ts', 'utf8');
+
+  assert.ok(renderSource.includes("import { useMeasuredSize } from './useMeasuredSize';"));
+  assert.equal(renderSource.match(/useMeasuredSize\(obj\.id, ref\);/g)?.length, 2);
+  assert.equal(renderSource.includes('new ResizeObserver'), false);
+  assert.ok(hookSource.includes("typeof ResizeObserver === 'undefined'"));
+  assert.ok(hookSource.includes('clearMeasuredSize(id)'));
 });
