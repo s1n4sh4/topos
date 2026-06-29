@@ -111,6 +111,8 @@ older broad Phase 2/3 prototype branch.
   `codex/tauri-readiness-json-decision-contract`
 - Current Tauri readiness decision entry contract:
   `codex/tauri-readiness-decision-entry-contract`
+- Current Tauri decision entry plan/status contract:
+  `codex/tauri-decision-entry-plan-status-contract`
 - Current Phase 2/Tauri pre-scaffold integration:
   `codex/phase2-tauri-pre-scaffold-integration`
 - Current Phase 3 resize handle admission:
@@ -304,6 +306,7 @@ older broad Phase 2/3 prototype branch.
 | `codex/tauri-decision-json-plan-contract` | verified separately | Records `npm run tauri:approval:decision:json` as `approvalDecisionJsonCommand` in `TAURI_SCAFFOLD_PLAN.json` and validates that field through scaffold plan/status gates, approval packet output, package script checks, and fixture coverage. This makes the machine-readable approval go/no-go summary part of the checked scaffold contract before explicit approval. Verified with `npm run tauri:scaffold:plan`, `npm run tauri:approval:status`, targeted Tauri approval/scaffold tests, `npm run test`, `npm run issues:gate`, `npm run foundation:gate`, `npm run tauri:gate`, `git diff --check`, and a no-`src-tauri/` filesystem check. |
 | `codex/tauri-readiness-json-decision-contract` | verified separately | Extends `npm run tauri:readiness` so the promotion gate directly validates `approvalDecisionJsonCommand` from `TAURI_SCAFFOLD_PLAN.json`, checks that it is an `npm run` command, and confirms the referenced package script exists. This keeps the machine-readable approval decision contract visible from the top-level Tauri readiness path as well as the scaffold-plan gate. Verified with `npm run tauri:readiness`, targeted readiness tests, `npm run test`, `npm run issues:gate`, `npm run foundation:gate`, `npm run tauri:gate`, `git diff --check`, and a no-`src-tauri/` filesystem check. |
 | `codex/tauri-readiness-decision-entry-contract` | verified separately | Extends `npm run tauri:readiness` so the promotion gate validates both `approvalDecisionCommand` and `approvalDecisionJsonCommand` from `TAURI_SCAFFOLD_PLAN.json`, checks that both resolve to `npm run` commands, confirms both package scripts exist, and fails if either approval go/no-go entry disappears from the plan. Verified with `npm run tauri:readiness`, targeted readiness tests, `npm run test`, `npm run issues:gate`, `npm run foundation:gate`, `npm run tauri:gate`, `git diff --check`, and a no-`src-tauri/` filesystem check. |
+| `codex/tauri-decision-entry-plan-status-contract` | verified separately | Extends `npm run tauri:scaffold:plan` and `npm run tauri:approval:status` so the scaffold-plan and approval-status gates validate both `approvalDecisionCommand` and `approvalDecisionJsonCommand` as `npm run` commands with existing package scripts. This aligns the upstream approval packet gates with the top-level readiness contract before explicit scaffold approval. Verified with `npm run tauri:scaffold:plan`, `npm run tauri:approval:status`, targeted scaffold-plan/status tests, `npm run test`, `npm run issues:gate`, `npm run foundation:gate`, `npm run tauri:gate`, `git diff --check`, and a no-`src-tauri/` filesystem check. |
 
 ## Foundation Gate Integration
 

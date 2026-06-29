@@ -334,11 +334,18 @@ test('Tauri scaffold plan lists planned files and package changes', () => {
       'approval decision command documented: npm run tauri:approval:decision',
     ),
   );
+  assert.ok(validationResult.stdout.includes('approvalDecisionCommand npm script: tauri:approval:decision'));
+  assert.ok(
+    validationResult.stdout.includes(
+      'approval decision package script exists: tauri:approval:decision',
+    ),
+  );
   assert.ok(
     validationResult.stdout.includes(
       'approval decision JSON command documented: npm run tauri:approval:decision:json',
     ),
   );
+  assert.ok(validationResult.stdout.includes('approvalDecisionJsonCommand npm script: tauri:approval:decision:json'));
   assert.ok(
     validationResult.stdout.includes(
       'approval decision JSON package script exists: tauri:approval:decision:json',
@@ -379,6 +386,36 @@ test('Tauri scaffold plan lists planned files and package changes', () => {
     'npm run tauri:smoke:template',
     'npm run tauri:smoke:results -- --result <file>',
   ]);
+});
+
+test('Tauri scaffold plan rejects non-npm approval decision commands', () => {
+  const root = createFixture('non-npm-decision-commands');
+  writePlan(root, {
+    approvalDecisionCommand: 'node scripts/tauri-approval-decision.mjs',
+    approvalDecisionJsonCommand: 'node scripts/tauri-approval-decision.mjs --json',
+  });
+
+  const result = runPlan(['--plan', 'TAURI_SCAFFOLD_PLAN.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('approvalDecisionCommand must be an npm run command'));
+  assert.ok(output.includes('approvalDecisionJsonCommand must be an npm run command'));
+});
+
+test('Tauri scaffold plan rejects approval decision commands without package scripts', () => {
+  const root = createFixture('missing-decision-package-scripts');
+  writePlan(root, {
+    approvalDecisionCommand: 'npm run missing:approval:decision',
+    approvalDecisionJsonCommand: 'npm run missing:approval:decision:json',
+  });
+
+  const result = runPlan(['--plan', 'TAURI_SCAFFOLD_PLAN.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('approval decision package script missing: missing:approval:decision'));
+  assert.ok(output.includes('approval decision JSON package script missing: missing:approval:decision:json'));
 });
 
 test('Tauri scaffold plan rejects desktop smoke manifest drift', () => {

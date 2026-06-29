@@ -104,6 +104,8 @@ function validatePlan(plan) {
   requireString(plan.approvalChecklist, 'approvalChecklist');
   requireString(plan.approvalDecisionCommand, 'approvalDecisionCommand');
   requireString(plan.approvalDecisionJsonCommand, 'approvalDecisionJsonCommand');
+  validateNpmRunCommand(plan.approvalDecisionCommand, 'approvalDecisionCommand');
+  validateNpmRunCommand(plan.approvalDecisionJsonCommand, 'approvalDecisionJsonCommand');
   requireString(plan.applyBranchName, 'applyBranchName');
   requireStringArray(plan.preApprovalGates, 'preApprovalGates');
   requireStringArray(plan.postApprovalRunbook, 'postApprovalRunbook');
@@ -113,6 +115,19 @@ function validatePlan(plan) {
   validateNativeCommands(plan.nativeCommands);
   requireStringArray(plan.desktopSmoke, 'desktopSmoke');
   requireStringArray(plan.nonGoals, 'nonGoals');
+}
+
+function validateNpmRunCommand(value, label) {
+  if (typeof value !== 'string' || value.length === 0) {
+    return;
+  }
+
+  const scriptName = getNpmRunScriptName(value);
+  if (scriptName) {
+    pass(`${label} npm script: ${scriptName}`);
+  } else {
+    fail(`${label} must be an npm run command`);
+  }
 }
 
 function validatePostApprovalRunbook(runbook) {
