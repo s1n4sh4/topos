@@ -7,6 +7,38 @@ const roots = argValues('--root');
 const files = argValues('--file');
 const defaultRoots = ['src/model', 'src/commands', 'src/camera', 'src/interaction', 'src/geometry'];
 const targets = files.length > 0 ? files : collectTypeScriptFiles(roots.length > 0 ? roots : defaultRoots);
+
+const pureInteractionHelpers = new Set([
+  'clipboardPastePlan.ts',
+  'clipboardWritePlan.ts',
+  'doubleClickIntent.ts',
+  'keyboardIntent.ts',
+  'keyboardPlan.ts',
+  'marqueeSelection.ts',
+  'objectBounds.ts',
+  'objectClipboard.ts',
+  'objectDragStart.ts',
+  'objectPointerIntent.ts',
+  'pasteAnchor.ts',
+  'pointerCommit.ts',
+  'pointerStartPlan.ts',
+  'pointerThresholds.ts',
+  'selection.ts',
+  'wheelBurstCommit.ts',
+  'wheelCamera.ts',
+]);
+
+const pureInteractionForbiddenPatterns = [
+  { pattern: /dispatcher\./g, message: 'pure interaction helper must not call the command dispatcher' },
+  { pattern: /\bflushSync\s*\(/g, message: 'pure interaction helper must not force React commits' },
+  { pattern: /\bset[A-Z][A-Za-z0-9_]*\s*\(/g, message: 'pure interaction helper must not call React state setters' },
+  { pattern: /\b(window|document)\b/g, message: 'pure interaction helper must stay DOM-global-free' },
+  { pattern: /\bquerySelector(All)?\s*\(/g, message: 'pure interaction helper must not query DOM' },
+  { pattern: /\bgetBoundingClientRect\s*\(/g, message: 'pure interaction helper must not read layout' },
+  { pattern: /\baddEventListener\s*\(/g, message: 'pure interaction helper must not install DOM listeners' },
+  { pattern: /\bremoveEventListener\s*\(/g, message: 'pure interaction helper must not remove DOM listeners' },
+];
+
 const failures = [];
 
 for (const file of targets) {
@@ -44,6 +76,7 @@ function scanFile(file, source) {
   scanSuppressionDirectives(file, source, violations);
   scanAnyTokens(file, source, violations);
   scanInteractionRenderImports(file, source, violations);
+  scanPureInteractionHelper(file, source, violations);
 
   return violations;
 }
@@ -123,6 +156,22 @@ function scanInteractionRenderImports(file, source, violations) {
       `${file}:${lineFor(source, match.index ?? 0)} interaction code must not import render modules: ${renderImportPath(match[0])}`,
     );
   }
+}
+
+function scanPureInteractionHelper(file, source, violations) {
+  if (!isPureInteractionHelper(file)) return;
+  for (const rule of pureInteractionForbiddenPatterns) {
+    for (const match of source.matchAll(rule.pattern)) {
+      violations.push(`${file}:${lineFor(source, match.index ?? 0)} ${rule.message}: ${match[0]}`);
+    }
+  }
+}
+
+function isPureInteractionHelper(file) {
+  if (!isInteractionSource(file)) return false;
+  const normalized = file.replaceAll('\\', '/');
+  const name = normalized.slice(normalized.lastIndexOf('/') + 1);
+  return pureInteractionHelpers.has(name);
 }
 
 function renderImportPath(matchText) {
