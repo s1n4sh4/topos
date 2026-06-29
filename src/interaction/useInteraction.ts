@@ -22,7 +22,8 @@ import {
   selectedObjectsForClipboard,
   serializeObjectClipboard,
 } from './objectClipboard';
-import { sameSelection, selectByMarquee, selectOne, toggleSelection } from './selection';
+import { objectPointerIntent } from './objectPointerIntent';
+import { sameSelection, selectByMarquee, selectOne } from './selection';
 import {
   IDLE,
   type LineEndpoint,
@@ -339,32 +340,31 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       }
 
       if (id) {
-        if (e.shiftKey) {
-          // Shift-click toggles membership; no drag starts.
-          commitSelection(toggleSelection(selectionRef.current, id));
+        const intent = objectPointerIntent(selectionRef.current, id, e.shiftKey);
+        if (intent.kind === 'toggleSelection') {
+          commitSelection(intent.nextSelection);
           modeRef.current = IDLE;
           return;
         }
         // Plain click on an object: drag the selection. If the target isn't
         // already selected, it becomes a solo selection first.
-        const sel = selectionRef.current;
-        const ids = sel.has(id) ? [...sel] : [id];
-        if (!sel.has(id)) {
-          const obj = snapshotRef.current.objects.get(id);
+        if (intent.nextSelection && intent.freshSelectionId) {
+          const nextSelection = intent.nextSelection;
+          const obj = snapshotRef.current.objects.get(intent.freshSelectionId);
           if (obj && hasDragAdornments(obj)) {
             // Fresh drags select the object, but hide newly rendered adornment
             // handles until pointerup so they never appear detached mid-drag.
-            hideDragAdornments(id);
-            setAdornmentVisibility(worldRef.current, id, false);
+            hideDragAdornments(intent.freshSelectionId);
+            setAdornmentVisibility(worldRef.current, intent.freshSelectionId, false);
           }
-          commitSelection(selectOne(id));
+          commitSelection(nextSelection);
         }
-        const targets = collectDragTargets(worldRef.current, ids);
+        const targets = collectDragTargets(worldRef.current, intent.ids);
         setDragWillChange(targets, true);
         viewportRef.current?.setPointerCapture(e.pointerId);
         const viewportRect = readViewportRect();
         const { wx, wy } = screenToWorldAt(clientSx, clientSy, viewportRect);
-        modeRef.current = { kind: 'drag', startWx: wx, startWy: wy, viewportRect, ids, targets };
+        modeRef.current = { kind: 'drag', startWx: wx, startWy: wy, viewportRect, ids: intent.ids, targets };
         return;
       }
 

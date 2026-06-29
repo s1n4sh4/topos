@@ -129,20 +129,25 @@ const onPointerDown = useCallback(
     const clientSy = e.clientY;
     const id = objectAt(e.target);
     if (id) {
-      const sel = selectionRef.current;
-      const ids = sel.has(id) ? [...sel] : [id];
-      if (!sel.has(id)) {
-        const obj = snapshotRef.current.objects.get(id);
-        if (obj && hasDragAdornments(obj)) {
-          hideDragAdornments(id);
-          setAdornmentVisibility(worldRef.current, id, false);
-        }
-        commitSelection(selectOne(id));
+      const intent = objectPointerIntent(selectionRef.current, id, e.shiftKey);
+      if (intent.kind === 'toggleSelection') {
+        commitSelection(intent.nextSelection);
+        modeRef.current = IDLE;
+        return;
       }
-      const targets = collectDragTargets(worldRef.current, ids);
+      if (intent.nextSelection && intent.freshSelectionId) {
+        const nextSelection = intent.nextSelection;
+        const obj = snapshotRef.current.objects.get(intent.freshSelectionId);
+        if (obj && hasDragAdornments(obj)) {
+          hideDragAdornments(intent.freshSelectionId);
+          setAdornmentVisibility(worldRef.current, intent.freshSelectionId, false);
+        }
+        commitSelection(nextSelection);
+      }
+      const targets = collectDragTargets(worldRef.current, intent.ids);
       const viewportRect = readViewportRect();
       const { wx, wy } = screenToWorldAt(clientSx, clientSy, viewportRect);
-      modeRef.current = { kind: 'drag', startWx: wx, startWy: wy, viewportRect, ids, targets };
+      modeRef.current = { kind: 'drag', startWx: wx, startWy: wy, viewportRect, ids: intent.ids, targets };
     }
   },
   [],
@@ -428,13 +433,17 @@ const onPointerDown = useCallback(
   (e: React.PointerEvent<HTMLDivElement>) => {
     const id = objectAt(e.target);
     if (id) {
-      const sel = selectionRef.current;
-      const ids = sel.has(id) ? [...sel] : [id];
-      const targets = collectDragTargets(worldRef.current, ids);
-      if (!sel.has(id)) {
-        commitSelection(selectOne(id));
+      const intent = objectPointerIntent(selectionRef.current, id, e.shiftKey);
+      if (intent.kind === 'toggleSelection') {
+        commitSelection(intent.nextSelection);
+        return;
       }
-      modeRef.current = { kind: 'drag', startWx: 0, startWy: 0, ids, targets };
+      const targets = collectDragTargets(worldRef.current, intent.ids);
+      if (intent.nextSelection && intent.freshSelectionId) {
+        const nextSelection = intent.nextSelection;
+        commitSelection(nextSelection);
+      }
+      modeRef.current = { kind: 'drag', startWx: 0, startWy: 0, ids: intent.ids, targets };
     }
   },
   [],
@@ -445,8 +454,12 @@ const onPointerDown = useCallback(
   const output = result.stdout + result.stderr;
 
   assert.ok(result.status !== 0, output);
-  assert.ok(output.includes('onPointerDown is missing required hot-path token: hideDragAdornments(id)'));
-  assert.ok(output.includes('onPointerDown is missing required hot-path token: setAdornmentVisibility(worldRef.current, id, false)'));
+  assert.ok(output.includes('onPointerDown is missing required hot-path token: hideDragAdornments(intent.freshSelectionId)'));
+  assert.ok(
+    output.includes(
+      'onPointerDown is missing required hot-path token: setAdornmentVisibility(worldRef.current, intent.freshSelectionId, false)',
+    ),
+  );
   assert.ok(output.includes('must commit the new solo selection before collecting drag targets'));
 });
 
