@@ -55,7 +55,9 @@ to existing `npm run` package scripts before the status can pass.
 `npm run tauri:approval:packet` is recorded as `approvalPacketCommand` in
 `TAURI_SCAFFOLD_PLAN.json`; it prints the reviewer-facing scaffold handoff and
 is checked by scaffold plan, approval status, readiness, and package-script
-validation.
+validation. The generated packet must also print this same command so the
+reviewer can regenerate the handoff from the plan instead of relying on copied
+text.
 `npm run tauri:approval:decision` is the final read-only go/no-go check before
 granting scaffold approval; it runs approval-ready, apply-preflight, and the
 approval packet without writing files. It also snapshots target git status,

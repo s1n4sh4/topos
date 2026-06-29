@@ -557,6 +557,14 @@ function printApprovalPacket() {
     console.log(`Apply branch: ${plan.applyBranchName}`);
   }
   console.log('');
+  console.log('## Approval Packet Command');
+  console.log('');
+  console.log('Regenerate this approval packet:');
+  console.log('');
+  console.log('```sh');
+  console.log(approvalPacketCommandName());
+  console.log('```');
+  console.log('');
   console.log('## Approval Command');
   console.log('');
   console.log('Run only after explicit approval:');

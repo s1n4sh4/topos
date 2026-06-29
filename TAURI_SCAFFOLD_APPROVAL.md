@@ -8,7 +8,8 @@ Run `npm run tauri:approval:packet`, recorded as `approvalPacketCommand` in
 `TAURI_SCAFFOLD_PLAN.json`, to print the current approval boundary, planned
 package changes, scaffold files, native commands, pre-approval gates, current
 apply-readiness state, post-approval runbook, desktop smoke scope, and
-non-goals from the checked machine-readable plan.
+non-goals from the checked machine-readable plan. The packet includes this
+same command so the reviewer can regenerate the handoff before approval.
 Run `npm run tauri:approval:decision` before granting approval. It is read-only:
 it runs the exact-branch approval-ready check, the apply preflight, and then
 prints the approval packet without adding Tauri packages or `src-tauri/`. It

@@ -186,7 +186,8 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - `npm run tauri:approval:packet` is recorded as `approvalPacketCommand` in
   `TAURI_SCAFFOLD_PLAN.json`. It prints the human scaffold handoff and is
   validated by scaffold plan, approval status, readiness, and package-script
-  checks before explicit scaffold approval.
+  checks before explicit scaffold approval. The generated packet also prints
+  this same command so reviewers can regenerate the exact handoff.
 - `npm run tauri:approval:decision` is the final read-only approval go/no-go
   command. Run it from `codex/tauri-scaffold-real-materialization` before
   granting scaffold approval; it runs approval-ready, apply-preflight, and the

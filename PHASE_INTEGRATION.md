@@ -117,6 +117,8 @@ older broad Phase 2/3 prototype branch.
   `codex/tauri-readiness-approval-packet-script-gate`
 - Current Tauri approval packet plan contract:
   `codex/tauri-approval-packet-plan-contract`
+- Current Tauri approval packet command section:
+  `codex/tauri-approval-packet-command-section`
 - Current Phase 2/Tauri pre-scaffold integration:
   `codex/phase2-tauri-pre-scaffold-integration`
 - Current Phase 3 resize handle admission:
@@ -313,6 +315,7 @@ older broad Phase 2/3 prototype branch.
 | `codex/tauri-decision-entry-plan-status-contract` | verified separately | Extends `npm run tauri:scaffold:plan` and `npm run tauri:approval:status` so the scaffold-plan and approval-status gates validate both `approvalDecisionCommand` and `approvalDecisionJsonCommand` as `npm run` commands with existing package scripts. This aligns the upstream approval packet gates with the top-level readiness contract before explicit scaffold approval. Verified with `npm run tauri:scaffold:plan`, `npm run tauri:approval:status`, targeted scaffold-plan/status tests, `npm run test`, `npm run issues:gate`, `npm run foundation:gate`, `npm run tauri:gate`, `git diff --check`, and a no-`src-tauri/` filesystem check. |
 | `codex/tauri-readiness-approval-packet-script-gate` | verified separately | Extends `npm run tauri:readiness` so the top-level Tauri promotion gate also requires the reviewer-facing `tauri:approval:packet` package script. This keeps the approval packet entry checked alongside the approval decision commands before explicit scaffold approval. Verified with `npm run tauri:readiness`, targeted readiness tests, `npm run test`, `npm run typecheck`, `npm run issues:gate`, `npm run foundation:gate`, `npm run tauri:gate`, `git diff --check`, and a no-`src-tauri/` filesystem check. |
 | `codex/tauri-approval-packet-plan-contract` | verified separately | Records `npm run tauri:approval:packet` as `approvalPacketCommand` in `TAURI_SCAFFOLD_PLAN.json` and validates it through scaffold plan, approval status, readiness, package-script checks, docs coverage, and fixture regression coverage. Verified with `npm run tauri:scaffold:plan`, `npm run tauri:approval:status`, `npm run tauri:readiness`, `npm run test`, `npm run typecheck`, `npm run issues:gate`, `npm run foundation:gate`, `npm run tauri:gate`, `git diff --check`, and a no-`src-tauri/` filesystem check. No Tauri dependencies or real `src-tauri/` are added. |
+| `codex/tauri-approval-packet-command-section` | verified separately | Makes the generated Tauri approval packet print its own `approvalPacketCommand` in an `Approval Packet Command` section, so reviewers can regenerate the handoff from the checked plan. Verified with `npm run tauri:approval:packet`, `npm run tauri:scaffold:plan`, `npm run tauri:approval:status`, `npm run test`, `npm run typecheck`, `npm run issues:gate`, `npm run foundation:gate`, `npm run tauri:gate`, `git diff --check`, and a no-`src-tauri/` filesystem check. No Tauri dependencies or real `src-tauri/` are added. |
 
 ## Foundation Gate Integration
 
