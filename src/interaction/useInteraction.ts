@@ -5,10 +5,6 @@ import type { CommandDispatcher } from '../commands/dispatch';
 import type { Id, Snapshot } from '../model/types';
 import type { Camera, ScreenPoint, ScreenRect } from '../camera/types';
 import { IDENTITY_CAMERA } from '../camera/types';
-import {
-  viewportLocalPoint,
-  viewportPointToWorld,
-} from '../camera/transform';
 import { textDocFromString } from '../model/textContent';
 import {
   LEGACY_OBJECT_CLIPBOARD_MIME,
@@ -81,6 +77,11 @@ import {
 import { doubleClickIntent } from './doubleClickIntent';
 import { pasteAnchorWorldPoint } from './pasteAnchor';
 import { lineEndpointStartMode, resizeStartMode } from './pointerStartPlan';
+import {
+  viewportLocalPointFromClient,
+  viewportRectFromSource,
+  viewportWorldPointFromClient,
+} from './viewportFrame';
 
 const PASTE_TEXT_WIDTH = 300;
 
@@ -166,19 +167,17 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
   const readViewportRect = useCallback((): ScreenRect => {
     const rect = viewportRef.current?.getBoundingClientRect();
-    const next = rect
-      ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
-      : fallbackViewportRect();
+    const next = viewportRectFromSource(rect, fallbackViewportRect());
     viewportRectRef.current = next;
     return next;
   }, []);
 
   const viewportPointAt = useCallback((sx: number, sy: number, rect = viewportRectRef.current) => {
-    return viewportLocalPoint({ sx, sy }, rect);
+    return viewportLocalPointFromClient({ clientX: sx, clientY: sy }, rect);
   }, []);
 
   const screenToWorldAt = useCallback((sx: number, sy: number, rect = viewportRectRef.current) => {
-    return viewportPointToWorld({ sx, sy }, rect, cameraRef.current);
+    return viewportWorldPointFromClient({ clientX: sx, clientY: sy }, rect, cameraRef.current);
   }, []);
 
   const rememberPointerScreen = useCallback((sx: number, sy: number): void => {

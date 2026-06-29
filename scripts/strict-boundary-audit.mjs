@@ -24,6 +24,7 @@ const pureInteractionHelpers = new Set([
   'pointerStartPlan.ts',
   'pointerThresholds.ts',
   'selection.ts',
+  'viewportFrame.ts',
   'wheelBurstCommit.ts',
   'wheelCamera.ts',
 ]);
