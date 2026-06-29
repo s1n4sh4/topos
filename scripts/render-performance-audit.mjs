@@ -4,8 +4,12 @@ import process from 'node:process';
 
 const appFile = argValue('--app-file') ?? argValue('--file') ?? 'src/ui/App.tsx';
 const renderFile = argValue('--render-file') ?? 'src/render/render.tsx';
+const lineHandlesFile = argValue('--line-handles-file') ?? 'src/render/LineEndpointHandles.tsx';
+const resizeHandlesFile = argValue('--resize-handles-file') ?? 'src/render/SelectionResizeHandles.tsx';
 const appSource = readFileSync(appFile, 'utf8');
 const renderSource = readFileSync(renderFile, 'utf8');
+const lineHandlesSource = readFileSync(lineHandlesFile, 'utf8');
+const resizeHandlesSource = readFileSync(resizeHandlesFile, 'utf8');
 const failures = [];
 const passes = [];
 
@@ -24,6 +28,27 @@ checkPattern(
 );
 checkContains(renderSource, 'const ObjectView = memo(function ObjectView', 'ObjectView is memoized');
 checkNotContains(renderSource, 'return renderObject(obj, selection.has(id));', 'renderObjects must not call renderObject inline');
+
+checkPattern(
+  lineHandlesSource,
+  /import\s*\{[^}]*\bmemo\b[^}]*\}\s*from ['"]react['"]/s,
+  'line endpoint handles import memo',
+);
+checkContains(
+  lineHandlesSource,
+  'export const LineEndpointHandles = memo(function LineEndpointHandles',
+  'line endpoint handles are memoized',
+);
+checkPattern(
+  resizeHandlesSource,
+  /import\s*\{[^}]*\bmemo\b[^}]*\}\s*from ['"]react['"]/s,
+  'selection resize handles import memo',
+);
+checkContains(
+  resizeHandlesSource,
+  'export const SelectionResizeHandles = memo(function SelectionResizeHandles',
+  'selection resize handles are memoized',
+);
 
 if (failures.length > 0) {
   console.error('Render performance audit failed');

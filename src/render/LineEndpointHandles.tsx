@@ -1,3 +1,4 @@
+import { memo, type CSSProperties, type PointerEvent } from 'react';
 import type { Id, Obj } from '../model/types';
 import type { LineEndpoint } from '../interaction/state-machine';
 
@@ -6,10 +7,14 @@ type LineObj = Extract<Obj, { type: 'line' | 'arrow' }>;
 interface LineEndpointHandlesProps {
   obj: LineObj;
   zoom: number;
-  onEndpointStart: (e: React.PointerEvent<HTMLElement>, id: Id, endpoint: LineEndpoint) => void;
+  onEndpointStart: (e: PointerEvent<HTMLElement>, id: Id, endpoint: LineEndpoint) => void;
 }
 
-export function LineEndpointHandles({ obj, zoom, onEndpointStart }: LineEndpointHandlesProps) {
+export const LineEndpointHandles = memo(function LineEndpointHandles({
+  obj,
+  zoom,
+  onEndpointStart,
+}: LineEndpointHandlesProps) {
   const size = 10 / zoom;
   return (
     <>
@@ -33,9 +38,9 @@ export function LineEndpointHandles({ obj, zoom, onEndpointStart }: LineEndpoint
       />
     </>
   );
-}
+});
 
-function handleStyle(x: number, y: number, size: number): React.CSSProperties {
+function handleStyle(x: number, y: number, size: number): CSSProperties {
   return {
     left: x,
     top: y,

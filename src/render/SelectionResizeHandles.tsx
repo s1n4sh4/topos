@@ -1,4 +1,4 @@
-import type { PointerEvent } from 'react';
+import { memo, type PointerEvent } from 'react';
 import type { Id, Obj } from '../model/types';
 import type { ResizeHandle } from '../interaction/state-machine';
 
@@ -19,7 +19,11 @@ const HANDLE_TRANSFORMS: Record<ResizeHandle, string> = {
   se: 'translate(50%, 50%)',
 };
 
-export function SelectionResizeHandles({ obj, zoom, onResizeStart }: SelectionResizeHandlesProps) {
+export const SelectionResizeHandles = memo(function SelectionResizeHandles({
+  obj,
+  zoom,
+  onResizeStart,
+}: SelectionResizeHandlesProps) {
   const size = 10 / zoom;
   return (
     <>
@@ -46,7 +50,7 @@ export function SelectionResizeHandles({ obj, zoom, onResizeStart }: SelectionRe
       })}
     </>
   );
-}
+});
 
 function handlePoint(obj: BoxObj, handle: ResizeHandle): { x: number; y: number } {
   const right = obj.x + obj.w;
