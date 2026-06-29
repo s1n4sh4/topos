@@ -260,13 +260,19 @@ function checkPackage(packageJson) {
 
   const approvalGateScript = packageJson.scripts?.['tauri:approval:gate'];
   if (typeof approvalGateScript === 'string') {
+    const requiredApprovalGateCommands = [
+      'npm run tauri:gate',
+      'npm run tauri:approval:decision:json',
+      'npm run tauri:approval:decision',
+    ];
     if (
-      approvalGateScript.includes('npm run tauri:gate') &&
-      approvalGateScript.includes('npm run tauri:approval:decision')
+      packageScriptRunsCommandSequence(approvalGateScript, requiredApprovalGateCommands)
     ) {
-      pass('package script tauri:approval:gate runs the promotion gate and approval decision');
+      pass('package script tauri:approval:gate runs promotion, JSON decision, and approval decision');
     } else {
-      fail('package script tauri:approval:gate must run npm run tauri:gate and npm run tauri:approval:decision');
+      fail(
+        'package script tauri:approval:gate must run npm run tauri:gate, npm run tauri:approval:decision:json, and npm run tauri:approval:decision',
+      );
     }
   }
 
@@ -427,6 +433,29 @@ function checkPackageScriptContains(packageJson, script, requiredText) {
   } else {
     fail(`package script ${script} must run ${requiredText}`);
   }
+}
+
+function packageScriptRunsCommandSequence(script, requiredCommands) {
+  let requiredIndex = 0;
+  const commands = splitPackageScriptCommands(script);
+
+  for (const command of commands) {
+    if (command === requiredCommands[requiredIndex]) {
+      requiredIndex += 1;
+    }
+    if (requiredIndex === requiredCommands.length) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function splitPackageScriptCommands(script) {
+  return script
+    .split('&&')
+    .map((command) => command.trim())
+    .filter((command) => command.length > 0);
 }
 
 function getNpmRunScriptName(command) {

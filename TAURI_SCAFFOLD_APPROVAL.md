@@ -18,9 +18,11 @@ also confirms target `git status`, git branch and HEAD refs,
 `package-lock.json`, and planned scaffold file existence stay unchanged before
 and after those checks.
 Run `npm run tauri:approval:gate` as the final one-command approval gate from
-`codex/tauri-scaffold-real-materialization`; it runs `npm run tauri:gate` and
-then `npm run tauri:approval:decision`, so the promotion gate and read-only
-approval decision are checked together immediately before explicit approval.
+`codex/tauri-scaffold-real-materialization`; it runs `npm run tauri:gate`,
+then `npm run tauri:approval:decision:json`, then
+`npm run tauri:approval:decision`, so the promotion gate, machine-readable
+handoff, and human approval decision are checked together immediately before
+explicit approval.
 For automation or handoff notes, `npm run tauri:approval:decision:json` is
 recorded as `approvalDecisionJsonCommand` in `TAURI_SCAFFOLD_PLAN.json`. It runs
 the same read-only checks and emits a concise JSON summary with step status,

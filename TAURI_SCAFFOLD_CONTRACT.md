@@ -73,8 +73,8 @@ approval token so a caller can hand off the exact post-approval action without
 scraping the human packet.
 `npm run tauri:approval:gate` is recorded as `approvalGateCommand` in
 `TAURI_SCAFFOLD_PLAN.json`; it runs the full promotion gate followed by the
-read-only approval decision, and is the one-command final check before granting
-explicit scaffold approval.
+machine-readable JSON decision and the human read-only approval decision, and
+is the one-command final check before granting explicit scaffold approval.
 `npm run tauri:readiness` validates that `approvalPacketCommand`,
 `approvalDecisionCommand`, `approvalDecisionJsonCommand`, and
 `approvalGateCommand` exist in the plan, resolve to `npm run` commands, and map
@@ -211,9 +211,10 @@ writing files. The apply-preflight step then checks that branch and
 clean-worktree boundary without requiring the approval token.
 Before granting approval, `npm run tauri:approval:gate` should pass from the
 same branch. It runs `npm run tauri:gate` first, then runs
+`npm run tauri:approval:decision:json`, then runs
 `npm run tauri:approval:decision` and prints the current approval packet.
-Use `npm run tauri:approval:decision:json` when a caller needs the same read-only
-decision as structured data instead of the full human packet.
+The JSON step is part of the final gate so callers can inspect the same
+read-only decision as structured data without relying on a separate handoff.
 
 `npm run tauri:gate` remains the promotion gate and must pass before merging
 desktop work back into a stable integration branch. It runs the browser smoke
