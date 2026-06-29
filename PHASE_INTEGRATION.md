@@ -8,19 +8,19 @@ older broad Phase 2/3 prototype branch.
 Local branches were consolidated after refreshing `origin`. The retained local
 non-Tauri branches are:
 
-- `codex/web-full` - current most complete web-runnable branch; no `src-tauri/`
+- codex/web-full - current most complete web-runnable branch; no `src-tauri/`
   scaffold is present in the tree.
-- `codex/phase2-document-template` - retained legacy web document-template
+- codex/phase2-document-template - retained legacy web document-template
   branch that does not merge cleanly into the current web line.
-- `codex/phase3-selection-handles-core` - retained future Phase 3 branch; do not
+- codex/phase3-selection-handles-core - retained future Phase 3 branch; do not
   pull it into the current goal early.
 
 The retained local Tauri branches are:
 
-- `codex/tauri-scaffold-real-materialization`
-- `codex/tauri-next-phase-bridge`
-- `codex/tauri-preflight-gate`
-- `codex/tauri-storage-prep`
+- codex/tauri-scaffold-real-materialization
+- codex/tauri-next-phase-bridge
+- codex/tauri-preflight-gate
+- codex/tauri-storage-prep
 
 Remote-tracking branches under `origin/` were not deleted.
 
