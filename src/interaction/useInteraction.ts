@@ -80,6 +80,7 @@ import {
 } from './wheelBurstCommit';
 import { doubleClickIntent } from './doubleClickIntent';
 import { pasteAnchorWorldPoint } from './pasteAnchor';
+import { lineEndpointStartMode, resizeStartMode } from './pointerStartPlan';
 
 const PASTE_TEXT_WIDTH = 300;
 
@@ -273,26 +274,16 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     (e: React.PointerEvent<HTMLElement>, id: Id, endpoint: LineEndpoint): void => {
       e.stopPropagation();
       const obj = snapshotRef.current.objects.get(id);
-      if (!obj || (obj.type !== 'line' && obj.type !== 'arrow')) return;
       const targets = collectLineEndpointTargets(worldRef.current, id);
       if (!targets) return;
       const viewportRect = readViewportRect();
       const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, viewportRect);
       const handleEl = e.currentTarget instanceof HTMLElement ? e.currentTarget : null;
+      const mode = lineEndpointStartMode(obj, { id, endpoint, wx, wy, viewportRect, targets, handleEl });
+      if (!mode) return;
       setLineEndpointWillChange(targets.el, handleEl, true);
       viewportRef.current?.setPointerCapture(e.pointerId);
-      modeRef.current = {
-        kind: 'lineEndpoint',
-        id,
-        endpoint,
-        startWx: wx,
-        startWy: wy,
-        viewportRect,
-        start: { x1: obj.x1, y1: obj.y1, x2: obj.x2, y2: obj.y2 },
-        el: targets.el,
-        lineEls: targets.lineEls,
-        handleEl,
-      };
+      modeRef.current = mode;
     },
     [readViewportRect, screenToWorldAt],
   );
@@ -301,24 +292,15 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     (e: React.PointerEvent<HTMLElement>, id: Id, handle: ResizeHandle): void => {
       e.stopPropagation();
       const obj = snapshotRef.current.objects.get(id);
-      if (!obj || (obj.type !== 'rect' && obj.type !== 'ellipse')) return;
       const targets = collectBoxResizeTargets(worldRef.current, id);
       if (!targets) return;
       const viewportRect = readViewportRect();
       const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, viewportRect);
+      const mode = resizeStartMode(obj, { id, handle, wx, wy, viewportRect, targets });
+      if (!mode) return;
       setResizeWillChange([targets.el, ...resizeTargetElements(targets.handleTargets)], true);
       viewportRef.current?.setPointerCapture(e.pointerId);
-      modeRef.current = {
-        kind: 'resize',
-        id,
-        handle,
-        startWx: wx,
-        startWy: wy,
-        viewportRect,
-        start: { x: obj.x, y: obj.y, w: obj.w, h: obj.h },
-        el: targets.el,
-        handleTargets: targets.handleTargets,
-      };
+      modeRef.current = mode;
     },
     [readViewportRect, screenToWorldAt],
   );

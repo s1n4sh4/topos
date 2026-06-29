@@ -9,6 +9,7 @@ const domTargetsFile = argValue('--dom-targets-file') ?? (explicitFile ? interac
 const wheelCameraFile = argValue('--wheel-camera-file') ?? (explicitFile ? interactionFile : 'src/interaction/wheelCamera.ts');
 const wheelBurstFile = argValue('--wheel-burst-file') ?? (explicitFile ? interactionFile : 'src/interaction/wheelBurstCommit.ts');
 const pointerCommitFile = argValue('--pointer-commit-file') ?? (explicitFile ? interactionFile : 'src/interaction/pointerCommit.ts');
+const pointerStartFile = argValue('--pointer-start-file') ?? (explicitFile ? interactionFile : 'src/interaction/pointerStartPlan.ts');
 const objectDragStartFile = argValue('--object-drag-start-file') ?? (explicitFile ? interactionFile : 'src/interaction/objectDragStart.ts');
 const sources = new Map();
 
@@ -59,10 +60,10 @@ const checks = [
       'const targets = collectLineEndpointTargets(worldRef.current, id)',
       'if (!targets) return',
       'const handleEl = e.currentTarget instanceof HTMLElement ? e.currentTarget : null',
+      'const mode = lineEndpointStartMode(obj, { id, endpoint, wx, wy, viewportRect, targets, handleEl })',
+      'if (!mode) return',
       'setLineEndpointWillChange(targets.el, handleEl, true)',
-      'el: targets.el',
-      'lineEls: targets.lineEls',
-      'handleEl',
+      'modeRef.current = mode',
     ],
     forbidden: [
       { pattern: /\bquerySelector(All)?\s*\(/g, message: 'must collect line endpoint DOM targets through domTargets helpers' },
@@ -75,9 +76,10 @@ const checks = [
     required: [
       'const targets = collectBoxResizeTargets(worldRef.current, id)',
       'if (!targets) return',
+      'const mode = resizeStartMode(obj, { id, handle, wx, wy, viewportRect, targets })',
+      'if (!mode) return',
       'setResizeWillChange([targets.el, ...resizeTargetElements(targets.handleTargets)], true)',
-      'el: targets.el',
-      'handleTargets: targets.handleTargets',
+      'modeRef.current = mode',
     ],
     forbidden: [
       { pattern: /\bquerySelector(All)?\s*\(/g, message: 'must collect resize DOM targets through domTargets helpers' },
@@ -181,6 +183,38 @@ const checks = [
       'resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy)',
       'didResizeBoxChange(mode.start, geometry)',
       "kind: 'resizeObject'",
+    ],
+    forbidden: [
+      { pattern: /dispatcher\./g, message: 'must not call the command dispatcher' },
+      { pattern: /\bflushSync\s*\(/g, message: 'must not force React commits' },
+      { pattern: /\bset[A-Z][A-Za-z0-9_]*\s*\(/g, message: 'must not call React state setters' },
+      { pattern: /\b(window|document)\b/g, message: 'must stay DOM-free' },
+      { pattern: /\bquerySelector(All)?\s*\(/g, message: 'must not query DOM' },
+      { pattern: /\bgetBoundingClientRect\s*\(/g, message: 'must not read layout' },
+    ],
+  },
+  {
+    name: 'pointerStartPlan',
+    file: pointerStartFile,
+    start: 'export function lineEndpointStartMode(',
+    end: null,
+    required: [
+      "obj.type !== 'line' && obj.type !== 'arrow'",
+      "kind: 'lineEndpoint'",
+      'id: args.id',
+      'endpoint: args.endpoint',
+      'startWx: args.wx',
+      'startWy: args.wy',
+      'viewportRect: args.viewportRect',
+      'start: { x1: obj.x1, y1: obj.y1, x2: obj.x2, y2: obj.y2 }',
+      'el: args.targets.el',
+      'lineEls: args.targets.lineEls',
+      'handleEl: args.handleEl',
+      "obj.type !== 'rect' && obj.type !== 'ellipse'",
+      "kind: 'resize'",
+      'handle: args.handle',
+      'start: { x: obj.x, y: obj.y, w: obj.w, h: obj.h }',
+      'handleTargets: args.targets.handleTargets',
     ],
     forbidden: [
       { pattern: /dispatcher\./g, message: 'must not call the command dispatcher' },

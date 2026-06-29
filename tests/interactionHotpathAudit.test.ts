@@ -74,6 +74,8 @@ ${validWheelBurstCommitHelpers}
 
 ${validPointerCommitHelpers}
 
+${validPointerStartPlanHelper}
+
 ${validObjectDragStartHelper}
 `;
 }
@@ -82,25 +84,15 @@ const validStartLineEndpoint = `
 const startLineEndpoint = useCallback(
   (e: React.PointerEvent<HTMLElement>, id: Id, endpoint: LineEndpoint): void => {
     const obj = snapshotRef.current.objects.get(id);
-    if (!obj || (obj.type !== 'line' && obj.type !== 'arrow')) return;
     const targets = collectLineEndpointTargets(worldRef.current, id);
     if (!targets) return;
     const viewportRect = readViewportRect();
     const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, viewportRect);
     const handleEl = e.currentTarget instanceof HTMLElement ? e.currentTarget : null;
+    const mode = lineEndpointStartMode(obj, { id, endpoint, wx, wy, viewportRect, targets, handleEl });
+    if (!mode) return;
     setLineEndpointWillChange(targets.el, handleEl, true);
-    modeRef.current = {
-      kind: 'lineEndpoint',
-      id,
-      endpoint,
-      startWx: wx,
-      startWy: wy,
-      viewportRect,
-      start: { x1: obj.x1, y1: obj.y1, x2: obj.x2, y2: obj.y2 },
-      el: targets.el,
-      lineEls: targets.lineEls,
-      handleEl,
-    };
+    modeRef.current = mode;
   },
   [],
 );
@@ -110,23 +102,14 @@ const validStartResize = `
 const startResize = useCallback(
   (e: React.PointerEvent<HTMLElement>, id: Id, handle: ResizeHandle): void => {
     const obj = snapshotRef.current.objects.get(id);
-    if (!obj || (obj.type !== 'rect' && obj.type !== 'ellipse')) return;
     const targets = collectBoxResizeTargets(worldRef.current, id);
     if (!targets) return;
     const viewportRect = readViewportRect();
     const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, viewportRect);
+    const mode = resizeStartMode(obj, { id, handle, wx, wy, viewportRect, targets });
+    if (!mode) return;
     setResizeWillChange([targets.el, ...resizeTargetElements(targets.handleTargets)], true);
-    modeRef.current = {
-      kind: 'resize',
-      id,
-      handle,
-      startWx: wx,
-      startWy: wy,
-      viewportRect,
-      start: { x: obj.x, y: obj.y, w: obj.w, h: obj.h },
-      el: targets.el,
-      handleTargets: targets.handleTargets,
-    };
+    modeRef.current = mode;
   },
   [],
 );
@@ -403,6 +386,42 @@ export function resizeCommit(mode: ResizePointerMode, wx: number, wy: number): R
 }
 `;
 
+const validPointerStartPlanHelper = `
+export function lineEndpointStartMode(
+  obj: Obj | undefined,
+  args: LineEndpointStartArgs,
+): LineEndpointPointerMode | null {
+  if (!obj || (obj.type !== 'line' && obj.type !== 'arrow')) return null;
+  return {
+    kind: 'lineEndpoint',
+    id: args.id,
+    endpoint: args.endpoint,
+    startWx: args.wx,
+    startWy: args.wy,
+    viewportRect: args.viewportRect,
+    start: { x1: obj.x1, y1: obj.y1, x2: obj.x2, y2: obj.y2 },
+    el: args.targets.el,
+    lineEls: args.targets.lineEls,
+    handleEl: args.handleEl,
+  };
+}
+
+export function resizeStartMode(obj: Obj | undefined, args: ResizeStartArgs): ResizePointerMode | null {
+  if (!obj || (obj.type !== 'rect' && obj.type !== 'ellipse')) return null;
+  return {
+    kind: 'resize',
+    id: args.id,
+    handle: args.handle,
+    startWx: args.wx,
+    startWy: args.wy,
+    viewportRect: args.viewportRect,
+    start: { x: obj.x, y: obj.y, w: obj.w, h: obj.h },
+    el: args.targets.el,
+    handleTargets: args.targets.handleTargets,
+  };
+}
+`;
+
 const validObjectDragStartHelper = `
 export function objectDragStartIntent(
   selection: ReadonlySet<Id>,
@@ -605,6 +624,18 @@ test('interaction hot-path audit rejects pointer commit helpers without drag thr
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('pointerCommit is missing required hot-path token: isDragDeltaSignificant(dx, dy)'));
+});
+
+test('interaction hot-path audit rejects pointer start helpers without line/arrow type guards', () => {
+  const source = sourceForPointerMove(validHotPath).replace(
+    "obj.type !== 'line' && obj.type !== 'arrow'",
+    'false',
+  );
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes("pointerStartPlan is missing required hot-path token: obj.type !== 'line' && obj.type !== 'arrow'"));
 });
 
 test('interaction hot-path audit rejects pointerdown without object drag start helper', () => {
