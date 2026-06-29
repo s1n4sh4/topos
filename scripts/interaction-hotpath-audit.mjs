@@ -8,6 +8,7 @@ const transformFile = argValue('--transform-file') ?? (explicitFile ? interactio
 const domTargetsFile = argValue('--dom-targets-file') ?? (explicitFile ? interactionFile : 'src/interaction/domTargets.ts');
 const wheelCameraFile = argValue('--wheel-camera-file') ?? (explicitFile ? interactionFile : 'src/interaction/wheelCamera.ts');
 const wheelBurstFile = argValue('--wheel-burst-file') ?? (explicitFile ? interactionFile : 'src/interaction/wheelBurstCommit.ts');
+const pointerCommitFile = argValue('--pointer-commit-file') ?? (explicitFile ? interactionFile : 'src/interaction/pointerCommit.ts');
 const sources = new Map();
 
 const checks = [
@@ -129,14 +130,22 @@ const checks = [
     start: 'const onPointerUp = useCallback(',
     end: 'const onPointerCancel = useCallback(',
     required: [
+      "mode.kind === 'drag'",
+      'const drag = dragMoveCommit(mode, wx, wy)',
+      'if (!drag.command)',
+      'const command = drag.command',
       "mode.kind === 'lineEndpoint'",
+      'const line = lineEndpointCommit(mode, wx, wy)',
+      'if (!line.command)',
       'restoreLineEndpointDom(mode)',
       'clearLineEndpointWillChange(mode)',
-      "kind: 'setLineEndpoint'",
+      'const command = line.command',
       "mode.kind === 'resize'",
+      'const resize = resizeCommit(mode, wx, wy)',
+      'if (!resize.command)',
       'restoreResizeDom(mode)',
       'clearResizeWillChange(mode)',
-      "kind: 'resizeObject'",
+      'const command = resize.command',
     ],
     forbidden: [
       { pattern: /\bset(LineEndpoint|Resize)WillChange\s*\(/g, message: 'must clear will-change through pointer rollback helpers' },
@@ -144,14 +153,41 @@ const checks = [
     ordered: [
       {
         before: 'clearLineEndpointWillChange(mode)',
-        after: "kind: 'setLineEndpoint'",
+        after: 'const command = line.command',
         message: 'must clear line endpoint will-change before dispatching the endpoint command',
       },
       {
         before: 'clearResizeWillChange(mode)',
-        after: "kind: 'resizeObject'",
+        after: 'const command = resize.command',
         message: 'must clear resize will-change before dispatching the resize command',
       },
+    ],
+  },
+  {
+    name: 'pointerCommit',
+    file: pointerCommitFile,
+    start: 'export function dragMoveCommit(',
+    end: null,
+    required: [
+      'isDragDeltaSignificant(dx, dy)',
+      "kind: 'moveObjects'",
+      'ids: mode.ids',
+      'lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy)',
+      'didLineEndpointMove(mode.endpoint, mode.start, geometry)',
+      "kind: 'setLineEndpoint'",
+      "x: mode.endpoint === 'start' ? geometry.x1 : geometry.x2",
+      "y: mode.endpoint === 'start' ? geometry.y1 : geometry.y2",
+      'resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy)',
+      'didResizeBoxChange(mode.start, geometry)',
+      "kind: 'resizeObject'",
+    ],
+    forbidden: [
+      { pattern: /dispatcher\./g, message: 'must not call the command dispatcher' },
+      { pattern: /\bflushSync\s*\(/g, message: 'must not force React commits' },
+      { pattern: /\bset[A-Z][A-Za-z0-9_]*\s*\(/g, message: 'must not call React state setters' },
+      { pattern: /\b(window|document)\b/g, message: 'must stay DOM-free' },
+      { pattern: /\bquerySelector(All)?\s*\(/g, message: 'must not query DOM' },
+      { pattern: /\bgetBoundingClientRect\s*\(/g, message: 'must not read layout' },
     ],
   },
   {

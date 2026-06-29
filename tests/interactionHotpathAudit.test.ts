@@ -71,6 +71,8 @@ function isTransformableElement(): void {}
 ${validWheelCameraHelpers}
 
 ${validWheelBurstCommitHelpers}
+
+${validPointerCommitHelpers}
 `;
 }
 
@@ -174,36 +176,49 @@ const onPointerUp = useCallback(
       /* pointer may already be released */
     }
 
+    if (mode.kind === 'drag') {
+      const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, mode.viewportRect);
+      const drag = dragMoveCommit(mode, wx, wy);
+      if (!drag.command) {
+        clearDragTargets(mode.targets);
+        showDragAdornments();
+        return;
+      }
+      const command = drag.command;
+      flushSync(() => {
+        dispatcher.dispatch(command);
+      });
+      clearDragTargets(mode.targets);
+      showDragAdornments();
+      return;
+    }
+
     if (mode.kind === 'lineEndpoint') {
       const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, mode.viewportRect);
-      const g = lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy);
-      if (!didLineEndpointMove(mode.endpoint, mode.start, g)) {
+      const line = lineEndpointCommit(mode, wx, wy);
+      if (!line.command) {
         restoreLineEndpointDom(mode);
         return;
       }
       clearLineEndpointWillChange(mode);
+      const command = line.command;
       flushSync(() => {
-        dispatcher.dispatch({
-          kind: 'setLineEndpoint',
-          id: mode.id,
-          endpoint: mode.endpoint,
-          x: mode.endpoint === 'start' ? g.x1 : g.x2,
-          y: mode.endpoint === 'start' ? g.y1 : g.y2,
-        });
+        dispatcher.dispatch(command);
       });
       return;
     }
 
     if (mode.kind === 'resize') {
       const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, mode.viewportRect);
-      const g = resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy);
-      if (!didResizeBoxChange(mode.start, g)) {
+      const resize = resizeCommit(mode, wx, wy);
+      if (!resize.command) {
         restoreResizeDom(mode);
         return;
       }
       clearResizeWillChange(mode);
+      const command = resize.command;
       flushSync(() => {
-        dispatcher.dispatch({ kind: 'resizeObject', id: mode.id, ...g });
+        dispatcher.dispatch(command);
       });
       return;
     }
@@ -342,6 +357,47 @@ export function cancelWheelBurstCommit<TTimeout>(
   ref.current = null;
   onCancel();
   return true;
+}
+`;
+
+const validPointerCommitHelpers = `
+export function dragMoveCommit(mode: DragPointerMode, wx: number, wy: number): DragMoveCommit {
+  const dx = wx - mode.startWx;
+  const dy = wy - mode.startWy;
+  return {
+    dx,
+    dy,
+    command: isDragDeltaSignificant(dx, dy)
+      ? { kind: 'moveObjects', ids: mode.ids, dx, dy }
+      : null,
+  };
+}
+
+export function lineEndpointCommit(mode: LineEndpointPointerMode, wx: number, wy: number): LineEndpointCommit {
+  const geometry = lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy);
+  if (!didLineEndpointMove(mode.endpoint, mode.start, geometry)) {
+    return { geometry, command: null };
+  }
+  return {
+    geometry,
+    command: {
+      kind: 'setLineEndpoint',
+      id: mode.id,
+      endpoint: mode.endpoint,
+      x: mode.endpoint === 'start' ? geometry.x1 : geometry.x2,
+      y: mode.endpoint === 'start' ? geometry.y1 : geometry.y2,
+    },
+  };
+}
+
+export function resizeCommit(mode: ResizePointerMode, wx: number, wy: number): ResizeCommit {
+  const geometry = resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy);
+  return {
+    geometry,
+    command: didResizeBoxChange(mode.start, geometry)
+      ? { kind: 'resizeObject', id: mode.id, ...geometry }
+      : null,
+  };
 }
 `;
 
@@ -510,6 +566,18 @@ test('interaction hot-path audit rejects raw line endpoint will-change writes on
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('must clear will-change through pointer rollback helpers'));
+});
+
+test('interaction hot-path audit rejects pointer commit helpers without drag thresholding', () => {
+  const source = sourceForPointerMove(validHotPath).replace(
+    'isDragDeltaSignificant(dx, dy)',
+    'true',
+  );
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('pointerCommit is missing required hot-path token: isDragDeltaSignificant(dx, dy)'));
 });
 
 test('interaction hot-path audit rejects missing resize cleanup on pointercancel', () => {

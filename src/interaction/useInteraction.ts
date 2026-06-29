@@ -61,11 +61,9 @@ import {
   restoreResizeDom,
 } from './pointerRollback';
 import {
-  didLineEndpointMove,
-  didResizeBoxChange,
-  isDragDeltaSignificant,
   isMarqueeDragSignificant,
 } from './pointerThresholds';
+import { dragMoveCommit, lineEndpointCommit, resizeCommit } from './pointerCommit';
 import {
   isEditableTarget,
   isScreenPointInsideRect,
@@ -509,18 +507,18 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
       if (mode.kind === 'drag') {
         const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, mode.viewportRect);
-        const dx = wx - mode.startWx;
-        const dy = wy - mode.startWy;
+        const drag = dragMoveCommit(mode, wx, wy);
         // A click (no meaningful move) is not a command — leave the model alone.
-        if (!isDragDeltaSignificant(dx, dy)) {
+        if (!drag.command) {
           clearDragTargets(mode.targets);
           showDragAdornments();
           return;
         }
+        const command = drag.command;
         // Commit synchronously so React updates each object's left/top BEFORE
         // we clear the live transform — otherwise there's a one-frame snap back.
         flushSync(() => {
-          dispatcher.dispatch({ kind: 'moveObjects', ids: mode.ids, dx, dy });
+          dispatcher.dispatch(command);
         });
         clearDragTargets(mode.targets);
         showDragAdornments();
@@ -529,34 +527,30 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
       if (mode.kind === 'lineEndpoint') {
         const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, mode.viewportRect);
-        const g = lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy);
-        if (!didLineEndpointMove(mode.endpoint, mode.start, g)) {
+        const line = lineEndpointCommit(mode, wx, wy);
+        if (!line.command) {
           restoreLineEndpointDom(mode);
           return;
         }
         clearLineEndpointWillChange(mode);
+        const command = line.command;
         flushSync(() => {
-          dispatcher.dispatch({
-            kind: 'setLineEndpoint',
-            id: mode.id,
-            endpoint: mode.endpoint,
-            x: mode.endpoint === 'start' ? g.x1 : g.x2,
-            y: mode.endpoint === 'start' ? g.y1 : g.y2,
-          });
+          dispatcher.dispatch(command);
         });
         return;
       }
 
       if (mode.kind === 'resize') {
         const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, mode.viewportRect);
-        const g = resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy);
-        if (!didResizeBoxChange(mode.start, g)) {
+        const resize = resizeCommit(mode, wx, wy);
+        if (!resize.command) {
           restoreResizeDom(mode);
           return;
         }
         clearResizeWillChange(mode);
+        const command = resize.command;
         flushSync(() => {
-          dispatcher.dispatch({ kind: 'resizeObject', id: mode.id, ...g });
+          dispatcher.dispatch(command);
         });
         return;
       }
