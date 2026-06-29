@@ -35,7 +35,9 @@ const onPointerMove = useCallback(
   [],
 );
 
-const onPointerUp = useCallback(() => {}, []);
+${validPointerUp}
+
+${validPointerCancel}
 
 // --- Wheel: plain scroll pans, ctrl/cmd+scroll zooms at the cursor --------
 useEffect(() => {
@@ -152,6 +154,87 @@ const onPointerDown = useCallback(
       const viewportRect = readViewportRect();
       const { wx, wy } = screenToWorldAt(clientSx, clientSy, viewportRect);
       modeRef.current = { kind: 'drag', startWx: wx, startWy: wy, viewportRect, ids: intent.ids, targets };
+    }
+  },
+  [],
+);
+`;
+
+const validPointerUp = `
+const onPointerUp = useCallback(
+  (e: React.PointerEvent<HTMLDivElement>) => {
+    rememberPointerScreen(e.clientX, e.clientY);
+    const mode = modeRef.current;
+    if (mode.kind === 'editing') return;
+    modeRef.current = IDLE;
+    viewportRef.current?.classList.remove('panning');
+    try {
+      viewportRef.current?.releasePointerCapture(e.pointerId);
+    } catch {
+      /* pointer may already be released */
+    }
+
+    if (mode.kind === 'lineEndpoint') {
+      const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, mode.viewportRect);
+      const g = lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy);
+      if (!didLineEndpointMove(mode.endpoint, mode.start, g)) {
+        restoreLineEndpointDom(mode);
+        return;
+      }
+      clearLineEndpointWillChange(mode);
+      flushSync(() => {
+        dispatcher.dispatch({
+          kind: 'setLineEndpoint',
+          id: mode.id,
+          endpoint: mode.endpoint,
+          x: mode.endpoint === 'start' ? g.x1 : g.x2,
+          y: mode.endpoint === 'start' ? g.y1 : g.y2,
+        });
+      });
+      return;
+    }
+
+    if (mode.kind === 'resize') {
+      const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, mode.viewportRect);
+      const g = resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy);
+      if (!didResizeBoxChange(mode.start, g)) {
+        restoreResizeDom(mode);
+        return;
+      }
+      clearResizeWillChange(mode);
+      flushSync(() => {
+        dispatcher.dispatch({ kind: 'resizeObject', id: mode.id, ...g });
+      });
+      return;
+    }
+  },
+  [],
+);
+`;
+
+const validPointerCancel = `
+const onPointerCancel = useCallback(
+  (e: React.PointerEvent<HTMLDivElement>) => {
+    const mode = modeRef.current;
+    if (mode.kind === 'editing') return;
+    modeRef.current = IDLE;
+    viewportRef.current?.classList.remove('panning');
+    hideMarqueeElement(marqueeRef.current);
+    if (mode.kind === 'pan') {
+      setWorldWillChange(worldRef.current, false);
+      commitCamera(cameraRef.current);
+    } else if (mode.kind === 'drag') {
+      clearDragTargets(mode.targets);
+      showDragAdornments();
+    } else if (mode.kind === 'lineEndpoint') {
+      restoreLineEndpointDom(mode);
+    } else if (mode.kind === 'resize') {
+      restoreResizeDom(mode);
+    }
+    try {
+      viewportRef.current?.releasePointerCapture(e.pointerId);
+    } catch {
+      /* noop */
     }
   },
   [],
@@ -403,6 +486,42 @@ test('interaction hot-path audit rejects will-change toggles inside pointermove'
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('must toggle will-change at interaction boundaries, not per pointermove'));
+});
+
+test('interaction hot-path audit rejects missing line endpoint cleanup on pointerup', () => {
+  const source = sourceForPointerMove(validHotPath).replace(
+    '      clearLineEndpointWillChange(mode);\n',
+    '',
+  );
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('onPointerUp is missing required hot-path token: clearLineEndpointWillChange(mode)'));
+});
+
+test('interaction hot-path audit rejects raw line endpoint will-change writes on pointerup', () => {
+  const source = sourceForPointerMove(validHotPath).replace(
+    '      clearLineEndpointWillChange(mode);\n',
+    '      setLineEndpointWillChange(mode.el, mode.handleEl, false);\n',
+  );
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('must clear will-change through pointer rollback helpers'));
+});
+
+test('interaction hot-path audit rejects missing resize cleanup on pointercancel', () => {
+  const source = sourceForPointerMove(validHotPath).replace(
+    "    } else if (mode.kind === 'resize') {\n      restoreResizeDom(mode);\n",
+    '',
+  );
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('onPointerCancel is missing required hot-path token: restoreResizeDom(mode)'));
 });
 
 test('interaction hot-path audit rejects missing required interaction modes', () => {

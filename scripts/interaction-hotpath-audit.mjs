@@ -125,6 +125,57 @@ const checks = [
     ],
   },
   {
+    name: 'onPointerUp',
+    start: 'const onPointerUp = useCallback(',
+    end: 'const onPointerCancel = useCallback(',
+    required: [
+      "mode.kind === 'lineEndpoint'",
+      'restoreLineEndpointDom(mode)',
+      'clearLineEndpointWillChange(mode)',
+      "kind: 'setLineEndpoint'",
+      "mode.kind === 'resize'",
+      'restoreResizeDom(mode)',
+      'clearResizeWillChange(mode)',
+      "kind: 'resizeObject'",
+    ],
+    forbidden: [
+      { pattern: /\bset(LineEndpoint|Resize)WillChange\s*\(/g, message: 'must clear will-change through pointer rollback helpers' },
+    ],
+    ordered: [
+      {
+        before: 'clearLineEndpointWillChange(mode)',
+        after: "kind: 'setLineEndpoint'",
+        message: 'must clear line endpoint will-change before dispatching the endpoint command',
+      },
+      {
+        before: 'clearResizeWillChange(mode)',
+        after: "kind: 'resizeObject'",
+        message: 'must clear resize will-change before dispatching the resize command',
+      },
+    ],
+  },
+  {
+    name: 'onPointerCancel',
+    start: 'const onPointerCancel = useCallback(',
+    end: '// --- Wheel: plain scroll pans, ctrl/cmd+scroll zooms at the cursor --------',
+    required: [
+      "mode.kind === 'pan'",
+      'setWorldWillChange(worldRef.current, false)',
+      "mode.kind === 'drag'",
+      'clearDragTargets(mode.targets)',
+      'showDragAdornments()',
+      "mode.kind === 'lineEndpoint'",
+      'restoreLineEndpointDom(mode)',
+      "mode.kind === 'resize'",
+      'restoreResizeDom(mode)',
+    ],
+    forbidden: [
+      { pattern: /dispatcher\./g, message: 'must not call the command dispatcher on pointer cancel' },
+      { pattern: /\bflushSync\s*\(/g, message: 'must not force React commits on pointer cancel' },
+      { pattern: /\bset(LineEndpoint|Resize)WillChange\s*\(/g, message: 'must clear will-change through pointer rollback helpers' },
+    ],
+  },
+  {
     name: 'wheel',
     start: '// --- Wheel: plain scroll pans, ctrl/cmd+scroll zooms at the cursor --------',
     end: '// --- Keyboard: space (pan), undo/redo, delete ---------------------------',
