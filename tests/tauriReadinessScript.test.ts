@@ -13,6 +13,7 @@ interface FixtureOptions {
   includeScaffold?: boolean;
   includePackageLock?: boolean;
   includeTauriLockEntries?: boolean;
+  omitApprovalDecisionJsonScript?: boolean;
   planOverrides?: Record<string, unknown>;
 }
 
@@ -138,6 +139,9 @@ function writePackageJson(root: string, options: FixtureOptions): void {
     'tauri:readiness': 'node scripts/tauri-readiness.mjs',
     'tauri:gate': 'node scripts/tauri-readiness.mjs --with-web-gates',
   };
+  if (options.omitApprovalDecisionJsonScript) {
+    delete scripts['tauri:approval:decision:json'];
+  }
 
   if (options.includeTauriScripts) {
     scripts['tauri:dev'] = 'tauri dev';
@@ -362,7 +366,45 @@ test('Tauri readiness passes before scaffold exists when frontend contract is pr
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.ok(result.stdout.includes('environment checks skipped'));
+  assert.ok(result.stdout.includes('package script: tauri:approval:decision:json'));
+  assert.ok(result.stdout.includes('approval decision JSON package script exists: tauri:approval:decision:json'));
+  assert.ok(
+    result.stdout.includes(
+      'TAURI_SCAFFOLD_PLAN.json approvalDecisionJsonCommand: npm run tauri:approval:decision:json',
+    ),
+  );
+  assert.ok(
+    result.stdout.includes(
+      'TAURI_SCAFFOLD_PLAN.json approvalDecisionJsonCommand npm script: tauri:approval:decision:json',
+    ),
+  );
   assert.ok(result.stdout.includes('src-tauri/ not present; scaffold checks are pending approval.'));
+});
+
+test('Tauri readiness rejects missing approval decision JSON command in the scaffold plan', () => {
+  const root = createFixture('missing-approval-decision-json-command', {
+    planOverrides: {
+      approvalDecisionJsonCommand: '',
+    },
+  });
+  const result = runReadiness(root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('TAURI_SCAFFOLD_PLAN.json must declare approvalDecisionJsonCommand'));
+  assert.ok(output.includes('TAURI_SCAFFOLD_PLAN.json approvalDecisionJsonCommand must be an npm run command'));
+});
+
+test('Tauri readiness rejects a missing approval decision JSON package script', () => {
+  const root = createFixture('missing-approval-decision-json-script', {
+    omitApprovalDecisionJsonScript: true,
+  });
+  const result = runReadiness(root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('package.json must define script: tauri:approval:decision:json'));
+  assert.ok(output.includes('approval decision JSON package script missing: tauri:approval:decision:json'));
 });
 
 test('Tauri readiness rejects missing scaffold approval checklist', () => {

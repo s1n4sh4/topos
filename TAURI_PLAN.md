@@ -191,6 +191,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   read-only decision path but emits a machine-readable go/no-go summary: step
   statuses, read-only guard result, `explicitApprovalStillRequired: true`, and
   `scaffoldApplied: false`.
+- `npm run tauri:readiness` checks that `approvalDecisionJsonCommand` is present
+  in `TAURI_SCAFFOLD_PLAN.json`, resolves to an `npm run` command, and points to
+  an existing package script.
 - After explicit scaffold approval, the checked runbook is:
   `npm run tauri:approval:ready`, `npm run tauri:scaffold:apply-preflight`,
   `npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD`,

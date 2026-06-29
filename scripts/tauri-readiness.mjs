@@ -74,6 +74,7 @@ let plannedPackageDeps = [];
 let plannedTauriScripts = [];
 let plannedScaffoldFiles = [];
 let plannedScaffoldTokenChecks = [];
+let approvalDecisionJsonCommand = null;
 
 function pass(message) {
   passes.push(message);
@@ -208,6 +209,7 @@ function checkPackage(packageJson) {
     'tauri:approval:status',
     'tauri:approval:ready',
     'tauri:approval:decision',
+    'tauri:approval:decision:json',
     'tauri:smoke:manifest',
     'tauri:smoke:required',
     'tauri:smoke:results',
@@ -227,6 +229,15 @@ function checkPackage(packageJson) {
       pass('package script tauri:gate includes promotion gates');
     } else {
       fail('package script tauri:gate must run readiness with --with-web-gates');
+    }
+  }
+
+  const approvalDecisionJsonScript = getNpmRunScriptName(approvalDecisionJsonCommand);
+  if (approvalDecisionJsonScript) {
+    if (typeof packageJson.scripts?.[approvalDecisionJsonScript] === 'string') {
+      pass(`approval decision JSON package script exists: ${approvalDecisionJsonScript}`);
+    } else {
+      fail(`approval decision JSON package script missing: ${approvalDecisionJsonScript}`);
     }
   }
 
@@ -389,6 +400,15 @@ function checkPackageScriptContains(packageJson, script, requiredText) {
   }
 }
 
+function getNpmRunScriptName(command) {
+  if (typeof command !== 'string') {
+    return null;
+  }
+
+  const match = command.match(/^npm run ([^\s]+)/);
+  return match?.[1] ?? null;
+}
+
 function collectScaffoldPlanTargets(plan) {
   const packageChanges = isRecord(plan?.packageChanges) ? plan.packageChanges : null;
   const packageDeps = [];
@@ -438,6 +458,9 @@ function collectScaffoldPlanTargets(plan) {
     tauriScripts,
     scaffoldFiles,
     tokenChecks,
+    approvalDecisionJsonCommand: typeof plan?.approvalDecisionJsonCommand === 'string'
+      ? plan.approvalDecisionJsonCommand
+      : null,
   };
 }
 
@@ -463,6 +486,19 @@ function checkScaffoldPlanTargets(plan, targets) {
     pass(`${scaffoldPlanPath} planned scaffold files: ${targets.scaffoldFiles.length}`);
   } else {
     fail(`${scaffoldPlanPath} must declare planned scaffold files`);
+  }
+
+  if (targets.approvalDecisionJsonCommand) {
+    pass(`${scaffoldPlanPath} approvalDecisionJsonCommand: ${targets.approvalDecisionJsonCommand}`);
+  } else {
+    fail(`${scaffoldPlanPath} must declare approvalDecisionJsonCommand`);
+  }
+
+  const approvalDecisionJsonScript = getNpmRunScriptName(targets.approvalDecisionJsonCommand);
+  if (approvalDecisionJsonScript) {
+    pass(`${scaffoldPlanPath} approvalDecisionJsonCommand npm script: ${approvalDecisionJsonScript}`);
+  } else {
+    fail(`${scaffoldPlanPath} approvalDecisionJsonCommand must be an npm run command`);
   }
 
   for (const path of targets.scaffoldFiles) {
@@ -612,6 +648,7 @@ plannedPackageDeps = scaffoldPlanTargets.packageDeps;
 plannedTauriScripts = scaffoldPlanTargets.tauriScripts;
 plannedScaffoldFiles = scaffoldPlanTargets.scaffoldFiles;
 plannedScaffoldTokenChecks = scaffoldPlanTargets.tokenChecks;
+approvalDecisionJsonCommand = scaffoldPlanTargets.approvalDecisionJsonCommand;
 if (skipEnvironment) {
   pass('environment checks skipped');
 } else {
