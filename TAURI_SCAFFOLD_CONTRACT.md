@@ -33,7 +33,9 @@ plan.
 `TAURI_SCAFFOLD_APPROVAL.md` is the human review checklist for the same
 dependency boundary, and `npm run tauri:scaffold:plan` verifies that it stays
 aligned with the planned packages, scaffold files, commands, smoke scope,
-non-goals, and approval token.
+non-goals, approval token, and approval decision commands. Both
+`approvalDecisionCommand` and `approvalDecisionJsonCommand` must resolve to
+existing `npm run` package scripts.
 Once scaffold files or planned package entries exist, the dry-run also verifies
 that they still match the templates and planned package values.
 `npm run tauri:approval:status` reports the current next step so the repo cannot
@@ -47,7 +49,8 @@ be safe relative slash paths, planned scaffold files must declare
 `requiredTokens` and `purpose`, planned package/script values must be non-empty
 strings, native command entries must be shaped, and the post-approval runbook,
 desktop smoke scope, and non-goals must stay present before an approval packet
-can be treated as ready.
+can be treated as ready. Approval decision commands must also resolve to
+existing `npm run` package scripts before the status can pass.
 `npm run tauri:approval:decision` is the final read-only go/no-go check before
 granting scaffold approval; it runs approval-ready, apply-preflight, and the
 approval packet without writing files. It also snapshots target git status,

@@ -594,6 +594,36 @@ test('Tauri approval status rejects weak scaffold tokens and package specs', () 
   assert.ok(output.includes('planned scaffold file must include purpose: src/main.tauri.tsx'));
 });
 
+test('Tauri approval status rejects non-npm approval decision commands', () => {
+  const root = createFixture('non-npm-decision-commands', {
+    planOverrides: {
+      approvalDecisionCommand: 'node scripts/tauri-approval-decision.mjs',
+      approvalDecisionJsonCommand: 'node scripts/tauri-approval-decision.mjs --json',
+    },
+  });
+  const result = runStatus([], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('approvalDecisionCommand must be an npm run command'));
+  assert.ok(output.includes('approvalDecisionJsonCommand must be an npm run command'));
+});
+
+test('Tauri approval status rejects approval decision commands without package scripts', () => {
+  const root = createFixture('missing-decision-package-scripts', {
+    planOverrides: {
+      approvalDecisionCommand: 'npm run missing:approval:decision',
+      approvalDecisionJsonCommand: 'npm run missing:approval:decision:json',
+    },
+  });
+  const result = runStatus([], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('approval decision package script missing: missing:approval:decision'));
+  assert.ok(output.includes('approval decision JSON package script missing: missing:approval:decision:json'));
+});
+
 test('Tauri approval status rejects missing approval token coverage', () => {
   const root = createFixture('missing-token', { missingApprovalToken: true });
   const result = runStatus([], root);

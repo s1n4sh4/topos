@@ -38,6 +38,7 @@ const nextStep = getNextStep(status);
 validatePlan(plan);
 validateApprovalChecklist(plan);
 validatePreApprovalScripts(plan, packageJson);
+validateApprovalDecisionScripts(plan, packageJson);
 validateBoundary(plan, packageJson);
 if (requireApplyReady) validateApplyReady();
 
@@ -92,12 +93,14 @@ function validatePlan(value) {
 
   if (typeof value.approvalDecisionCommand === 'string' && value.approvalDecisionCommand.length > 0) {
     pass(`approval decision command: ${value.approvalDecisionCommand}`);
+    validateNpmRunCommand(value.approvalDecisionCommand, 'approvalDecisionCommand');
   } else {
     fail('approvalDecisionCommand must be a non-empty string');
   }
 
   if (typeof value.approvalDecisionJsonCommand === 'string' && value.approvalDecisionJsonCommand.length > 0) {
     pass(`approval decision JSON command: ${value.approvalDecisionJsonCommand}`);
+    validateNpmRunCommand(value.approvalDecisionJsonCommand, 'approvalDecisionJsonCommand');
   } else {
     fail('approvalDecisionJsonCommand must be a non-empty string');
   }
@@ -125,6 +128,15 @@ function validatePlan(value) {
   validateNonEmptyStringArray(value.desktopSmoke, 'desktopSmoke');
 
   validateNonEmptyStringArray(value.nonGoals, 'nonGoals');
+}
+
+function validateNpmRunCommand(value, label) {
+  const scriptName = npmRunScriptName(value);
+  if (scriptName) {
+    pass(`${label} npm script: ${scriptName}`);
+  } else {
+    fail(`${label} must be an npm run command`);
+  }
 }
 
 function validatePackageChanges(packageChanges) {
@@ -302,6 +314,37 @@ function validatePreApprovalScripts(value, packageObject) {
     if (typeof scripts[scriptName] === 'string') pass(`pre-approval package script exists: ${scriptName}`);
     else fail(`pre-approval package script missing: ${scriptName}`);
   }
+}
+
+function validateApprovalDecisionScripts(value, packageObject) {
+  if (!isRecord(value) || !isRecord(packageObject)) return;
+  const scripts = isRecord(packageObject.scripts) ? packageObject.scripts : {};
+
+  for (const command of approvalDecisionCommandTargets(value)) {
+    const scriptName = npmRunScriptName(command.command);
+    if (!scriptName) {
+      continue;
+    }
+
+    if (typeof scripts[scriptName] === 'string') {
+      pass(`${command.label} package script exists: ${scriptName}`);
+    } else {
+      fail(`${command.label} package script missing: ${scriptName}`);
+    }
+  }
+}
+
+function approvalDecisionCommandTargets(value) {
+  return [
+    {
+      label: 'approval decision',
+      command: typeof value.approvalDecisionCommand === 'string' ? value.approvalDecisionCommand : '',
+    },
+    {
+      label: 'approval decision JSON',
+      command: typeof value.approvalDecisionJsonCommand === 'string' ? value.approvalDecisionJsonCommand : '',
+    },
+  ];
 }
 
 function validateBoundary(value, packageObject) {
