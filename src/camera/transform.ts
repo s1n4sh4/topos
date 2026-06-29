@@ -1,5 +1,12 @@
 import type { Camera } from './types';
 
+export interface ScreenRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
 // World <-> screen. screen = world * k + (x, y). Pure functions, no DOM access.
 export function worldToScreen(wx: number, wy: number, cam: Camera): { sx: number; sy: number } {
   return { sx: wx * cam.k + cam.x, sy: wy * cam.k + cam.y };
@@ -7,6 +14,15 @@ export function worldToScreen(wx: number, wy: number, cam: Camera): { sx: number
 
 export function screenToWorld(sx: number, sy: number, cam: Camera): { wx: number; wy: number } {
   return { wx: (sx - cam.x) / cam.k, wy: (sy - cam.y) / cam.k };
+}
+
+export function screenRectCenter(rect: ScreenRect): { sx: number; sy: number } {
+  return { sx: rect.left + rect.width / 2, sy: rect.top + rect.height / 2 };
+}
+
+export function viewportCenterWorld(rect: ScreenRect, cam: Camera): { wx: number; wy: number } {
+  const { sx, sy } = screenRectCenter(rect);
+  return screenToWorld(sx, sy, cam);
 }
 
 // CSS transform for the .world div (transform-origin: 0 0).

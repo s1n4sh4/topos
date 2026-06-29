@@ -15,7 +15,7 @@ import { TextObjectEditor } from '../render/TextObjectEditor';
 import { FormulaEditor } from '../render/FormulaEditor';
 import { Toolbar } from './Toolbar';
 import { useInteraction } from '../interaction/useInteraction';
-import { screenToWorld } from '../camera/transform';
+import { screenToWorld, viewportCenterWorld } from '../camera/transform';
 import { estimateTextBlockHeight, planArrangeNearbyTextBlocks } from '../model/arrangeTextBlocks';
 import { splitTextContent, textDocFromString } from '../model/textContent';
 import type { Obj } from '../model/types';
@@ -86,8 +86,10 @@ export function App() {
   );
 
   const worldCenter = () => {
-    const { wx, wy } = screenToWorld(window.innerWidth / 2, window.innerHeight / 2, camera);
-    return { wx, wy };
+    const rect = viewportRef.current?.getBoundingClientRect();
+    return rect
+      ? viewportCenterWorld(rect, camera)
+      : screenToWorld(window.innerWidth / 2, window.innerHeight / 2, camera);
   };
 
   const addText = () => {
