@@ -43,6 +43,35 @@ const checks = [
     ],
   },
   {
+    name: 'startLineEndpoint',
+    start: 'const startLineEndpoint = useCallback(',
+    end: 'const startResize = useCallback(',
+    required: [
+      'const targets = collectLineEndpointTargets(worldRef.current, id)',
+      'if (!targets) return',
+      'el: targets.el',
+      'lineEls: targets.lineEls',
+    ],
+    forbidden: [
+      { pattern: /\bquerySelector(All)?\s*\(/g, message: 'must collect line endpoint DOM targets through domTargets helpers' },
+    ],
+  },
+  {
+    name: 'startResize',
+    start: 'const startResize = useCallback(',
+    end: 'const onPointerDown = useCallback(',
+    required: [
+      'const targets = collectBoxResizeTargets(worldRef.current, id)',
+      'if (!targets) return',
+      'setResizeWillChange([targets.el, ...resizeTargetElements(targets.handleTargets)], true)',
+      'el: targets.el',
+      'handleTargets: targets.handleTargets',
+    ],
+    forbidden: [
+      { pattern: /\bquerySelector(All)?\s*\(/g, message: 'must collect resize DOM targets through domTargets helpers' },
+    ],
+  },
+  {
     name: 'onPointerMove',
     start: 'const onPointerMove = useCallback(',
     end: 'const onPointerUp = useCallback(',

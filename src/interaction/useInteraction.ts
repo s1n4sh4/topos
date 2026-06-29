@@ -44,10 +44,9 @@ import {
   applyLineGeometry,
   applyResizeHandlesGeometry,
   clearDragTargets,
+  collectBoxResizeTargets,
   collectDragTargets,
-  collectResizeHandleTargets,
-  collectSvgLines,
-  cssEscape,
+  collectLineEndpointTargets,
   moveLineEndpointHandle,
   resizeTargetElements,
   setAdornmentVisibility,
@@ -259,9 +258,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       e.stopPropagation();
       const obj = snapshotRef.current.objects.get(id);
       if (!obj || (obj.type !== 'line' && obj.type !== 'arrow')) return;
-      const el = worldRef.current?.querySelector(`[data-id="${cssEscape(id)}"]`);
-      if (!(el instanceof SVGSVGElement)) return;
-      const lineEls = collectSvgLines(el);
+      const targets = collectLineEndpointTargets(worldRef.current, id);
+      if (!targets) return;
       const viewportRect = readViewportRect();
       const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, viewportRect);
       viewportRef.current?.setPointerCapture(e.pointerId);
@@ -273,8 +271,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         startWy: wy,
         viewportRect,
         start: { x1: obj.x1, y1: obj.y1, x2: obj.x2, y2: obj.y2 },
-        el,
-        lineEls,
+        el: targets.el,
+        lineEls: targets.lineEls,
         handleEl: e.currentTarget instanceof HTMLElement ? e.currentTarget : null,
       };
     },
@@ -286,12 +284,11 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       e.stopPropagation();
       const obj = snapshotRef.current.objects.get(id);
       if (!obj || (obj.type !== 'rect' && obj.type !== 'ellipse')) return;
-      const el = worldRef.current?.querySelector(`[data-id="${cssEscape(id)}"]`);
-      if (!(el instanceof HTMLElement)) return;
-      const handleTargets = collectResizeHandleTargets(worldRef.current, id);
+      const targets = collectBoxResizeTargets(worldRef.current, id);
+      if (!targets) return;
       const viewportRect = readViewportRect();
       const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, viewportRect);
-      setResizeWillChange([el, ...resizeTargetElements(handleTargets)], true);
+      setResizeWillChange([targets.el, ...resizeTargetElements(targets.handleTargets)], true);
       viewportRef.current?.setPointerCapture(e.pointerId);
       modeRef.current = {
         kind: 'resize',
@@ -301,8 +298,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         startWy: wy,
         viewportRect,
         start: { x: obj.x, y: obj.y, w: obj.w, h: obj.h },
-        el,
-        handleTargets,
+        el: targets.el,
+        handleTargets: targets.handleTargets,
       };
     },
     [readViewportRect, screenToWorldAt],

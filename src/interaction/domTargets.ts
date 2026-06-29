@@ -1,5 +1,6 @@
 import type { Camera } from '../camera/types';
 import { worldTransformCss } from '../camera/transform';
+import type { Id } from '../model/types';
 import type {
   BoxGeometry,
   DragTarget,
@@ -10,7 +11,16 @@ import type {
   TransformableElement,
 } from './state-machine';
 import { dragTransformPlanForElement, lineDomGeometry, resizeHandlePoint } from './transformGeometry';
-import type { Id } from '../model/types';
+
+export interface LineEndpointTargets {
+  el: SVGSVGElement;
+  lineEls: SVGLineElement[];
+}
+
+export interface BoxResizeTargets {
+  el: HTMLElement;
+  handleTargets: ResizeTarget[];
+}
 
 export function applyCameraToDom(world: HTMLElement | null, cam: Camera): void {
   if (world) world.style.transform = worldTransformCss(cam);
@@ -94,6 +104,29 @@ function resizeHandleFromAttribute(value: string | null): ResizeHandle | null {
   return null;
 }
 
+export function collectLineEndpointTargets(world: HTMLElement | null, id: Id): LineEndpointTargets | null {
+  const el = objectElementById(world, id);
+  if (!(el instanceof SVGSVGElement)) return null;
+  return {
+    el,
+    lineEls: collectSvgLines(el),
+  };
+}
+
+export function collectBoxResizeTargets(world: HTMLElement | null, id: Id): BoxResizeTargets | null {
+  const el = objectElementById(world, id);
+  if (!(el instanceof HTMLElement)) return null;
+  return {
+    el,
+    handleTargets: collectResizeHandleTargets(world, id),
+  };
+}
+
+function objectElementById(world: HTMLElement | null, id: Id): Element | null {
+  if (!world) return null;
+  return world.querySelector(`[data-id="${cssEscape(id)}"]`);
+}
+
 export function setDragWillChange(targets: DragTarget[], active: boolean): void {
   for (const target of targets) target.el.style.willChange = active ? 'transform' : '';
 }
@@ -169,12 +202,12 @@ function dragTargetForElement(el: TransformableElement): DragTarget {
   };
 }
 
-export function collectSvgLines(el: SVGSVGElement): SVGLineElement[] {
+function collectSvgLines(el: SVGSVGElement): SVGLineElement[] {
   return Array.from(el.querySelectorAll('line')).filter((line): line is SVGLineElement => line instanceof SVGLineElement);
 }
 
 // nanoid ids are URL-safe (-_alnum) so a plain attribute selector is enough;
 // this helper keeps things robust without pulling in a CSS-escape dependency.
-export function cssEscape(id: string): string {
+function cssEscape(id: string): string {
   return id.replace(/"/g, '\\"');
 }

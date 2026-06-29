@@ -22,6 +22,10 @@ function runAudit(source: string) {
 
 function sourceForPointerMove(body: string, wheelBody = validWheelHotPath): string {
   return `
+${validStartLineEndpoint}
+
+${validStartResize}
+
 ${validPointerDown}
 
 const onPointerMove = useCallback(
@@ -63,6 +67,58 @@ function setDragWillChange(): void {}
 function isTransformableElement(): void {}
 `;
 }
+
+const validStartLineEndpoint = `
+const startLineEndpoint = useCallback(
+  (e: React.PointerEvent<HTMLElement>, id: Id, endpoint: LineEndpoint): void => {
+    const obj = snapshotRef.current.objects.get(id);
+    if (!obj || (obj.type !== 'line' && obj.type !== 'arrow')) return;
+    const targets = collectLineEndpointTargets(worldRef.current, id);
+    if (!targets) return;
+    const viewportRect = readViewportRect();
+    const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, viewportRect);
+    modeRef.current = {
+      kind: 'lineEndpoint',
+      id,
+      endpoint,
+      startWx: wx,
+      startWy: wy,
+      viewportRect,
+      start: { x1: obj.x1, y1: obj.y1, x2: obj.x2, y2: obj.y2 },
+      el: targets.el,
+      lineEls: targets.lineEls,
+      handleEl: null,
+    };
+  },
+  [],
+);
+`;
+
+const validStartResize = `
+const startResize = useCallback(
+  (e: React.PointerEvent<HTMLElement>, id: Id, handle: ResizeHandle): void => {
+    const obj = snapshotRef.current.objects.get(id);
+    if (!obj || (obj.type !== 'rect' && obj.type !== 'ellipse')) return;
+    const targets = collectBoxResizeTargets(worldRef.current, id);
+    if (!targets) return;
+    const viewportRect = readViewportRect();
+    const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, viewportRect);
+    setResizeWillChange([targets.el, ...resizeTargetElements(targets.handleTargets)], true);
+    modeRef.current = {
+      kind: 'resize',
+      id,
+      handle,
+      startWx: wx,
+      startWy: wy,
+      viewportRect,
+      start: { x: obj.x, y: obj.y, w: obj.w, h: obj.h },
+      el: targets.el,
+      handleTargets: targets.handleTargets,
+    };
+  },
+  [],
+);
+`;
 
 const validPointerDown = `
 const onPointerDown = useCallback(
@@ -279,6 +335,70 @@ test('interaction hot-path audit rejects missing required interaction modes', ()
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes("missing required hot-path token: mode.kind === 'lineEndpoint'"));
+});
+
+test('interaction hot-path audit rejects line endpoint DOM queries in the hook', () => {
+  const source = sourceForPointerMove(validHotPath).replace(
+    validStartLineEndpoint,
+    `
+const startLineEndpoint = useCallback(
+  (e: React.PointerEvent<HTMLElement>, id: Id, endpoint: LineEndpoint): void => {
+    const obj = snapshotRef.current.objects.get(id);
+    if (!obj || (obj.type !== 'line' && obj.type !== 'arrow')) return;
+    const el = worldRef.current?.querySelector(\`[data-id="\${id}"]\`);
+    if (!(el instanceof SVGSVGElement)) return;
+    modeRef.current = {
+      kind: 'lineEndpoint',
+      id,
+      endpoint,
+      start: { x1: obj.x1, y1: obj.y1, x2: obj.x2, y2: obj.y2 },
+      el,
+      lineEls: Array.from(el.querySelectorAll('line')),
+    };
+  },
+  [],
+);
+`,
+  );
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('startLineEndpoint is missing required hot-path token: const targets = collectLineEndpointTargets(worldRef.current, id)'));
+  assert.ok(output.includes('must collect line endpoint DOM targets through domTargets helpers'));
+});
+
+test('interaction hot-path audit rejects resize DOM queries in the hook', () => {
+  const source = sourceForPointerMove(validHotPath).replace(
+    validStartResize,
+    `
+const startResize = useCallback(
+  (e: React.PointerEvent<HTMLElement>, id: Id, handle: ResizeHandle): void => {
+    const obj = snapshotRef.current.objects.get(id);
+    if (!obj || (obj.type !== 'rect' && obj.type !== 'ellipse')) return;
+    const el = worldRef.current?.querySelector(\`[data-id="\${id}"]\`);
+    if (!(el instanceof HTMLElement)) return;
+    const handleTargets = collectResizeHandleTargets(worldRef.current, id);
+    setResizeWillChange([el, ...resizeTargetElements(handleTargets)], true);
+    modeRef.current = {
+      kind: 'resize',
+      id,
+      handle,
+      start: { x: obj.x, y: obj.y, w: obj.w, h: obj.h },
+      el,
+      handleTargets,
+    };
+  },
+  [],
+);
+`,
+  );
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('startResize is missing required hot-path token: const targets = collectBoxResizeTargets(worldRef.current, id)'));
+  assert.ok(output.includes('must collect resize DOM targets through domTargets helpers'));
 });
 
 test('interaction hot-path audit rejects collecting drag elements without hiding fresh adornments', () => {
