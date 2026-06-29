@@ -124,6 +124,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   - run `npm run tauri:smoke:template`
   - run `npm run tauri:readiness`
   - run `npm run tauri:gate`
+  - run `npm run tauri:approval:decision:json` from
+    `codex/tauri-scaffold-real-materialization` for the machine-readable
+    approval handoff
   - run `npm run tauri:approval:gate` only from
     `codex/tauri-scaffold-real-materialization` as the final approval gate
     before requesting explicit scaffold approval
@@ -210,6 +213,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   presence, and apply-branch lineage, so automation does not need to scrape
   human-readable approval status output before deciding whether the handoff is
   stale.
+- `approvalDecisionJsonCommand` is also listed in `preApprovalGates`, so the
+  machine-readable handoff is checked as a required pre-approval gate rather
+  than only documented in prose.
 - `npm run tauri:approval:gate` is recorded as `approvalGateCommand` in
   `TAURI_SCAFFOLD_PLAN.json`. It is the final one-command approval gate: run it
   from `codex/tauri-scaffold-real-materialization` immediately before explicit

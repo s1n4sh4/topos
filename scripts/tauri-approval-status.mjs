@@ -129,7 +129,7 @@ function validatePlan(value) {
 
   if (isStringArray(value.preApprovalGates) && value.preApprovalGates.length > 0) {
     pass(`pre-approval gates: ${value.preApprovalGates.length}`);
-    validateApprovalGateListed(value);
+    validateRequiredPreApprovalGates(value);
   } else {
     fail('preApprovalGates must be a non-empty string array');
   }
@@ -156,15 +156,19 @@ function validateNpmRunCommand(value, label) {
   }
 }
 
-function validateApprovalGateListed(value) {
-  if (typeof value.approvalGateCommand !== 'string') {
-    return;
-  }
+function validateRequiredPreApprovalGates(value) {
+  validateRequiredPreApprovalGate(value, 'approvalDecisionJsonCommand', 'approval decision JSON command');
+  validateRequiredPreApprovalGate(value, 'approvalGateCommand', 'approval gate');
+}
 
-  if (value.preApprovalGates.includes(value.approvalGateCommand)) {
-    pass(`pre-approval gates include approval gate: ${value.approvalGateCommand}`);
+function validateRequiredPreApprovalGate(value, field, label) {
+  const command = value[field];
+  if (typeof command !== 'string') return;
+
+  if (value.preApprovalGates.includes(command)) {
+    pass(`pre-approval gates include ${label}: ${command}`);
   } else {
-    fail(`preApprovalGates must include approvalGateCommand: ${value.approvalGateCommand}`);
+    fail(`preApprovalGates must include ${field}: ${command}`);
   }
 }
 

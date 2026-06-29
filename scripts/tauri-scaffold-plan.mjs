@@ -136,14 +136,22 @@ function validateNpmRunCommand(value, label) {
 }
 
 function validatePreApprovalGates(plan) {
-  if (!isStringArray(plan?.preApprovalGates) || typeof plan.approvalGateCommand !== 'string') {
+  if (!isStringArray(plan?.preApprovalGates)) {
     return;
   }
 
-  if (plan.preApprovalGates.includes(plan.approvalGateCommand)) {
-    pass(`preApprovalGates includes approvalGateCommand: ${plan.approvalGateCommand}`);
+  validateRequiredPreApprovalGate(plan, 'approvalDecisionJsonCommand');
+  validateRequiredPreApprovalGate(plan, 'approvalGateCommand');
+}
+
+function validateRequiredPreApprovalGate(plan, field) {
+  const command = plan[field];
+  if (typeof command !== 'string') return;
+
+  if (plan.preApprovalGates.includes(command)) {
+    pass(`preApprovalGates includes ${field}: ${command}`);
   } else {
-    fail(`preApprovalGates must include approvalGateCommand: ${plan.approvalGateCommand}`);
+    fail(`preApprovalGates must include ${field}: ${command}`);
   }
 }
 

@@ -174,6 +174,7 @@ function plan(overrides: Record<string, unknown> = {}) {
       'npm run browser:smoke:verified',
       'npm run tauri:scaffold:plan',
       'npm run tauri:approval:status',
+      'npm run tauri:approval:decision:json',
       'npm run tauri:approval:gate',
     ],
     postApprovalRunbook: [
@@ -883,6 +884,31 @@ test('Tauri approval status rejects pre-approval gates missing the approval gate
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('preApprovalGates must include approvalGateCommand: npm run tauri:approval:gate'));
+});
+
+test('Tauri approval status rejects pre-approval gates missing the approval decision JSON gate', () => {
+  const root = createFixture('preapproval-gate-missing-decision-json-gate', {
+    planOverrides: {
+      preApprovalGates: [
+        'npm run issues:gate',
+        'npm run foundation:gate',
+        'npm run browser:smoke:manifest',
+        'npm run browser:smoke:verified',
+        'npm run tauri:scaffold:plan',
+        'npm run tauri:approval:status',
+        'npm run tauri:approval:gate',
+      ],
+    },
+  });
+  const result = runStatus([], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(
+    output.includes(
+      'preApprovalGates must include approvalDecisionJsonCommand: npm run tauri:approval:decision:json',
+    ),
+  );
 });
 
 test('Tauri approval status rejects missing approval token coverage', () => {

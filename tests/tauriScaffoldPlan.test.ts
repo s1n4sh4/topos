@@ -239,6 +239,7 @@ function writePlan(root: string, overrides: Record<string, unknown> = {}): void 
       'npm run tauri:smoke:template',
       'npm run tauri:readiness',
       'npm run tauri:gate',
+      'npm run tauri:approval:decision:json',
       'npm run tauri:approval:gate',
     ],
     postApprovalRunbook: [
@@ -519,6 +520,7 @@ test('Tauri scaffold plan rejects pre-approval gates missing the approval gate',
       'npm run tauri:smoke:template',
       'npm run tauri:readiness',
       'npm run tauri:gate',
+      'npm run tauri:approval:decision:json',
     ],
   });
 
@@ -527,6 +529,40 @@ test('Tauri scaffold plan rejects pre-approval gates missing the approval gate',
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('preApprovalGates must include approvalGateCommand: npm run tauri:approval:gate'));
+});
+
+test('Tauri scaffold plan rejects pre-approval gates missing the approval decision JSON gate', () => {
+  const root = createFixture('preapproval-gate-missing-decision-json-gate');
+  writePlan(root, {
+    preApprovalGates: [
+      'npm run issues:gate',
+      'npm run foundation:gate',
+      'npm run browser:smoke:manifest',
+      'npm run browser:smoke:results -- --list-required',
+      'npm run browser:smoke:template',
+      'npm run browser:smoke:verified',
+      'npm run tauri:scaffold:plan',
+      'npm run tauri:scaffold:template',
+      'npm run tauri:scaffold:materialize',
+      'npm run tauri:approval:status',
+      'npm run tauri:smoke:manifest',
+      'npm run tauri:smoke:required',
+      'npm run tauri:smoke:template',
+      'npm run tauri:readiness',
+      'npm run tauri:gate',
+      'npm run tauri:approval:gate',
+    ],
+  });
+
+  const result = runPlan(['--plan', 'TAURI_SCAFFOLD_PLAN.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(
+    output.includes(
+      'preApprovalGates must include approvalDecisionJsonCommand: npm run tauri:approval:decision:json',
+    ),
+  );
 });
 
 test('Tauri scaffold plan rejects desktop smoke manifest drift', () => {
