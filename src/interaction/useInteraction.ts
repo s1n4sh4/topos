@@ -6,7 +6,6 @@ import type { Id, Obj, Snapshot } from '../model/types';
 import type { Camera, ScreenPoint, ScreenRect } from '../camera/types';
 import { IDENTITY_CAMERA } from '../camera/types';
 import {
-  viewportCenterWorld,
   viewportLocalPoint,
   viewportPointToWorld,
 } from '../camera/transform';
@@ -66,7 +65,6 @@ import {
 import { dragMoveCommit, lineEndpointCommit, resizeCommit } from './pointerCommit';
 import {
   isEditableTarget,
-  isScreenPointInsideRect,
   objectIdFromPointerTarget,
 } from './pointerTargets';
 import {
@@ -84,6 +82,7 @@ import {
   type WheelBurstCommitRef,
 } from './wheelBurstCommit';
 import { doubleClickIntent } from './doubleClickIntent';
+import { pasteAnchorWorldPoint } from './pasteAnchor';
 
 const PASTE_TEXT_WIDTH = 300;
 
@@ -189,12 +188,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   }, []);
 
   const pasteWorldAnchor = useCallback((): { wx: number; wy: number } => {
-    const p = lastPointerScreenRef.current;
     const rect = readViewportRect();
-    if (p && isScreenPointInsideRect(rect, p)) {
-      return viewportPointToWorld(p, rect, cameraRef.current);
-    }
-    return viewportCenterWorld(rect, cameraRef.current);
+    return pasteAnchorWorldPoint(lastPointerScreenRef.current, rect, cameraRef.current);
   }, [readViewportRect]);
 
   useEffect(() => {
