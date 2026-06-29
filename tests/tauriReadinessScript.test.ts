@@ -13,6 +13,7 @@ interface FixtureOptions {
   includeScaffold?: boolean;
   includePackageLock?: boolean;
   includeTauriLockEntries?: boolean;
+  omitApprovalPacketScript?: boolean;
   omitApprovalDecisionScript?: boolean;
   omitApprovalDecisionJsonScript?: boolean;
   planOverrides?: Record<string, unknown>;
@@ -130,6 +131,7 @@ function writePackageJson(root: string, options: FixtureOptions): void {
     'tauri:scaffold:materialize': 'node scripts/tauri-scaffold-materialize.mjs',
     'tauri:scaffold:apply-preflight': 'node scripts/tauri-scaffold-materialize.mjs --check-apply-target',
     'tauri:approval:status': 'node scripts/tauri-approval-status.mjs',
+    'tauri:approval:packet': 'node scripts/tauri-approval-status.mjs --print-packet',
     'tauri:approval:ready': 'node scripts/tauri-approval-status.mjs --require-apply-ready',
     'tauri:approval:decision': 'node scripts/tauri-approval-decision.mjs',
     'tauri:approval:decision:json': 'node scripts/tauri-approval-decision.mjs --json',
@@ -140,6 +142,9 @@ function writePackageJson(root: string, options: FixtureOptions): void {
     'tauri:readiness': 'node scripts/tauri-readiness.mjs',
     'tauri:gate': 'node scripts/tauri-readiness.mjs --with-web-gates',
   };
+  if (options.omitApprovalPacketScript) {
+    delete scripts['tauri:approval:packet'];
+  }
   if (options.omitApprovalDecisionScript) {
     delete scripts['tauri:approval:decision'];
   }
@@ -370,6 +375,7 @@ test('Tauri readiness passes before scaffold exists when frontend contract is pr
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.ok(result.stdout.includes('environment checks skipped'));
+  assert.ok(result.stdout.includes('package script: tauri:approval:packet'));
   assert.ok(result.stdout.includes('package script: tauri:approval:decision'));
   assert.ok(result.stdout.includes('package script: tauri:approval:decision:json'));
   assert.ok(result.stdout.includes('approval decision package script exists: tauri:approval:decision'));
@@ -397,6 +403,17 @@ test('Tauri readiness passes before scaffold exists when frontend contract is pr
     ),
   );
   assert.ok(result.stdout.includes('src-tauri/ not present; scaffold checks are pending approval.'));
+});
+
+test('Tauri readiness rejects a missing approval packet package script', () => {
+  const root = createFixture('missing-approval-packet-script', {
+    omitApprovalPacketScript: true,
+  });
+  const result = runReadiness(root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('package.json must define script: tauri:approval:packet'));
 });
 
 test('Tauri readiness rejects missing approval decision command in the scaffold plan', () => {

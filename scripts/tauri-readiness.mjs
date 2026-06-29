@@ -207,6 +207,7 @@ function checkPackage(packageJson) {
     'tauri:scaffold:materialize',
     'tauri:scaffold:apply-preflight',
     'tauri:approval:status',
+    'tauri:approval:packet',
     'tauri:approval:ready',
     'tauri:approval:decision',
     'tauri:approval:decision:json',

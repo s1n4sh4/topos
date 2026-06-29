@@ -63,6 +63,8 @@ path and emits only a structured decision summary for automation.
 `npm run tauri:readiness` validates that both `approvalDecisionCommand` and
 `approvalDecisionJsonCommand` exist in the plan, resolve to `npm run` commands,
 and map to existing package scripts before the desktop boundary can be promoted.
+It also requires the `tauri:approval:packet` package script so the reviewer-facing
+approval packet remains part of the top-level Tauri readiness contract.
 
 ## Dependency Boundary
 

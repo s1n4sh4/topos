@@ -197,7 +197,10 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   `scaffoldApplied: false`.
 - `npm run tauri:readiness` checks that `approvalDecisionCommand` and
   `approvalDecisionJsonCommand` are present in `TAURI_SCAFFOLD_PLAN.json`,
-  resolve to `npm run` commands, and point to existing package scripts.
+  resolve to `npm run` commands, and point to existing package scripts. It also
+  keeps `npm run tauri:approval:packet` in the required package-script set so
+  the human approval packet entry cannot drift out of the top-level readiness
+  path.
 - After explicit scaffold approval, the checked runbook is:
   `npm run tauri:approval:ready`, `npm run tauri:scaffold:apply-preflight`,
   `npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD`,
