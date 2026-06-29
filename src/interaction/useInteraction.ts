@@ -53,6 +53,12 @@ import {
   setWorldWillChange,
 } from './domTargets';
 import { panCameraByWheel, zoomCameraByWheel } from './wheelCamera';
+import {
+  clearResizeWillChange,
+  hideMarqueeElement,
+  restoreLineEndpointDom,
+  restoreResizeDom,
+} from './pointerRollback';
 
 const DRAG_THRESHOLD = 3; // world px — a click smaller than this is not a drag
 const MARQUEE_CLICK_THRESHOLD = 3; // screen px — empty click, not box-select
@@ -476,8 +482,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       }
 
       if (mode.kind === 'marquee') {
-        const m = marqueeRef.current;
-        if (m) m.style.display = 'none';
+        hideMarqueeElement(marqueeRef.current);
         if (
           Math.abs(mode.curSx - mode.startSx) < MARQUEE_CLICK_THRESHOLD &&
           Math.abs(mode.curSy - mode.startSy) < MARQUEE_CLICK_THRESHOLD
@@ -530,8 +535,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
             ? Math.abs(g.x1 - mode.start.x1) >= DRAG_THRESHOLD || Math.abs(g.y1 - mode.start.y1) >= DRAG_THRESHOLD
             : Math.abs(g.x2 - mode.start.x2) >= DRAG_THRESHOLD || Math.abs(g.y2 - mode.start.y2) >= DRAG_THRESHOLD;
         if (!moved) {
-          applyLineGeometry(mode.el, mode.lineEls, mode.start);
-          moveLineEndpointHandle(mode.handleEl, mode.endpoint, mode.start);
+          restoreLineEndpointDom(mode);
           return;
         }
         flushSync(() => {
@@ -549,12 +553,11 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       if (mode.kind === 'resize') {
         const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, mode.viewportRect);
         const g = resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy);
-        setResizeWillChange([mode.el, ...resizeTargetElements(mode.handleTargets)], false);
         if (sameBox(mode.start, g, RESIZE_THRESHOLD)) {
-          applyBoxGeometry(mode.el, mode.start);
-          applyResizeHandlesGeometry(mode.handleTargets, mode.start);
+          restoreResizeDom(mode);
           return;
         }
+        clearResizeWillChange(mode);
         flushSync(() => {
           dispatcher.dispatch({ kind: 'resizeObject', id: mode.id, ...g });
         });
@@ -570,7 +573,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       if (mode.kind === 'editing') return;
       modeRef.current = IDLE;
       viewportRef.current?.classList.remove('panning');
-      if (marqueeRef.current) marqueeRef.current.style.display = 'none';
+      hideMarqueeElement(marqueeRef.current);
       if (mode.kind === 'pan') {
         setWorldWillChange(worldRef.current, false);
         commitCamera(cameraRef.current);
@@ -578,12 +581,9 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         clearDragTargets(mode.targets);
         showDragAdornments();
       } else if (mode.kind === 'lineEndpoint') {
-        applyLineGeometry(mode.el, mode.lineEls, mode.start);
-        moveLineEndpointHandle(mode.handleEl, mode.endpoint, mode.start);
+        restoreLineEndpointDom(mode);
       } else if (mode.kind === 'resize') {
-        applyBoxGeometry(mode.el, mode.start);
-        applyResizeHandlesGeometry(mode.handleTargets, mode.start);
-        setResizeWillChange([mode.el, ...resizeTargetElements(mode.handleTargets)], false);
+        restoreResizeDom(mode);
       }
       try {
         viewportRef.current?.releasePointerCapture(e.pointerId);
