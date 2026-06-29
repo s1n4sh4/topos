@@ -57,9 +57,9 @@ checks, failing if the decision path mutates the target while presenting itself
 as read-only. `npm run tauri:approval:decision:json` is recorded as
 `approvalDecisionJsonCommand` in `TAURI_SCAFFOLD_PLAN.json`; it runs that same
 path and emits only a structured decision summary for automation.
-`npm run tauri:readiness` validates that this plan field exists, resolves to an
-`npm run` command, and maps to an existing package script before the desktop
-boundary can be promoted.
+`npm run tauri:readiness` validates that both `approvalDecisionCommand` and
+`approvalDecisionJsonCommand` exist in the plan, resolve to `npm run` commands,
+and map to existing package scripts before the desktop boundary can be promoted.
 
 ## Dependency Boundary
 

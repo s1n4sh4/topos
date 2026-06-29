@@ -74,7 +74,7 @@ let plannedPackageDeps = [];
 let plannedTauriScripts = [];
 let plannedScaffoldFiles = [];
 let plannedScaffoldTokenChecks = [];
-let approvalDecisionJsonCommand = null;
+let approvalDecisionCommands = [];
 
 function pass(message) {
   passes.push(message);
@@ -232,12 +232,27 @@ function checkPackage(packageJson) {
     }
   }
 
-  const approvalDecisionJsonScript = getNpmRunScriptName(approvalDecisionJsonCommand);
-  if (approvalDecisionJsonScript) {
-    if (typeof packageJson.scripts?.[approvalDecisionJsonScript] === 'string') {
-      pass(`approval decision JSON package script exists: ${approvalDecisionJsonScript}`);
+  for (const command of approvalDecisionCommands) {
+    const scriptName = getNpmRunScriptName(command.command);
+    if (scriptName) {
+      if (typeof packageJson.scripts?.[scriptName] === 'string') {
+        pass(`${command.label} package script exists: ${scriptName}`);
+      } else {
+        fail(`${command.label} package script missing: ${scriptName}`);
+      }
+    }
+  }
+
+  const decisionScriptNames = new Set(
+    approvalDecisionCommands
+      .map((command) => getNpmRunScriptName(command.command))
+      .filter((scriptName) => typeof scriptName === 'string'),
+  );
+  for (const requiredScript of ['tauri:approval:decision', 'tauri:approval:decision:json']) {
+    if (decisionScriptNames.has(requiredScript)) {
+      pass(`approval decision command registered in plan: ${requiredScript}`);
     } else {
-      fail(`approval decision JSON package script missing: ${approvalDecisionJsonScript}`);
+      fail(`${scaffoldPlanPath} must register approval decision command script: ${requiredScript}`);
     }
   }
 
@@ -458,6 +473,9 @@ function collectScaffoldPlanTargets(plan) {
     tauriScripts,
     scaffoldFiles,
     tokenChecks,
+    approvalDecisionCommand: typeof plan?.approvalDecisionCommand === 'string'
+      ? plan.approvalDecisionCommand
+      : null,
     approvalDecisionJsonCommand: typeof plan?.approvalDecisionJsonCommand === 'string'
       ? plan.approvalDecisionJsonCommand
       : null,
@@ -488,17 +506,19 @@ function checkScaffoldPlanTargets(plan, targets) {
     fail(`${scaffoldPlanPath} must declare planned scaffold files`);
   }
 
-  if (targets.approvalDecisionJsonCommand) {
-    pass(`${scaffoldPlanPath} approvalDecisionJsonCommand: ${targets.approvalDecisionJsonCommand}`);
-  } else {
-    fail(`${scaffoldPlanPath} must declare approvalDecisionJsonCommand`);
-  }
+  for (const command of approvalDecisionCommandTargets(targets)) {
+    if (command.command) {
+      pass(`${scaffoldPlanPath} ${command.field}: ${command.command}`);
+    } else {
+      fail(`${scaffoldPlanPath} must declare ${command.field}`);
+    }
 
-  const approvalDecisionJsonScript = getNpmRunScriptName(targets.approvalDecisionJsonCommand);
-  if (approvalDecisionJsonScript) {
-    pass(`${scaffoldPlanPath} approvalDecisionJsonCommand npm script: ${approvalDecisionJsonScript}`);
-  } else {
-    fail(`${scaffoldPlanPath} approvalDecisionJsonCommand must be an npm run command`);
+    const scriptName = getNpmRunScriptName(command.command);
+    if (scriptName) {
+      pass(`${scaffoldPlanPath} ${command.field} npm script: ${scriptName}`);
+    } else {
+      fail(`${scaffoldPlanPath} ${command.field} must be an npm run command`);
+    }
   }
 
   for (const path of targets.scaffoldFiles) {
@@ -516,6 +536,21 @@ function checkScaffoldPlanTargets(plan, targets) {
       fail(`${scaffoldPlanPath} scaffold file must declare requiredTokens: ${check.file}`);
     }
   }
+}
+
+function approvalDecisionCommandTargets(targets) {
+  return [
+    {
+      field: 'approvalDecisionCommand',
+      label: 'approval decision',
+      command: targets.approvalDecisionCommand,
+    },
+    {
+      field: 'approvalDecisionJsonCommand',
+      label: 'approval decision JSON',
+      command: targets.approvalDecisionJsonCommand,
+    },
+  ];
 }
 
 function isSafeRelativeSlashPath(path) {
@@ -648,7 +683,7 @@ plannedPackageDeps = scaffoldPlanTargets.packageDeps;
 plannedTauriScripts = scaffoldPlanTargets.tauriScripts;
 plannedScaffoldFiles = scaffoldPlanTargets.scaffoldFiles;
 plannedScaffoldTokenChecks = scaffoldPlanTargets.tokenChecks;
-approvalDecisionJsonCommand = scaffoldPlanTargets.approvalDecisionJsonCommand;
+approvalDecisionCommands = approvalDecisionCommandTargets(scaffoldPlanTargets);
 if (skipEnvironment) {
   pass('environment checks skipped');
 } else {
