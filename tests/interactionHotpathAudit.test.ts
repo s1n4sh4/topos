@@ -50,9 +50,9 @@ useEffect(() => {
 
 // --- Keyboard: space (pan), undo/redo, delete ---------------------------
 
-${validCollectEls}
+${validCollectTargets}
 
-${validDragTransform}
+${validDragTransformPlan}
 
 function setDragWillChange(): void {}
 `;
@@ -75,10 +75,10 @@ const onPointerDown = useCallback(
         }
         commitSelection(selectOne(id));
       }
-      const els = collectEls(ids);
+      const targets = collectDragTargets(ids);
       const viewportRect = readViewportRect();
       const { wx, wy } = screenToWorldAt(clientSx, clientSy, viewportRect);
-      modeRef.current = { kind: 'drag', startWx: wx, startWy: wy, viewportRect, ids, els };
+      modeRef.current = { kind: 'drag', startWx: wx, startWy: wy, viewportRect, ids, targets };
     }
   },
   [],
@@ -100,7 +100,7 @@ if (mode.kind === 'marquee') {
 }
 if (mode.kind === 'drag') {
   const { wx, wy } = screenToWorldAt(clientSx, clientSy, mode.viewportRect);
-  for (const el of mode.els) el.style.transform = dragTransformForElement(el, 1, 1);
+  for (const target of mode.targets) target.el.style.transform = dragTransformForPlan(target.transform, 1, 1);
   return;
 }
 if (mode.kind === 'lineEndpoint') {
@@ -131,26 +131,26 @@ wheelCommitRef.current = setTimeout(() => {
 }, WHEEL_COMMIT_DELAY);
 `;
 
-const validCollectEls = `
-function collectEls(ids: Id[]): TransformableElement[] {
+const validCollectTargets = `
+function collectDragTargets(ids: Id[]): DragTarget[] {
   const world = worldRef.current;
   if (!world) return [];
 
   if (ids.length === 1) {
     const escaped = cssEscape(ids[0]);
-    const els: TransformableElement[] = [];
+    const targets: DragTarget[] = [];
     const el = world.querySelector(\`[data-id="\${escaped}"]\`);
-    if (el && isTransformableElement(el)) els.push(el);
-    collectAdornmentEls(world, escaped, els);
-    return els;
+    if (el && isTransformableElement(el)) targets.push(dragTargetForElement(el));
+    collectAdornmentEls(world, escaped, targets);
+    return targets;
   }
 
   const wanted = new Set(ids);
-  const byId = new Map<Id, TransformableElement[]>();
+  const byId = new Map<Id, DragTarget[]>();
   const add = (id: Id, el: TransformableElement): void => {
     const existing = byId.get(id);
-    if (existing) existing.push(el);
-    else byId.set(id, [el]);
+    if (existing) existing.push(dragTargetForElement(el));
+    else byId.set(id, [dragTargetForElement(el)]);
   };
 
   for (const el of world.querySelectorAll('[data-id]')) {
@@ -164,30 +164,34 @@ function collectEls(ids: Id[]): TransformableElement[] {
     add(id, el);
   }
 
-  const els: TransformableElement[] = [];
+  const targets: DragTarget[] = [];
   for (const id of ids) {
     const group = byId.get(id);
-    if (group) els.push(...group);
+    if (group) targets.push(...group);
   }
-  return els;
+  return targets;
 }
 
-function collectAdornmentEls(world: HTMLElement, escapedId: string, els: TransformableElement[]): void {
+function collectAdornmentEls(world: HTMLElement, escapedId: string, targets: DragTarget[]): void {
   for (const el of world.querySelectorAll(\`[data-adornment-for="\${escapedId}"]\`)) {
-    if (isTransformableElement(el)) els.push(el);
+    if (isTransformableElement(el)) targets.push(dragTargetForElement(el));
   }
 }
 `;
 
-const validDragTransform = `
-function dragTransformForElement(
+const validDragTransformPlan = `
+function dragTransformPlanForElement(
   el: { hasAttribute(name: string): boolean; getAttribute?(name: string): string | null },
-  dx: number,
-  dy: number,
-): string {
+): DragTransformPlan {
   const baseTransform = el.getAttribute?.('data-drag-transform');
-  if (baseTransform) return \`\${baseTransform} translate(\${dx}px, \${dy}px)\`;
-  if (el.hasAttribute('data-adornment-for')) return \`translate(calc(-50% + \${dx}px), calc(-50% + \${dy}px))\`;
+  if (baseTransform) return { kind: 'base', baseTransform };
+  if (el.hasAttribute('data-adornment-for')) return { kind: 'adornment' };
+  return { kind: 'plain' };
+}
+
+function dragTransformForPlan(plan: DragTransformPlan, dx: number, dy: number): string {
+  if (plan.kind === 'base') return \`\${plan.baseTransform} translate(\${dx}px, \${dy}px)\`;
+  if (plan.kind === 'adornment') return \`translate(calc(-50% + \${dx}px), calc(-50% + \${dy}px))\`;
   return \`translate(\${dx}px, \${dy}px)\`;
 }
 `;
@@ -249,11 +253,11 @@ const onPointerDown = useCallback(
     if (id) {
       const sel = selectionRef.current;
       const ids = sel.has(id) ? [...sel] : [id];
-      const els = collectEls(ids);
+      const targets = collectDragTargets(ids);
       if (!sel.has(id)) {
         commitSelection(selectOne(id));
       }
-      modeRef.current = { kind: 'drag', startWx: 0, startWy: 0, ids, els };
+      modeRef.current = { kind: 'drag', startWx: 0, startWy: 0, ids, targets };
     }
   },
   [],
@@ -266,7 +270,7 @@ const onPointerDown = useCallback(
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('onPointerDown is missing required hot-path token: hideDragAdornments(id)'));
   assert.ok(output.includes('onPointerDown is missing required hot-path token: setAdornmentVisibility(worldRef.current, id, false)'));
-  assert.ok(output.includes('must commit the new solo selection before collecting drag elements'));
+  assert.ok(output.includes('must commit the new solo selection before collecting drag targets'));
 });
 
 test('interaction hot-path audit rejects wheel React commits before the burst timeout', () => {
@@ -300,83 +304,83 @@ test('interaction hot-path audit rejects React state setters inside wheel handli
 
 test('interaction hot-path audit rejects per-selected-id DOM queries at drag start', () => {
   const source = sourceForPointerMove(validHotPath).replace(
-    validCollectEls,
+    validCollectTargets,
     `
-function collectEls(ids: Id[]): TransformableElement[] {
+function collectDragTargets(ids: Id[]): DragTarget[] {
   const world = worldRef.current;
   if (!world) return [];
-  const els: TransformableElement[] = [];
+  const targets: DragTarget[] = [];
   for (const id of ids) {
     const el = world.querySelector(\`[data-id="\${cssEscape(id)}"]\`);
-    if (el && isTransformableElement(el)) els.push(el);
+    if (el && isTransformableElement(el)) targets.push(dragTargetForElement(el));
   }
-  return els;
+  return targets;
 }
 
-function collectAdornmentEls(world: HTMLElement, escapedId: string, els: TransformableElement[]): void {}
+function collectAdornmentEls(world: HTMLElement, escapedId: string, targets: DragTarget[]): void {}
 `,
   );
   const result = runAudit(source);
   const output = result.stdout + result.stderr;
 
   assert.ok(result.status !== 0, output);
-  assert.ok(output.includes('collectEls is missing required hot-path token: if (ids.length === 1)'));
+  assert.ok(output.includes('collectDragTargets is missing required hot-path token: if (ids.length === 1)'));
   assert.ok(output.includes('must not query DOM once per selected id'));
 });
 
 test('interaction hot-path audit rejects drag collection without adornments', () => {
   const source = sourceForPointerMove(validHotPath).replace(
-    validCollectEls,
+    validCollectTargets,
     `
-function collectEls(ids: Id[]): TransformableElement[] {
+function collectDragTargets(ids: Id[]): DragTarget[] {
   const world = worldRef.current;
   if (!world) return [];
 
   if (ids.length === 1) {
     const el = world.querySelector(\`[data-id="\${cssEscape(ids[0])}"]\`);
-    return el && isTransformableElement(el) ? [el] : [];
+    return el && isTransformableElement(el) ? [dragTargetForElement(el)] : [];
   }
 
   const wanted = new Set(ids);
-  const byId = new Map<Id, TransformableElement>();
+  const byId = new Map<Id, DragTarget>();
   for (const el of world.querySelectorAll('[data-id]')) {
     const id = el.getAttribute('data-id');
     if (!id || !wanted.has(id) || !isTransformableElement(el)) continue;
-    byId.set(id, el);
+    byId.set(id, dragTargetForElement(el));
   }
 
-  const els: TransformableElement[] = [];
+  const targets: DragTarget[] = [];
   for (const id of ids) {
-    const el = byId.get(id);
-    if (el) els.push(el);
+    const target = byId.get(id);
+    if (target) targets.push(target);
   }
-  return els;
+  return targets;
 }
 
-function collectAdornmentEls(world: HTMLElement, escapedId: string, els: TransformableElement[]): void {}
+function collectAdornmentEls(world: HTMLElement, escapedId: string, targets: DragTarget[]): void {}
 `,
   );
   const result = runAudit(source);
   const output = result.stdout + result.stderr;
 
   assert.ok(result.status !== 0, output);
-  assert.ok(output.includes("collectEls is missing required hot-path token: world.querySelectorAll('[data-adornment-for]')"));
-  assert.ok(output.includes('collectEls is missing required hot-path token: collectAdornmentEls(world, escaped, els)'));
+  assert.ok(output.includes("collectDragTargets is missing required hot-path token: world.querySelectorAll('[data-adornment-for]')"));
+  assert.ok(output.includes('collectDragTargets is missing required hot-path token: collectAdornmentEls(world, escaped, targets)'));
 });
 
 test('interaction hot-path audit rejects adornment drag transforms that drop center offset', () => {
-  const badDragTransform = validDragTransform.replace(
+  const badDragTransform = validDragTransformPlan.replace(
     "return `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;",
     "return `translate(${dx}px, ${dy}px)`;",
   );
-  const source = sourceForPointerMove(validHotPath).replace(validDragTransform, badDragTransform);
+  const source = sourceForPointerMove(validHotPath).replace(validDragTransformPlan, badDragTransform);
   const result = runAudit(source);
   const output = result.stdout + result.stderr;
 
   assert.ok(result.status !== 0, output);
   assert.ok(
     output.includes(
-      'dragTransformForElement is missing required hot-path token: translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))',
+      'dragTransformForPlan is missing required hot-path token: translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))',
     ),
   );
 });

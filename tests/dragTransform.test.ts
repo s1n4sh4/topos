@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import {
   dragTransformForElement,
+  dragTransformForPlan,
+  dragTransformPlanForElement,
   lineDomGeometry,
   lineEndpointGeometry,
   resizeGeometry,
@@ -42,6 +44,30 @@ test('drag transform preserves explicit resize handle corner offset', () => {
     dragTransformForElement(target, 70, 35),
     'translate(50%, -50%) translate(70px, 35px)',
   );
+});
+
+test('drag transform plans are reusable without rereading element attributes', () => {
+  let getAttributeCalls = 0;
+  let hasAttributeCalls = 0;
+  const target = {
+    hasAttribute(name: string): boolean {
+      hasAttributeCalls += 1;
+      return name === 'data-adornment-for';
+    },
+    getAttribute(name: string): string | null {
+      getAttributeCalls += 1;
+      return name === 'data-drag-transform' ? 'translate(-50%, 50%)' : null;
+    },
+  };
+
+  const plan = dragTransformPlanForElement(target);
+
+  assert.equal(getAttributeCalls, 1);
+  assert.equal(hasAttributeCalls, 0);
+  assert.equal(dragTransformForPlan(plan, 5, 8), 'translate(-50%, 50%) translate(5px, 8px)');
+  assert.equal(dragTransformForPlan(plan, 9, 12), 'translate(-50%, 50%) translate(9px, 12px)');
+  assert.equal(getAttributeCalls, 1);
+  assert.equal(hasAttributeCalls, 0);
 });
 
 test('line endpoint geometry moves only the active endpoint', () => {

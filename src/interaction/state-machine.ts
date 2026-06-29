@@ -9,6 +9,14 @@ import type { Id } from '../model/types';
 export type TransformableElement = HTMLElement | SVGElement;
 export type LineEndpoint = 'start' | 'end';
 export type ResizeHandle = 'nw' | 'ne' | 'sw' | 'se';
+export type DragTransformPlan =
+  | { kind: 'base'; baseTransform: string }
+  | { kind: 'adornment' }
+  | { kind: 'plain' };
+export interface DragTarget {
+  el: TransformableElement;
+  transform: DragTransformPlan;
+}
 export interface LineGeometry {
   x1: number;
   y1: number;
@@ -53,7 +61,7 @@ export type PointerMode =
       startWy: number;
       viewportRect: ScreenRect;
       ids: Id[];
-      els: TransformableElement[]; // objects + adornments collected once at pointerdown, mutated in place
+      targets: DragTarget[]; // objects + adornments collected once at pointerdown, mutated in place
     }
   // Resizing a line/arrow by dragging one endpoint. The live SVG is updated
   // imperatively during pointermove; pointerup commits one command.

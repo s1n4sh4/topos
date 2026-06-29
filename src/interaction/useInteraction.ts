@@ -29,6 +29,7 @@ import { selectByMarquee, selectOne, toggleSelection } from './selection';
 import {
   IDLE,
   type BoxGeometry,
+  type DragTarget,
   type LineEndpoint,
   type LineGeometry,
   type PointerMode,
@@ -36,7 +37,8 @@ import {
   type TransformableElement,
 } from './state-machine';
 import {
-  dragTransformForElement,
+  dragTransformForPlan,
+  dragTransformPlanForElement,
   lineDomGeometry,
   lineEndpointGeometry,
   resizeGeometry,
@@ -344,12 +346,12 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
           }
           commitSelection(selectOne(id));
         }
-        const els = collectEls(ids);
-        setDragWillChange(els, true);
+        const targets = collectDragTargets(ids);
+        setDragWillChange(targets, true);
         viewportRef.current?.setPointerCapture(e.pointerId);
         const viewportRect = readViewportRect();
         const { wx, wy } = screenToWorldAt(clientSx, clientSy, viewportRect);
-        modeRef.current = { kind: 'drag', startWx: wx, startWy: wy, viewportRect, ids, els };
+        modeRef.current = { kind: 'drag', startWx: wx, startWy: wy, viewportRect, ids, targets };
         return;
       }
 
@@ -424,7 +426,9 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         const { wx, wy } = screenToWorldAt(clientSx, clientSy, mode.viewportRect);
         const dx = wx - mode.startWx;
         const dy = wy - mode.startWy;
-        for (const el of mode.els) el.style.transform = dragTransformForElement(el, dx, dy);
+        for (const target of mode.targets) {
+          target.el.style.transform = dragTransformForPlan(target.transform, dx, dy);
+        }
         return;
       }
 
@@ -499,7 +503,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         const dy = wy - mode.startWy;
         // A click (no meaningful move) is not a command — leave the model alone.
         if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) {
-          clearDragEls(mode.els);
+          clearDragTargets(mode.targets);
           showDragAdornments();
           return;
         }
@@ -508,7 +512,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         flushSync(() => {
           dispatcher.dispatch({ kind: 'moveObjects', ids: mode.ids, dx, dy });
         });
-        clearDragEls(mode.els);
+        clearDragTargets(mode.targets);
         showDragAdornments();
         return;
       }
@@ -566,7 +570,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         setWorldWillChange(worldRef.current, false);
         commitCamera(cameraRef.current);
       } else if (mode.kind === 'drag') {
-        clearDragEls(mode.els);
+        clearDragTargets(mode.targets);
         showDragAdornments();
       } else if (mode.kind === 'lineEndpoint') {
         applyLineGeometry(mode.el, mode.lineEls, mode.start);
@@ -789,25 +793,25 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
   // Collect the live object and adornment DOM elements for a set of ids
   // (queried once at drag start).
-  function collectEls(ids: Id[]): TransformableElement[] {
+  function collectDragTargets(ids: Id[]): DragTarget[] {
     const world = worldRef.current;
     if (!world) return [];
 
     if (ids.length === 1) {
       const escaped = cssEscape(ids[0]);
-      const els: TransformableElement[] = [];
+      const targets: DragTarget[] = [];
       const el = world.querySelector(`[data-id="${escaped}"]`);
-      if (el && isTransformableElement(el)) els.push(el);
-      collectAdornmentEls(world, escaped, els);
-      return els;
+      if (el && isTransformableElement(el)) targets.push(dragTargetForElement(el));
+      collectAdornmentEls(world, escaped, targets);
+      return targets;
     }
 
     const wanted = new Set(ids);
-    const byId = new Map<Id, TransformableElement[]>();
+    const byId = new Map<Id, DragTarget[]>();
     const add = (id: Id, el: TransformableElement): void => {
       const existing = byId.get(id);
-      if (existing) existing.push(el);
-      else byId.set(id, [el]);
+      if (existing) existing.push(dragTargetForElement(el));
+      else byId.set(id, [dragTargetForElement(el)]);
     };
 
     for (const el of world.querySelectorAll('[data-id]')) {
@@ -821,17 +825,17 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       add(id, el);
     }
 
-    const els: TransformableElement[] = [];
+    const targets: DragTarget[] = [];
     for (const id of ids) {
       const group = byId.get(id);
-      if (group) els.push(...group);
+      if (group) targets.push(...group);
     }
-    return els;
+    return targets;
   }
 
-function collectAdornmentEls(world: HTMLElement, escapedId: string, els: TransformableElement[]): void {
+function collectAdornmentEls(world: HTMLElement, escapedId: string, targets: DragTarget[]): void {
   for (const el of world.querySelectorAll(`[data-adornment-for="${escapedId}"]`)) {
-    if (isTransformableElement(el)) els.push(el);
+    if (isTransformableElement(el)) targets.push(dragTargetForElement(el));
   }
 }
 
@@ -890,14 +894,14 @@ function setWorldWillChange(world: HTMLElement | null, active: boolean): void {
   if (world) world.style.willChange = active ? 'transform' : '';
 }
 
-function setDragWillChange(els: TransformableElement[], active: boolean): void {
-  for (const el of els) el.style.willChange = active ? 'transform' : '';
+function setDragWillChange(targets: DragTarget[], active: boolean): void {
+  for (const target of targets) target.el.style.willChange = active ? 'transform' : '';
 }
 
-function clearDragEls(els: TransformableElement[]): void {
-  for (const el of els) {
-    el.style.transform = '';
-    el.style.willChange = '';
+function clearDragTargets(targets: DragTarget[]): void {
+  for (const target of targets) {
+    target.el.style.transform = '';
+    target.el.style.willChange = '';
   }
 }
 
@@ -957,6 +961,13 @@ function applyResizeHandlesGeometry(els: readonly HTMLElement[], g: BoxGeometry)
 
 function isTransformableElement(el: Element): el is TransformableElement {
   return el instanceof HTMLElement || el instanceof SVGElement;
+}
+
+function dragTargetForElement(el: TransformableElement): DragTarget {
+  return {
+    el,
+    transform: dragTransformPlanForElement(el),
+  };
 }
 
 function collectSvgLines(el: SVGSVGElement): SVGLineElement[] {

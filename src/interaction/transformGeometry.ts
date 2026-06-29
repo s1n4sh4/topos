@@ -1,4 +1,4 @@
-import type { BoxGeometry, LineEndpoint, LineGeometry, ResizeHandle } from './state-machine';
+import type { BoxGeometry, DragTransformPlan, LineEndpoint, LineGeometry, ResizeHandle } from './state-machine';
 
 export const MIN_BOX_SIZE = 20;
 
@@ -18,9 +18,21 @@ export function dragTransformForElement(
   dx: number,
   dy: number,
 ): string {
+  return dragTransformForPlan(dragTransformPlanForElement(el), dx, dy);
+}
+
+export function dragTransformPlanForElement(
+  el: { hasAttribute(name: string): boolean; getAttribute?(name: string): string | null },
+): DragTransformPlan {
   const baseTransform = el.getAttribute?.('data-drag-transform');
-  if (baseTransform) return `${baseTransform} translate(${dx}px, ${dy}px)`;
-  if (el.hasAttribute('data-adornment-for')) return `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+  if (baseTransform) return { kind: 'base', baseTransform };
+  if (el.hasAttribute('data-adornment-for')) return { kind: 'adornment' };
+  return { kind: 'plain' };
+}
+
+export function dragTransformForPlan(plan: DragTransformPlan, dx: number, dy: number): string {
+  if (plan.kind === 'base') return `${plan.baseTransform} translate(${dx}px, ${dy}px)`;
+  if (plan.kind === 'adornment') return `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
   return `translate(${dx}px, ${dy}px)`;
 }
 
