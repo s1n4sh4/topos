@@ -4,6 +4,8 @@ import type { Camera } from '../src/camera/types';
 import {
   screenRectCenter,
   screenToWorld,
+  viewportLocalPoint,
+  viewportPointToWorld,
   viewportCenterWorld,
   worldToScreen,
   zoomAtCursor,
@@ -28,5 +30,14 @@ test('viewportCenterWorld uses the actual viewport rect center', () => {
   const rect = { left: 80, top: 160, width: 800, height: 600 };
 
   deepEqual(screenRectCenter(rect), { sx: 480, sy: 460 });
-  deepEqual(viewportCenterWorld(rect, cam), { wx: 190, wy: 205 });
+  deepEqual(viewportCenterWorld(rect, cam), { wx: 150, wy: 125 });
+});
+
+test('viewportPointToWorld converts client coordinates through viewport-local space', () => {
+  const cam: Camera = { x: 100, y: 50, k: 2 };
+  const rect = { left: 80, top: 160, width: 800, height: 600 };
+  const clientPoint = { sx: 480, sy: 460 };
+
+  deepEqual(viewportLocalPoint(clientPoint, rect), { sx: 400, sy: 300 });
+  deepEqual(viewportPointToWorld(clientPoint, rect, cam), { wx: 150, wy: 125 });
 });

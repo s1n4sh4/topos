@@ -7,7 +7,13 @@ export interface ScreenRect {
   height: number;
 }
 
-// World <-> screen. screen = world * k + (x, y). Pure functions, no DOM access.
+export interface ScreenPoint {
+  sx: number;
+  sy: number;
+}
+
+// World <-> screen. Screen coordinates here are viewport-local pixels:
+// screen = world * k + (x, y). Pure functions, no DOM access.
 export function worldToScreen(wx: number, wy: number, cam: Camera): { sx: number; sy: number } {
   return { sx: wx * cam.k + cam.x, sy: wy * cam.k + cam.y };
 }
@@ -20,8 +26,21 @@ export function screenRectCenter(rect: ScreenRect): { sx: number; sy: number } {
   return { sx: rect.left + rect.width / 2, sy: rect.top + rect.height / 2 };
 }
 
+export function viewportLocalPoint(point: ScreenPoint, rect: ScreenRect): ScreenPoint {
+  return { sx: point.sx - rect.left, sy: point.sy - rect.top };
+}
+
+export function viewportLocalCenter(rect: ScreenRect): ScreenPoint {
+  return { sx: rect.width / 2, sy: rect.height / 2 };
+}
+
+export function viewportPointToWorld(point: ScreenPoint, rect: ScreenRect, cam: Camera): { wx: number; wy: number } {
+  const local = viewportLocalPoint(point, rect);
+  return screenToWorld(local.sx, local.sy, cam);
+}
+
 export function viewportCenterWorld(rect: ScreenRect, cam: Camera): { wx: number; wy: number } {
-  const { sx, sy } = screenRectCenter(rect);
+  const { sx, sy } = viewportLocalCenter(rect);
   return screenToWorld(sx, sy, cam);
 }
 

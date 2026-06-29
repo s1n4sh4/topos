@@ -61,6 +61,9 @@ function setDragWillChange(): void {}
 const validPointerDown = `
 const onPointerDown = useCallback(
   (e: React.PointerEvent<HTMLDivElement>) => {
+    const clientSx = e.clientX;
+    const clientSy = e.clientY;
+    const { sx, sy } = viewportPointAt(clientSx, clientSy);
     const id = objectAt(e.target);
     if (id) {
       const sel = selectionRef.current;
@@ -83,6 +86,9 @@ const onPointerDown = useCallback(
 
 const validHotPath = `
 const mode = modeRef.current;
+const clientSx = e.clientX;
+const clientSy = e.clientY;
+const { sx, sy } = viewportPointAt(clientSx, clientSy);
 if (mode.kind === 'pan') {
   applyCameraToDom(worldRef.current, cameraRef.current);
   return;
@@ -110,7 +116,7 @@ const validWheelHotPath = `
 e.preventDefault();
 const cam = cameraRef.current;
 const next = e.ctrlKey || e.metaKey
-  ? zoomAtCursor({ sx: e.clientX, sy: e.clientY }, clampZoom(cam.k * 2), cam)
+  ? zoomAtCursor(viewportPointAt(e.clientX, e.clientY), clampZoom(cam.k * 2), cam)
   : { ...cam, x: cam.x - e.deltaX, y: cam.y - e.deltaY };
 cameraRef.current = next;
 applyCameraToDom(worldRef.current, next);

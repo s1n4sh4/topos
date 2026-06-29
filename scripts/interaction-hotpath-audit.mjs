@@ -18,6 +18,7 @@ const checks = [
       'hideDragAdornments(id)',
       'setAdornmentVisibility(worldRef.current, id, false)',
       'commitSelection(selectOne(id))',
+      'viewportPointAt(clientSx, clientSy)',
       'const els = collectEls(ids)',
     ],
     forbidden: [],
@@ -54,6 +55,7 @@ const checks = [
       'applyBoxGeometry',
       'applyResizeHandlesGeometry',
       'dragTransformForElement',
+      'viewportPointAt(clientSx, clientSy)',
       'style.transform',
     ],
     forbidden: [
@@ -74,6 +76,7 @@ const checks = [
       "removeEventListener('wheel', native)",
       'e.preventDefault()',
       'zoomAtCursor',
+      'viewportPointAt(e.clientX, e.clientY)',
       'clampZoom',
       'cameraRef.current = next',
       'applyCameraToDom',

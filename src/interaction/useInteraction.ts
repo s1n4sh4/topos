@@ -5,7 +5,15 @@ import type { CommandDispatcher } from '../commands/dispatch';
 import type { Id, Obj, Snapshot } from '../model/types';
 import type { Camera } from '../camera/types';
 import { IDENTITY_CAMERA } from '../camera/types';
-import { clampZoom, screenToWorld, worldTransformCss, zoomAtCursor } from '../camera/transform';
+import {
+  clampZoom,
+  screenToWorld,
+  viewportCenterWorld,
+  viewportLocalPoint,
+  viewportPointToWorld,
+  worldTransformCss,
+  zoomAtCursor,
+} from '../camera/transform';
 import { textDocFromString } from '../model/textContent';
 import {
   LEGACY_OBJECT_CLIPBOARD_MIME,
@@ -113,8 +121,16 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     setHiddenAdornmentId(null);
   }, []);
 
+  const viewportPointAt = useCallback((sx: number, sy: number) => {
+    const rect = viewportRef.current?.getBoundingClientRect();
+    return rect ? viewportLocalPoint({ sx, sy }, rect) : { sx, sy };
+  }, []);
+
   const screenToWorldAt = useCallback((sx: number, sy: number) => {
-    return screenToWorld(sx, sy, cameraRef.current);
+    const rect = viewportRef.current?.getBoundingClientRect();
+    return rect
+      ? viewportPointToWorld({ sx, sy }, rect, cameraRef.current)
+      : screenToWorld(sx, sy, cameraRef.current);
   }, []);
 
   const rememberPointerScreen = useCallback((sx: number, sy: number): void => {
@@ -123,7 +139,11 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
   const pasteWorldAnchor = useCallback((): { wx: number; wy: number } => {
     const p = lastPointerScreenRef.current;
-    if (p && isScreenPointInside(viewportRef.current, p)) return screenToWorld(p.sx, p.sy, cameraRef.current);
+    const rect = viewportRef.current?.getBoundingClientRect();
+    if (p && rect && isScreenPointInside(viewportRef.current, p)) {
+      return viewportPointToWorld(p, rect, cameraRef.current);
+    }
+    if (rect) return viewportCenterWorld(rect, cameraRef.current);
     return screenToWorld(window.innerWidth / 2, window.innerHeight / 2, cameraRef.current);
   }, []);
 
@@ -178,7 +198,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         return;
       }
 
-      const { wx, wy } = screenToWorld(e.clientX, e.clientY, cameraRef.current);
+      const { wx, wy } = screenToWorldAt(e.clientX, e.clientY);
       const newId = nanoid();
       dispatcher.dispatch({
         kind: 'addObject',
@@ -186,7 +206,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       });
       beginEdit(newId, true);
     },
-    [beginEdit, dispatcher, objectAt, rememberPointerScreen],
+    [beginEdit, dispatcher, objectAt, rememberPointerScreen, screenToWorldAt],
   );
 
   // --- Pointer handlers (attached to the viewport) -------------------------
@@ -257,8 +277,9 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       }
       // Only the primary button starts the other interactions.
       if (e.button !== 0) return;
-      const sx = e.clientX;
-      const sy = e.clientY;
+      const clientSx = e.clientX;
+      const clientSy = e.clientY;
+      const { sx, sy } = viewportPointAt(clientSx, clientSy);
       const id = objectAt(e.target);
 
       // Space-drag always pans, even over an object.
@@ -291,7 +312,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         const els = collectEls(ids);
         setDragWillChange(els, true);
         viewportRef.current?.setPointerCapture(e.pointerId);
-        const { wx, wy } = screenToWorldAt(sx, sy);
+        const { wx, wy } = screenToWorldAt(clientSx, clientSy);
         modeRef.current = { kind: 'drag', startWx: wx, startWy: wy, ids, els };
         return;
       }
@@ -311,21 +332,22 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         base,
       };
     },
-    [commitSelection, endEdit, hideDragAdornments, objectAt, rememberPointerScreen, screenToWorldAt],
+    [commitSelection, endEdit, hideDragAdornments, objectAt, rememberPointerScreen, screenToWorldAt, viewportPointAt],
   );
 
   const onPointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       const mode = modeRef.current;
-      const sx = e.clientX;
-      const sy = e.clientY;
-      rememberPointerScreen(sx, sy);
+      const clientSx = e.clientX;
+      const clientSy = e.clientY;
+      const { sx, sy } = viewportPointAt(clientSx, clientSy);
+      rememberPointerScreen(clientSx, clientSy);
 
       if (mode.kind === 'pan') {
         const cam = {
           ...mode.camStart,
-          x: mode.camStart.x + (sx - mode.startSx),
-          y: mode.camStart.y + (sy - mode.startSy),
+          x: mode.camStart.x + (clientSx - mode.startSx),
+          y: mode.camStart.y + (clientSy - mode.startSy),
         };
         cameraRef.current = cam;
         applyCameraToDom(worldRef.current, cam);
@@ -351,7 +373,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       }
 
       if (mode.kind === 'drag') {
-        const { wx, wy } = screenToWorldAt(sx, sy);
+        const { wx, wy } = screenToWorldAt(clientSx, clientSy);
         const dx = wx - mode.startWx;
         const dy = wy - mode.startWy;
         for (const el of mode.els) el.style.transform = dragTransformForElement(el, dx, dy);
@@ -359,7 +381,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       }
 
       if (mode.kind === 'lineEndpoint') {
-        const { wx, wy } = screenToWorldAt(sx, sy);
+        const { wx, wy } = screenToWorldAt(clientSx, clientSy);
         const g = lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy);
         applyLineGeometry(mode.el, mode.lineEls, g);
         moveLineEndpointHandle(mode.handleEl, mode.endpoint, g);
@@ -367,14 +389,14 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       }
 
       if (mode.kind === 'resize') {
-        const { wx, wy } = screenToWorldAt(sx, sy);
+        const { wx, wy } = screenToWorldAt(clientSx, clientSy);
         const g = resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy);
         applyBoxGeometry(mode.el, g);
         applyResizeHandlesGeometry(mode.handleEls, g);
         return;
       }
     },
-    [rememberPointerScreen, screenToWorldAt],
+    [rememberPointerScreen, screenToWorldAt, viewportPointAt],
   );
 
   const onPointerUp = useCallback(
@@ -532,7 +554,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       const cam = cameraRef.current;
       const next = e.ctrlKey || e.metaKey
         ? zoomAtCursor(
-            { sx: e.clientX, sy: e.clientY },
+            viewportPointAt(e.clientX, e.clientY),
             clampZoom(cam.k * Math.exp(-e.deltaY * 0.0015)),
             cam,
           )
@@ -559,7 +581,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         setWorldWillChange(worldRef.current, false);
       }
     };
-  }, [commitCamera]);
+  }, [commitCamera, viewportPointAt]);
 
   // --- Keyboard: space (pan), undo/redo, delete ---------------------------
 
