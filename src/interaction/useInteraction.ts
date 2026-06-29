@@ -83,6 +83,7 @@ import {
   scheduleWheelBurstCommit,
   type WheelBurstCommitRef,
 } from './wheelBurstCommit';
+import { doubleClickIntent } from './doubleClickIntent';
 
 const PASTE_TEXT_WIDTH = 300;
 
@@ -253,9 +254,12 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       rememberPointerScreen(e.clientX, e.clientY);
       const under = document.elementFromPoint(e.clientX, e.clientY);
       const domId = objectAt(under);
-      if (domId && snapshotRef.current.objects.has(domId)) {
-        const obj = snapshotRef.current.objects.get(domId);
-        if (obj && (obj.type === 'text' || obj.type === 'formula')) beginEdit(domId, false);
+      const intent = doubleClickIntent(snapshotRef.current, domId);
+      if (intent.kind === 'editObject') {
+        beginEdit(intent.id, false);
+        return;
+      }
+      if (intent.kind === 'ignoreObject') {
         return;
       }
 
