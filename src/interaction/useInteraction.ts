@@ -33,7 +33,6 @@ import {
   dragTransformForPlan,
   lineEndpointGeometry,
   resizeGeometry,
-  sameBox,
 } from './transformGeometry';
 import { keyboardIntentFromKeyDown, keyboardIntentFromKeyUp } from './keyboardIntent';
 import {
@@ -59,11 +58,14 @@ import {
   restoreLineEndpointDom,
   restoreResizeDom,
 } from './pointerRollback';
+import {
+  didLineEndpointMove,
+  didResizeBoxChange,
+  isDragDeltaSignificant,
+  isMarqueeDragSignificant,
+} from './pointerThresholds';
 
-const DRAG_THRESHOLD = 3; // world px — a click smaller than this is not a drag
-const MARQUEE_CLICK_THRESHOLD = 3; // screen px — empty click, not box-select
 const WHEEL_COMMIT_DELAY = 100; // ms — collapse a wheel burst into one React commit
-const RESIZE_THRESHOLD = 0.5; // world px — a click on a handle is not a resize
 const PASTE_TEXT_WIDTH = 300;
 
 function fallbackViewportRect(): ScreenRect {
@@ -483,10 +485,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
       if (mode.kind === 'marquee') {
         hideMarqueeElement(marqueeRef.current);
-        if (
-          Math.abs(mode.curSx - mode.startSx) < MARQUEE_CLICK_THRESHOLD &&
-          Math.abs(mode.curSy - mode.startSy) < MARQUEE_CLICK_THRESHOLD
-        ) {
+        if (!isMarqueeDragSignificant(mode.startSx, mode.startSy, mode.curSx, mode.curSy)) {
           commitSelection(mode.additive ? new Set(mode.base) : new Set());
           return;
         }
@@ -512,7 +511,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         const dx = wx - mode.startWx;
         const dy = wy - mode.startWy;
         // A click (no meaningful move) is not a command — leave the model alone.
-        if (Math.abs(dx) < DRAG_THRESHOLD && Math.abs(dy) < DRAG_THRESHOLD) {
+        if (!isDragDeltaSignificant(dx, dy)) {
           clearDragTargets(mode.targets);
           showDragAdornments();
           return;
@@ -530,11 +529,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       if (mode.kind === 'lineEndpoint') {
         const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, mode.viewportRect);
         const g = lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy);
-        const moved =
-          mode.endpoint === 'start'
-            ? Math.abs(g.x1 - mode.start.x1) >= DRAG_THRESHOLD || Math.abs(g.y1 - mode.start.y1) >= DRAG_THRESHOLD
-            : Math.abs(g.x2 - mode.start.x2) >= DRAG_THRESHOLD || Math.abs(g.y2 - mode.start.y2) >= DRAG_THRESHOLD;
-        if (!moved) {
+        if (!didLineEndpointMove(mode.endpoint, mode.start, g)) {
           restoreLineEndpointDom(mode);
           return;
         }
@@ -553,7 +548,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       if (mode.kind === 'resize') {
         const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, mode.viewportRect);
         const g = resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy);
-        if (sameBox(mode.start, g, RESIZE_THRESHOLD)) {
+        if (!didResizeBoxChange(mode.start, g)) {
           restoreResizeDom(mode);
           return;
         }
