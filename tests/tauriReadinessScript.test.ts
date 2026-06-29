@@ -448,6 +448,9 @@ test('Tauri readiness passes before scaffold exists when frontend contract is pr
     ),
   );
   assert.ok(result.stdout.includes('src-tauri/ not present; scaffold checks are pending approval.'));
+  assert.ok(result.stdout.includes('apply readiness required branch: codex/tauri-scaffold-real-materialization'));
+  assert.ok(result.stdout.includes('apply readiness scaffold directory present: no'));
+  assert.ok(result.stdout.includes('apply readiness git status: not a git worktree; branch lineage unavailable'));
 });
 
 test('Tauri readiness rejects a missing approval packet package script', () => {
@@ -783,4 +786,19 @@ test('Tauri promotion gate includes browser handoff, scaffold, and desktop smoke
       'npm run build',
     ],
   );
+});
+
+test('Tauri readiness surfaces apply branch lineage without requiring apply readiness', () => {
+  const result = runReadinessScript(['--skip-environment']);
+
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(result.stdout.includes('apply readiness required branch: codex/tauri-scaffold-real-materialization'));
+  assert.ok(result.stdout.includes('apply readiness scaffold directory present: no'));
+  assert.ok(result.stdout.includes('apply readiness current branch:'));
+  assert.ok(result.stdout.includes('apply readiness worktree clean:'));
+  assert.ok(result.stdout.includes('apply readiness apply branch exists:'));
+  assert.ok(result.stdout.includes('apply readiness apply branch commit:'));
+  assert.ok(result.stdout.includes('apply readiness current commit:'));
+  assert.ok(result.stdout.includes('apply readiness apply branch contains current HEAD:'));
+  assert.ok(result.stdout.includes('apply readiness current HEAD contains apply branch:'));
 });

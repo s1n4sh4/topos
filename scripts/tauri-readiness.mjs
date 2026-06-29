@@ -422,6 +422,45 @@ function checkScaffoldConfig() {
   }
 }
 
+function checkApplyReadinessSurface(plan) {
+  if (!isRecord(plan)) {
+    return;
+  }
+
+  const requiredBranch = typeof plan.applyBranchName === 'string' && plan.applyBranchName.length > 0
+    ? plan.applyBranchName
+    : null;
+  const git = inspectGitState();
+  const hasScaffold = dirExists(scaffoldDir);
+
+  if (requiredBranch) {
+    pass(`apply readiness required branch: ${requiredBranch}`);
+  } else {
+    fail(`${scaffoldPlanPath} must define applyBranchName for apply readiness reporting`);
+  }
+
+  pass(`apply readiness scaffold directory present: ${formatBoolean(hasScaffold)}`);
+
+  if (!git.insideWorktree) {
+    pass('apply readiness git status: not a git worktree; branch lineage unavailable');
+    return;
+  }
+
+  pass(`apply readiness current branch: ${formatNullable(git.currentBranch)}`);
+  pass(`apply readiness worktree clean: ${formatBoolean(git.worktreeClean)}`);
+
+  if (requiredBranch && git.currentBranch) {
+    pass(`apply readiness branch matches required: ${formatBoolean(git.currentBranch === requiredBranch)}`);
+  }
+
+  const lineage = inspectApplyBranchLineage(requiredBranch);
+  pass(`apply readiness apply branch exists: ${formatBoolean(lineage.applyBranchExists)}`);
+  pass(`apply readiness apply branch commit: ${formatNullable(lineage.applyBranchCommit)}`);
+  pass(`apply readiness current commit: ${formatNullable(lineage.currentCommit)}`);
+  pass(`apply readiness apply branch contains current HEAD: ${formatBoolean(lineage.applyBranchContainsCurrentHead)}`);
+  pass(`apply readiness current HEAD contains apply branch: ${formatBoolean(lineage.currentHeadContainsApplyBranch)}`);
+}
+
 function checkPackageScriptContains(packageJson, script, requiredText) {
   const value = packageJson?.scripts?.[script];
   if (typeof value !== 'string') {
@@ -465,6 +504,94 @@ function getNpmRunScriptName(command) {
 
   const match = command.match(/^npm run ([^\s]+)/);
   return match?.[1] ?? null;
+}
+
+function inspectGitState() {
+  const inside = runGit(['rev-parse', '--is-inside-work-tree']);
+  if (inside.status !== 0 || inside.stdout.trim() !== 'true') {
+    return {
+      insideWorktree: false,
+      currentBranch: null,
+      worktreeClean: null,
+    };
+  }
+
+  const branch = runGit(['branch', '--show-current']);
+  const statusResult = runGit(['status', '--porcelain=v1', '--untracked-files=all']);
+
+  return {
+    insideWorktree: true,
+    currentBranch: branch.status === 0 ? branch.stdout.trim() || null : null,
+    worktreeClean: statusResult.status === 0 ? statusResult.stdout.trim().length === 0 : null,
+  };
+}
+
+function inspectApplyBranchLineage(requiredBranch) {
+  const unknown = {
+    applyBranchExists: null,
+    applyBranchCommit: null,
+    currentCommit: null,
+    applyBranchContainsCurrentHead: null,
+    currentHeadContainsApplyBranch: null,
+  };
+
+  if (!requiredBranch) {
+    return unknown;
+  }
+
+  const currentCommitResult = runGit(['rev-parse', 'HEAD']);
+  const currentCommit = currentCommitResult.status === 0
+    ? currentCommitResult.stdout.trim() || null
+    : null;
+  const applyBranchResult = runGit(['rev-parse', '--verify', `refs/heads/${requiredBranch}`]);
+  const applyBranchCommit = applyBranchResult.status === 0
+    ? applyBranchResult.stdout.trim() || null
+    : null;
+
+  if (!currentCommit || !applyBranchCommit) {
+    return {
+      ...unknown,
+      applyBranchExists: Boolean(applyBranchCommit),
+      applyBranchCommit,
+      currentCommit,
+    };
+  }
+
+  return {
+    applyBranchExists: true,
+    applyBranchCommit,
+    currentCommit,
+    applyBranchContainsCurrentHead: isAncestor(currentCommit, applyBranchCommit),
+    currentHeadContainsApplyBranch: isAncestor(applyBranchCommit, currentCommit),
+  };
+}
+
+function isAncestor(ancestorCommit, descendantCommit) {
+  const result = runGit(['merge-base', '--is-ancestor', ancestorCommit, descendantCommit]);
+  if (result.status === 0) return true;
+  if (result.status === 1) return false;
+  return null;
+}
+
+function runGit(args) {
+  const result = spawnSync('git', args, {
+    encoding: 'utf8',
+  });
+
+  return {
+    status: result.status ?? 1,
+    stdout: result.stdout ?? '',
+  };
+}
+
+function formatNullable(value) {
+  return typeof value === 'string' && value.length > 0 ? value : 'unknown';
+}
+
+function formatBoolean(value) {
+  if (value === true) return 'yes';
+  if (value === false) return 'no';
+  return 'unknown';
 }
 
 function collectScaffoldPlanTargets(plan) {
@@ -754,6 +881,7 @@ checkTokens(frontendTokenChecks);
 checkPackage(packageJson);
 checkPackageLock(packageJson);
 checkScaffoldConfig();
+checkApplyReadinessSurface(scaffoldPlan);
 printResults();
 
 if (failures.length > 0) {
