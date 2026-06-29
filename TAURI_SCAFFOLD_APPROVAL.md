@@ -13,9 +13,10 @@ same command so the reviewer can regenerate the handoff before approval.
 Run `npm run tauri:approval:decision` before granting approval. It is read-only:
 it runs the exact-branch approval-ready check, the apply preflight, and then
 prints the approval packet without adding Tauri packages or `src-tauri/`. It
-also confirms target `git status`, `TAURI_SCAFFOLD_PLAN.json`, this approval
-checklist, `package.json`, `package-lock.json`, and planned scaffold file
-existence stay unchanged before and after those checks.
+also confirms target `git status`, git branch and HEAD refs,
+`TAURI_SCAFFOLD_PLAN.json`, this approval checklist, `package.json`,
+`package-lock.json`, and planned scaffold file existence stay unchanged before
+and after those checks.
 For automation or handoff notes, `npm run tauri:approval:decision:json` is
 recorded as `approvalDecisionJsonCommand` in `TAURI_SCAFFOLD_PLAN.json`. It runs
 the same read-only checks and emits a concise JSON summary with step status,
@@ -96,12 +97,13 @@ containment relative to current HEAD, and apply-readiness note so a non-apply or
 stale apply branch cannot be mistaken for a scaffold write target.
 `npm run tauri:approval:decision` must pass from
 `codex/tauri-scaffold-real-materialization` before approval is granted, and its
-read-only guard must report unchanged `git status`, `TAURI_SCAFFOLD_PLAN.json`,
-approval checklist, `package.json`, `package-lock.json`, and planned scaffold
-file existence. `npm run tauri:approval:decision:json` must report the same
-decision as JSON without printing the full approval packet log, including the
-same approval checklist, command, branch, token handoff fields, and live
-apply-readiness state.
+read-only guard must report unchanged `git status`, git branch and HEAD refs,
+`TAURI_SCAFFOLD_PLAN.json`, approval checklist, `package.json`,
+`package-lock.json`, and planned scaffold file existence.
+`npm run tauri:approval:decision:json` must report the same decision as JSON
+without printing the full approval packet log, including the same approval
+checklist, command, branch, token handoff fields, and live apply-readiness
+state.
 
 ## Apply Command
 

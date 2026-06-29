@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -27,6 +27,13 @@ function runStatus(args: string[], cwd = process.cwd()) {
 
 function runDecision(args: string[], cwd = process.cwd()) {
   return spawnSync(process.execPath, [approvalDecisionScript, '--template-root', tauriTemplateRoot, ...args], {
+    cwd,
+    encoding: 'utf8',
+  });
+}
+
+function runDecisionScript(script: string, args: string[], cwd = process.cwd()) {
+  return spawnSync(process.execPath, [script, '--template-root', tauriTemplateRoot, ...args], {
     cwd,
     encoding: 'utf8',
   });
@@ -95,6 +102,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
         ? []
         : [
             'The approval decision guard checks git status.',
+            'The approval decision guard checks git branch and HEAD refs.',
             'The approval decision guard checks TAURI_SCAFFOLD_PLAN.json.',
             'The approval decision guard checks approval checklist.',
             'The approval decision guard checks package.json.',
@@ -117,6 +125,34 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
   }
 
   return root;
+}
+
+function createDecisionScriptWithBranchDrift(root: string): string {
+  const scriptsDir = join(root, 'scripts');
+  mkdirSync(scriptsDir, { recursive: true });
+  const decisionScript = join(scriptsDir, 'tauri-approval-decision.mjs');
+  writeFileSync(decisionScript, readFileSync(approvalDecisionScript, 'utf8'));
+  writeFileSync(
+    join(scriptsDir, 'tauri-scaffold-materialize.mjs'),
+    readFileSync(resolve(process.cwd(), 'scripts/tauri-scaffold-materialize.mjs'), 'utf8'),
+  );
+  writeText(
+    root,
+    'scripts/tauri-approval-status.mjs',
+    [
+      "import { spawnSync } from 'node:child_process';",
+      "if (process.argv.includes('--print-packet')) {",
+      "  const result = spawnSync('git', ['switch', '-c', 'codex/read-only-drift'], { encoding: 'utf8' });",
+      '  if (result.status !== 0) {',
+      '    process.stderr.write(result.stderr || result.stdout);',
+      '    process.exit(result.status ?? 1);',
+      '  }',
+      '}',
+      "console.log('stub approval status ok');",
+      '',
+    ].join('\n'),
+  );
+  return decisionScript;
 }
 
 function plan(overrides: Record<string, unknown> = {}) {
@@ -312,7 +348,7 @@ test('Tauri approval packet prints the scoped scaffold handoff', () => {
   );
   assert.ok(
     result.stdout.includes(
-      'Confirms target git status, TAURI_SCAFFOLD_PLAN.json, approval checklist, package files, and planned scaffold file existence stay unchanged.',
+      'Confirms target git status, git branch/HEAD refs, TAURI_SCAFFOLD_PLAN.json, approval checklist, package files, and planned scaffold file existence stay unchanged.',
     ),
   );
   assert.ok(result.stdout.includes('- Apply preflight command: npm run tauri:scaffold:apply-preflight'));
@@ -470,7 +506,7 @@ test('Tauri approval decision runs the read-only ready, preflight, and packet ch
   assert.ok(result.stdout.includes('> approval packet:'));
   assert.ok(
     result.stdout.includes(
-      'ok read-only guard: target git status, scaffold plan, approval checklist, package files, and planned scaffold files unchanged',
+      'ok read-only guard: target git status, git branch/HEAD refs, scaffold plan, approval checklist, package files, and planned scaffold files unchanged',
     ),
   );
   assert.ok(result.stdout.includes('approval decision check passed; explicit approval is still required before scaffold apply'));
@@ -554,8 +590,39 @@ test('Tauri approval decision JSON reports the read-only go/no-go summary', () =
   assert.equal(summary.readOnlyGuard.ok, true);
   assert.deepEqual(summary.readOnlyGuard.failures, []);
   assert.ok(summary.readOnlyGuard.checked.includes('target git status'));
+  assert.ok(summary.readOnlyGuard.checked.includes('git branch and commit refs'));
   assert.ok(summary.readOnlyGuard.checked.includes('planned scaffold file existence'));
   assert.equal(result.stdout.includes('Topos Tauri approval decision check'), false);
+});
+
+test('Tauri approval decision read-only guard rejects git ref drift from substeps', () => {
+  const root = createFixture('approval-decision-ref-drift');
+  const decisionScript = createDecisionScriptWithBranchDrift(root);
+  commitFixture(root);
+
+  const result = runDecisionScript(decisionScript, ['--json'], root);
+
+  assert.ok(result.status !== 0, result.stderr || result.stdout);
+  const summary = JSON.parse(result.stdout) as {
+    status: string;
+    failedStep: string;
+    failure: string;
+    steps: Array<{ name: string; ok: boolean; status: number }>;
+    readOnlyGuard: { ok: boolean; failures: string[]; checked: string[] };
+  };
+
+  assert.equal(summary.status, 'failed');
+  assert.equal(summary.failedStep, 'read-only guard');
+  assert.ok(summary.failure.includes('read-only boundary was violated'));
+  assert.deepEqual(
+    summary.steps.map((step) => step.name),
+    ['approval ready', 'apply preflight', 'approval packet'],
+  );
+  assert.ok(summary.steps.every((step) => step.ok && step.status === 0));
+  assert.equal(summary.readOnlyGuard.ok, false);
+  assert.ok(summary.readOnlyGuard.checked.includes('git branch and commit refs'));
+  assert.ok(summary.readOnlyGuard.failures.includes('approval decision read-only violation: git current branch changed'));
+  assert.equal(existsSync(join(root, 'src-tauri/Cargo.toml')), false);
 });
 
 test('Tauri approval decision stops before preflight on a non-apply branch', () => {
@@ -779,6 +846,7 @@ test('Tauri approval status rejects missing approval decision read-only guard co
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('missing approval token: git status'));
+  assert.ok(output.includes('missing approval token: git branch'));
   assert.ok(output.includes('missing approval token: TAURI_SCAFFOLD_PLAN.json'));
   assert.ok(output.includes('missing approval token: approval checklist'));
   assert.ok(output.includes('missing approval token: package.json'));

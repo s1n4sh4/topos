@@ -17,6 +17,15 @@ const outputJson = process.argv.includes('--json');
 const approvalToken = 'APPLY_TAURI_SCAFFOLD';
 const applyCommand = `npm run tauri:scaffold:materialize -- --apply --approval-token ${approvalToken}`;
 const applyPreflightCommand = 'npm run tauri:scaffold:apply-preflight';
+const readOnlyChecked = [
+  'target git status',
+  'git branch and commit refs',
+  'TAURI_SCAFFOLD_PLAN.json',
+  'approval checklist',
+  'package.json',
+  'package-lock.json',
+  'planned scaffold file existence',
+];
 
 const approvalStatusScript = join(scriptDir, 'tauri-approval-status.mjs');
 const scaffoldMaterializeScript = join(scriptDir, 'tauri-scaffold-materialize.mjs');
@@ -147,6 +156,7 @@ if (readOnlyFailures.length > 0) {
   summary.readOnlyGuard = {
     ok: false,
     failures: readOnlyFailures,
+    checked: readOnlyChecked,
   };
   summary.failure = 'approval decision failed: read-only boundary was violated';
   printSummary(summary);
@@ -163,21 +173,14 @@ summary.status = 'passed';
 summary.readOnlyGuard = {
   ok: true,
   failures: [],
-  checked: [
-    'target git status',
-    'TAURI_SCAFFOLD_PLAN.json',
-    'approval checklist',
-    'package.json',
-    'package-lock.json',
-    'planned scaffold file existence',
-  ],
+  checked: readOnlyChecked,
 };
 printSummary(summary);
 
 if (!outputJson) {
   console.log('');
   console.log(
-    'ok read-only guard: target git status, scaffold plan, approval checklist, package files, and planned scaffold files unchanged',
+    'ok read-only guard: target git status, git branch/HEAD refs, scaffold plan, approval checklist, package files, and planned scaffold files unchanged',
   );
   console.log('');
   console.log('approval decision check passed; explicit approval is still required before scaffold apply');
@@ -325,11 +328,40 @@ function inspectReadOnlyState() {
 
   return {
     gitStatus: inspectGitStatus(),
+    gitRefs: inspectGitRefs(plan),
     planText: readIfExists(planFile),
     approvalChecklistText: readApprovalChecklistIfExists(plan),
     packageJsonText: readIfExists(resolve(targetRoot, packageJsonPath)),
     packageLockText: readIfExists(resolve(targetRoot, packageLockPath)),
     plannedScaffoldFiles: collectPlannedScaffoldFileStates(plan),
+  };
+}
+
+function inspectGitRefs(plan) {
+  const requiredBranch = typeof plan?.applyBranchName === 'string' ? plan.applyBranchName : null;
+  const git = inspectGitState();
+
+  if (!git.insideWorktree) {
+    return {
+      insideWorktree: false,
+      currentBranch: null,
+      headCommit: null,
+      applyBranchName: requiredBranch,
+      applyBranchCommit: null,
+    };
+  }
+
+  const headResult = runGit(['rev-parse', 'HEAD']);
+  const applyBranchResult = requiredBranch
+    ? runGit(['rev-parse', '--verify', `refs/heads/${requiredBranch}`])
+    : null;
+
+  return {
+    insideWorktree: true,
+    currentBranch: git.currentBranch,
+    headCommit: headResult.status === 0 ? headResult.stdout.trim() || null : null,
+    applyBranchName: requiredBranch,
+    applyBranchCommit: applyBranchResult?.status === 0 ? applyBranchResult.stdout.trim() || null : null,
   };
 }
 
@@ -391,6 +423,8 @@ function compareReadOnlyState(before, after) {
     failures.push('approval decision read-only violation: target git status changed');
   }
 
+  failures.push(...compareGitRefs(before.gitRefs, after.gitRefs));
+
   if (before.planText !== after.planText) {
     failures.push(`approval decision read-only violation: ${planPath} changed`);
   }
@@ -412,6 +446,32 @@ function compareReadOnlyState(before, after) {
     if (beforeFiles.has(file.path) && beforeFiles.get(file.path) !== file.exists) {
       failures.push(`approval decision read-only violation: planned scaffold file state changed: ${file.path}`);
     }
+  }
+
+  return failures;
+}
+
+function compareGitRefs(before, after) {
+  const failures = [];
+
+  if (before.insideWorktree !== after.insideWorktree) {
+    failures.push('approval decision read-only violation: git worktree state changed');
+  }
+
+  if (before.currentBranch !== after.currentBranch) {
+    failures.push('approval decision read-only violation: git current branch changed');
+  }
+
+  if (before.headCommit !== after.headCommit) {
+    failures.push('approval decision read-only violation: git HEAD changed');
+  }
+
+  if (before.applyBranchName !== after.applyBranchName) {
+    failures.push('approval decision read-only violation: configured apply branch changed');
+  }
+
+  if (before.applyBranchCommit !== after.applyBranchCommit) {
+    failures.push(`approval decision read-only violation: apply branch ref changed: ${before.applyBranchName ?? 'unknown'}`);
   }
 
   return failures;

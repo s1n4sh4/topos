@@ -192,10 +192,10 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   command. Run it from `codex/tauri-scaffold-real-materialization` before
   granting scaffold approval; it runs approval-ready, apply-preflight, and the
   approval packet without adding Tauri packages or `src-tauri/`. It snapshots
-  target git status, `TAURI_SCAFFOLD_PLAN.json`, the approval checklist,
-  `package.json`, `package-lock.json`, and planned scaffold file existence
-  before and after those checks, and fails if any substep mutates the target
-  while claiming to be read-only.
+  target git status, git branch and HEAD refs, `TAURI_SCAFFOLD_PLAN.json`, the
+  approval checklist, `package.json`, `package-lock.json`, and planned scaffold
+  file existence before and after those checks, and fails if any substep mutates
+  the target while claiming to be read-only.
 - `npm run tauri:approval:decision:json` is recorded as
   `approvalDecisionJsonCommand` in `TAURI_SCAFFOLD_PLAN.json`. It runs the same
   read-only decision path but emits a machine-readable go/no-go summary: step
