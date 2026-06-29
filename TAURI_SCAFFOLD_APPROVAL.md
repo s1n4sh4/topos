@@ -4,9 +4,10 @@ This file is the review packet for the first real Tauri scaffold. It is not
 approval by itself; it records the exact boundary that must be explicitly
 approved before adding Tauri packages or `src-tauri/`.
 
-Run `npm run tauri:approval:packet` to print the current approval boundary,
-planned package changes, scaffold files, native commands, pre-approval gates,
-current apply-readiness state, post-approval runbook, desktop smoke scope, and
+Run `npm run tauri:approval:packet`, recorded as `approvalPacketCommand` in
+`TAURI_SCAFFOLD_PLAN.json`, to print the current approval boundary, planned
+package changes, scaffold files, native commands, pre-approval gates, current
+apply-readiness state, post-approval runbook, desktop smoke scope, and
 non-goals from the checked machine-readable plan.
 Run `npm run tauri:approval:decision` before granting approval. It is read-only:
 it runs the exact-branch approval-ready check, the apply preflight, and then

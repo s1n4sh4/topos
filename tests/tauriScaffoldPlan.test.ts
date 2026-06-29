@@ -42,6 +42,7 @@ function createFixture(name: string): string {
           'tauri:scaffold:materialize': 'node scripts/tauri-scaffold-materialize.mjs',
           'tauri:scaffold:apply-preflight': 'node scripts/tauri-scaffold-materialize.mjs --check-apply-target',
           'tauri:approval:status': 'node scripts/tauri-approval-status.mjs',
+          'tauri:approval:packet': 'node scripts/tauri-approval-status.mjs --print-packet',
           'tauri:approval:ready': 'node scripts/tauri-approval-status.mjs --require-apply-ready',
           'tauri:approval:decision': 'node scripts/tauri-approval-decision.mjs',
           'tauri:approval:decision:json': 'node scripts/tauri-approval-decision.mjs --json',
@@ -82,6 +83,7 @@ function createFixture(name: string): string {
       'contents',
       'tauri:dev',
       'tauri dev',
+      'npm run tauri:approval:packet',
       'npm run tauri:approval:decision',
       'npm run tauri:approval:decision:json',
       'npm run tauri:approval:ready',
@@ -103,6 +105,7 @@ function createFixture(name: string): string {
       'npm run tauri:scaffold:template',
       'npm run tauri:scaffold:materialize',
       'npm run tauri:approval:status',
+      'npm run tauri:approval:packet',
       'npm run tauri:approval:decision',
       'npm run tauri:approval:decision:json',
       'npm run tauri:approval:ready',
@@ -152,6 +155,7 @@ function createFixture(name: string): string {
       'npm run tauri:scaffold:template',
       'npm run tauri:scaffold:materialize',
       'npm run tauri:approval:status',
+      'npm run tauri:approval:packet',
       'npm run tauri:approval:decision',
       'npm run tauri:approval:decision:json',
       'npm run tauri:approval:ready',
@@ -210,6 +214,7 @@ function writePlan(root: string, overrides: Record<string, unknown> = {}): void 
     schemaVersion: 1,
     approvalRequired: true,
     approvalChecklist: 'TAURI_SCAFFOLD_APPROVAL.md',
+    approvalPacketCommand: 'npm run tauri:approval:packet',
     approvalDecisionCommand: 'npm run tauri:approval:decision',
     approvalDecisionJsonCommand: 'npm run tauri:approval:decision:json',
     applyBranchName: 'codex/tauri-scaffold-real-materialization',
@@ -331,6 +336,17 @@ test('Tauri scaffold plan lists planned files and package changes', () => {
   );
   assert.ok(
     validationResult.stdout.includes(
+      'approval packet command documented: npm run tauri:approval:packet',
+    ),
+  );
+  assert.ok(validationResult.stdout.includes('approvalPacketCommand npm script: tauri:approval:packet'));
+  assert.ok(
+    validationResult.stdout.includes(
+      'approval packet package script exists: tauri:approval:packet',
+    ),
+  );
+  assert.ok(
+    validationResult.stdout.includes(
       'approval decision command documented: npm run tauri:approval:decision',
     ),
   );
@@ -386,6 +402,32 @@ test('Tauri scaffold plan lists planned files and package changes', () => {
     'npm run tauri:smoke:template',
     'npm run tauri:smoke:results -- --result <file>',
   ]);
+});
+
+test('Tauri scaffold plan rejects non-npm approval packet command', () => {
+  const root = createFixture('non-npm-packet-command');
+  writePlan(root, {
+    approvalPacketCommand: 'node scripts/tauri-approval-status.mjs --print-packet',
+  });
+
+  const result = runPlan(['--plan', 'TAURI_SCAFFOLD_PLAN.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('approvalPacketCommand must be an npm run command'));
+});
+
+test('Tauri scaffold plan rejects approval packet command without package script', () => {
+  const root = createFixture('missing-packet-package-script');
+  writePlan(root, {
+    approvalPacketCommand: 'npm run missing:approval:packet',
+  });
+
+  const result = runPlan(['--plan', 'TAURI_SCAFFOLD_PLAN.json'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('approval packet package script missing: missing:approval:packet'));
 });
 
 test('Tauri scaffold plan rejects non-npm approval decision commands', () => {

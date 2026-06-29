@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "approvalRequired": true,
   "approvalChecklist": "TAURI_SCAFFOLD_APPROVAL.md",
+  "approvalPacketCommand": "npm run tauri:approval:packet",
   "approvalDecisionCommand": "npm run tauri:approval:decision",
   "approvalDecisionJsonCommand": "npm run tauri:approval:decision:json",
   "applyBranchName": "codex/tauri-scaffold-real-materialization",

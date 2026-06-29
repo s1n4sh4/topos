@@ -33,9 +33,10 @@ plan.
 `TAURI_SCAFFOLD_APPROVAL.md` is the human review checklist for the same
 dependency boundary, and `npm run tauri:scaffold:plan` verifies that it stays
 aligned with the planned packages, scaffold files, commands, smoke scope,
-non-goals, approval token, and approval decision commands. Both
-`approvalDecisionCommand` and `approvalDecisionJsonCommand` must resolve to
-existing `npm run` package scripts.
+non-goals, approval token, and approval packet/decision commands. Both
+`approvalPacketCommand`, `approvalDecisionCommand`, and
+`approvalDecisionJsonCommand` must resolve to existing `npm run` package
+scripts.
 Once scaffold files or planned package entries exist, the dry-run also verifies
 that they still match the templates and planned package values.
 `npm run tauri:approval:status` reports the current next step so the repo cannot
@@ -49,8 +50,12 @@ be safe relative slash paths, planned scaffold files must declare
 `requiredTokens` and `purpose`, planned package/script values must be non-empty
 strings, native command entries must be shaped, and the post-approval runbook,
 desktop smoke scope, and non-goals must stay present before an approval packet
-can be treated as ready. Approval decision commands must also resolve to
-existing `npm run` package scripts before the status can pass.
+can be treated as ready. Approval packet/decision commands must also resolve
+to existing `npm run` package scripts before the status can pass.
+`npm run tauri:approval:packet` is recorded as `approvalPacketCommand` in
+`TAURI_SCAFFOLD_PLAN.json`; it prints the reviewer-facing scaffold handoff and
+is checked by scaffold plan, approval status, readiness, and package-script
+validation.
 `npm run tauri:approval:decision` is the final read-only go/no-go check before
 granting scaffold approval; it runs approval-ready, apply-preflight, and the
 approval packet without writing files. It also snapshots target git status,
@@ -60,11 +65,10 @@ checks, failing if the decision path mutates the target while presenting itself
 as read-only. `npm run tauri:approval:decision:json` is recorded as
 `approvalDecisionJsonCommand` in `TAURI_SCAFFOLD_PLAN.json`; it runs that same
 path and emits only a structured decision summary for automation.
-`npm run tauri:readiness` validates that both `approvalDecisionCommand` and
-`approvalDecisionJsonCommand` exist in the plan, resolve to `npm run` commands,
-and map to existing package scripts before the desktop boundary can be promoted.
-It also requires the `tauri:approval:packet` package script so the reviewer-facing
-approval packet remains part of the top-level Tauri readiness contract.
+`npm run tauri:readiness` validates that `approvalPacketCommand`,
+`approvalDecisionCommand`, and `approvalDecisionJsonCommand` exist in the plan,
+resolve to `npm run` commands, and map to existing package scripts before the
+desktop boundary can be promoted.
 
 ## Dependency Boundary
 

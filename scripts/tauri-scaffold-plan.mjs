@@ -102,8 +102,10 @@ function validatePlan(plan) {
   }
 
   requireString(plan.approvalChecklist, 'approvalChecklist');
+  requireString(plan.approvalPacketCommand, 'approvalPacketCommand');
   requireString(plan.approvalDecisionCommand, 'approvalDecisionCommand');
   requireString(plan.approvalDecisionJsonCommand, 'approvalDecisionJsonCommand');
+  validateNpmRunCommand(plan.approvalPacketCommand, 'approvalPacketCommand');
   validateNpmRunCommand(plan.approvalDecisionCommand, 'approvalDecisionCommand');
   validateNpmRunCommand(plan.approvalDecisionJsonCommand, 'approvalDecisionJsonCommand');
   requireString(plan.applyBranchName, 'applyBranchName');
@@ -258,6 +260,18 @@ function checkDocs(plan) {
     'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
     'approval apply command documented',
   );
+  if (typeof plan.approvalPacketCommand === 'string') {
+    checkContains(
+      combinedDocs,
+      plan.approvalPacketCommand,
+      `approval packet command documented: ${plan.approvalPacketCommand}`,
+    );
+    checkContains(
+      approvalText,
+      plan.approvalPacketCommand,
+      `approval checklist packet command documented: ${plan.approvalPacketCommand}`,
+    );
+  }
   if (typeof plan.approvalDecisionCommand === 'string') {
     checkContains(
       combinedDocs,
@@ -375,6 +389,15 @@ function checkPackageScript(plan) {
     pass('package script: tauri:scaffold:plan');
   } else {
     fail('package.json must define tauri:scaffold:plan using scripts/tauri-scaffold-plan.mjs');
+  }
+
+  const packetScriptName = getNpmRunScriptName(plan.approvalPacketCommand ?? '');
+  if (packetScriptName) {
+    if (typeof packageJson.scripts?.[packetScriptName] === 'string') {
+      pass(`approval packet package script exists: ${packetScriptName}`);
+    } else {
+      fail(`approval packet package script missing: ${packetScriptName}`);
+    }
   }
 
   const decisionScriptName = getNpmRunScriptName(plan.approvalDecisionCommand ?? '');

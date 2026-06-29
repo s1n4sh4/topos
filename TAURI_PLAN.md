@@ -140,8 +140,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - `TAURI_SCAFFOLD_PLAN.json` is the machine-readable dry-run plan for the first
   scaffold; `npm run tauri:scaffold:plan` validates that it stays aligned with
   this document, `TAURI_SCAFFOLD_CONTRACT.md`, and `package.json`. The scaffold
-  plan gate also checks that `approvalDecisionCommand` and
-  `approvalDecisionJsonCommand` resolve to existing `npm run` package scripts.
+  plan gate also checks that `approvalPacketCommand`,
+  `approvalDecisionCommand`, and `approvalDecisionJsonCommand` resolve to
+  existing `npm run` package scripts.
   `npm run tauri:readiness` also reads its planned Tauri package entries,
   package scripts, scaffold file list, and `requiredTokens` from this same plan,
   so readiness cannot drift into a second hardcoded scaffold inventory.
@@ -172,8 +173,8 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   lockfile entries, missing approval-checklist coverage, unsafe planned
   scaffold paths, missing scaffold `requiredTokens` / `purpose`, weak
   package/script plan values, weak native command entries, and missing approval
-  packet sections. It also rejects approval decision commands that do not
-  resolve to existing `npm run` package scripts. It also prints the current next
+  packet sections. It also rejects approval packet/decision commands that do
+  not resolve to existing `npm run` package scripts. It also prints the current next
   step: keep
   `npm run tauri:gate` green, then request explicit approval for
   `TAURI_SCAFFOLD_APPROVAL.md` before applying the scaffold. The regular
@@ -182,6 +183,10 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   directory presence, local apply-branch existence/commit, current commit,
   whether the apply branch contains current HEAD, whether current HEAD contains
   the apply branch, and any reason the current target is not apply-ready.
+- `npm run tauri:approval:packet` is recorded as `approvalPacketCommand` in
+  `TAURI_SCAFFOLD_PLAN.json`. It prints the human scaffold handoff and is
+  validated by scaffold plan, approval status, readiness, and package-script
+  checks before explicit scaffold approval.
 - `npm run tauri:approval:decision` is the final read-only approval go/no-go
   command. Run it from `codex/tauri-scaffold-real-materialization` before
   granting scaffold approval; it runs approval-ready, apply-preflight, and the
@@ -195,12 +200,11 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   read-only decision path but emits a machine-readable go/no-go summary: step
   statuses, read-only guard result, `explicitApprovalStillRequired: true`, and
   `scaffoldApplied: false`.
-- `npm run tauri:readiness` checks that `approvalDecisionCommand` and
-  `approvalDecisionJsonCommand` are present in `TAURI_SCAFFOLD_PLAN.json`,
-  resolve to `npm run` commands, and point to existing package scripts. It also
-  keeps `npm run tauri:approval:packet` in the required package-script set so
-  the human approval packet entry cannot drift out of the top-level readiness
-  path.
+- `npm run tauri:readiness` checks that `approvalPacketCommand`,
+  `approvalDecisionCommand`, and `approvalDecisionJsonCommand` are present in
+  `TAURI_SCAFFOLD_PLAN.json`, resolve to `npm run` commands, and point to
+  existing package scripts, so the human approval packet entry cannot drift out
+  of the top-level readiness path.
 - After explicit scaffold approval, the checked runbook is:
   `npm run tauri:approval:ready`, `npm run tauri:scaffold:apply-preflight`,
   `npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD`,

@@ -38,7 +38,7 @@ const nextStep = getNextStep(status);
 validatePlan(plan);
 validateApprovalChecklist(plan);
 validatePreApprovalScripts(plan, packageJson);
-validateApprovalDecisionScripts(plan, packageJson);
+validateApprovalCommandScripts(plan, packageJson);
 validateBoundary(plan, packageJson);
 if (requireApplyReady) validateApplyReady();
 
@@ -50,6 +50,7 @@ if (outputJson) {
         approvalRequired: plan?.approvalRequired === true,
         nextStep,
         approvalCommand,
+        approvalPacketCommand: approvalPacketCommandName(),
         approvalDecisionCommand: approvalDecisionCommandName(),
         approvalDecisionJsonCommand: approvalDecisionJsonCommandName(),
         applyReadiness,
@@ -89,6 +90,13 @@ function validatePlan(value) {
     pass(`approval checklist: ${value.approvalChecklist}`);
   } else {
     fail('approvalChecklist must be a non-empty string');
+  }
+
+  if (typeof value.approvalPacketCommand === 'string' && value.approvalPacketCommand.length > 0) {
+    pass(`approval packet command: ${value.approvalPacketCommand}`);
+    validateNpmRunCommand(value.approvalPacketCommand, 'approvalPacketCommand');
+  } else {
+    fail('approvalPacketCommand must be a non-empty string');
   }
 
   if (typeof value.approvalDecisionCommand === 'string' && value.approvalDecisionCommand.length > 0) {
@@ -280,6 +288,9 @@ function validateApprovalChecklist(value) {
   checkContains(text, 'explicit approval', 'approval checklist states explicit approval is required');
   checkContains(text, 'APPLY_TAURI_SCAFFOLD', 'approval token documented');
   checkContains(text, approvalCommand, 'approval apply command documented');
+  if (typeof value.approvalPacketCommand === 'string') {
+    checkContains(text, value.approvalPacketCommand, 'approval packet command documented');
+  }
   if (typeof value.approvalDecisionCommand === 'string') {
     checkContains(text, value.approvalDecisionCommand, 'approval decision command documented');
   }
@@ -316,11 +327,11 @@ function validatePreApprovalScripts(value, packageObject) {
   }
 }
 
-function validateApprovalDecisionScripts(value, packageObject) {
+function validateApprovalCommandScripts(value, packageObject) {
   if (!isRecord(value) || !isRecord(packageObject)) return;
   const scripts = isRecord(packageObject.scripts) ? packageObject.scripts : {};
 
-  for (const command of approvalDecisionCommandTargets(value)) {
+  for (const command of approvalCommandTargets(value)) {
     const scriptName = npmRunScriptName(command.command);
     if (!scriptName) {
       continue;
@@ -334,8 +345,12 @@ function validateApprovalDecisionScripts(value, packageObject) {
   }
 }
 
-function approvalDecisionCommandTargets(value) {
+function approvalCommandTargets(value) {
   return [
+    {
+      label: 'approval packet',
+      command: typeof value.approvalPacketCommand === 'string' ? value.approvalPacketCommand : '',
+    },
     {
       label: 'approval decision',
       command: typeof value.approvalDecisionCommand === 'string' ? value.approvalDecisionCommand : '',
@@ -506,6 +521,7 @@ function printResults() {
   console.log(`gate command: ${nextStep.gateCommand}`);
   console.log(`explicit approval required: ${nextStep.requiresExplicitApproval ? 'yes' : 'no'}`);
   console.log(`approval command: ${approvalCommand}`);
+  console.log(`approval packet command: ${approvalPacketCommandName()}`);
   console.log(`approval decision command: ${approvalDecisionCommandName()}`);
   console.log(`approval decision JSON command: ${approvalDecisionJsonCommandName()}`);
   if (typeof plan?.applyBranchName === 'string') {
@@ -626,6 +642,10 @@ function printApplyBranchStateList(state) {
 
 function approvalChecklistName() {
   return typeof plan?.approvalChecklist === 'string' ? plan.approvalChecklist : '(missing)';
+}
+
+function approvalPacketCommandName() {
+  return typeof plan?.approvalPacketCommand === 'string' ? plan.approvalPacketCommand : '(missing)';
 }
 
 function approvalDecisionCommandName() {
