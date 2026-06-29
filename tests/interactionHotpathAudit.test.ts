@@ -76,6 +76,8 @@ ${validPanCameraHelpers}
 
 ${validPointerCommitHelpers}
 
+${validPointerLiveUpdateHelper}
+
 ${validPointerStartPlanHelper}
 
 ${validObjectDragStartHelper}
@@ -260,19 +262,17 @@ if (mode.kind === 'marquee') {
 }
 if (mode.kind === 'drag') {
   const { wx, wy } = screenToWorldAt(clientSx, clientSy, mode.viewportRect);
-  for (const target of mode.targets) target.el.style.transform = dragTransformForPlan(target.transform, 1, 1);
+  applyDragLiveUpdate(mode, wx, wy);
   return;
 }
 if (mode.kind === 'lineEndpoint') {
   const { wx, wy } = screenToWorldAt(clientSx, clientSy, mode.viewportRect);
-  applyLineGeometry(mode.el, mode.lineEls, mode.start);
+  applyLineEndpointLiveUpdate(mode, wx, wy);
   return;
 }
 if (mode.kind === 'resize') {
   const { wx, wy } = screenToWorldAt(clientSx, clientSy, mode.viewportRect);
-  const g = mode.start;
-  applyBoxGeometry(mode.el, g);
-  applyResizeHandlesGeometry(mode.handleTargets, g);
+  applyResizeLiveUpdate(mode, wx, wy);
   return;
 }
 `;
@@ -406,6 +406,34 @@ export function resizeCommit(mode: ResizePointerMode, wx: number, wy: number): R
       ? { kind: 'resizeObject', id: mode.id, ...geometry }
       : null,
   };
+}
+`;
+
+const validPointerLiveUpdateHelper = `
+export function applyDragLiveUpdate(mode: DragPointerMode, wx: number, wy: number): void {
+  const dx = wx - mode.startWx;
+  const dy = wy - mode.startWy;
+  for (const target of mode.targets) {
+    target.el.style.transform = dragTransformForPlan(target.transform, dx, dy);
+  }
+}
+
+export function applyLineEndpointLiveUpdate(
+  mode: LineEndpointPointerMode,
+  wx: number,
+  wy: number,
+): LineGeometry {
+  const geometry = lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy);
+  applyLineGeometry(mode.el, mode.lineEls, geometry);
+  moveLineEndpointHandle(mode.handleEl, mode.endpoint, geometry);
+  return geometry;
+}
+
+export function applyResizeLiveUpdate(mode: ResizePointerMode, wx: number, wy: number): BoxGeometry {
+  const geometry = resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy);
+  applyBoxGeometry(mode.el, geometry);
+  applyResizeHandlesGeometry(mode.handleTargets, geometry);
+  return geometry;
 }
 `;
 
@@ -611,6 +639,34 @@ test('interaction hot-path audit rejects will-change toggles inside pointermove'
 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('must toggle will-change at interaction boundaries, not per pointermove'));
+});
+
+test('interaction hot-path audit rejects live update helpers that read layout', () => {
+  const badLiveUpdate = validPointerLiveUpdateHelper.replace(
+    'const dx = wx - mode.startWx;',
+    'mode.targets[0].el.getBoundingClientRect();\n  const dx = wx - mode.startWx;',
+  );
+  const source = sourceForPointerMove(validHotPath).replace(validPointerLiveUpdateHelper, badLiveUpdate);
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('pointerLiveUpdate'));
+  assert.ok(output.includes('must not read layout'));
+});
+
+test('interaction hot-path audit rejects live update helpers that dispatch commands', () => {
+  const badLiveUpdate = validPointerLiveUpdateHelper.replace(
+    'applyBoxGeometry(mode.el, geometry);',
+    "dispatcher.dispatch({ kind: 'removeObjects', ids: [] });\n  applyBoxGeometry(mode.el, geometry);",
+  );
+  const source = sourceForPointerMove(validHotPath).replace(validPointerLiveUpdateHelper, badLiveUpdate);
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('pointerLiveUpdate'));
+  assert.ok(output.includes('must not call the command dispatcher'));
 });
 
 test('interaction hot-path audit rejects missing line endpoint cleanup on pointerup', () => {

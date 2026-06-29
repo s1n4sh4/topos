@@ -22,21 +22,17 @@ import {
   type ResizeHandle,
 } from './state-machine';
 import {
-  dragTransformForPlan,
-  lineEndpointGeometry,
-  resizeGeometry,
-} from './transformGeometry';
+  applyDragLiveUpdate,
+  applyLineEndpointLiveUpdate,
+  applyResizeLiveUpdate,
+} from './pointerLiveUpdate';
 import { keyboardKeyDownPlan, keyboardKeyUpPlan } from './keyboardPlan';
 import {
-  applyBoxGeometry,
   applyCameraToDom,
-  applyLineGeometry,
-  applyResizeHandlesGeometry,
   clearDragTargets,
   collectBoxResizeTargets,
   collectDragTargets,
   collectLineEndpointTargets,
-  moveLineEndpointHandle,
   resizeTargetElements,
   setAdornmentVisibility,
   setDragWillChange,
@@ -416,27 +412,19 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
       if (mode.kind === 'drag') {
         const { wx, wy } = screenToWorldAt(clientSx, clientSy, mode.viewportRect);
-        const dx = wx - mode.startWx;
-        const dy = wy - mode.startWy;
-        for (const target of mode.targets) {
-          target.el.style.transform = dragTransformForPlan(target.transform, dx, dy);
-        }
+        applyDragLiveUpdate(mode, wx, wy);
         return;
       }
 
       if (mode.kind === 'lineEndpoint') {
         const { wx, wy } = screenToWorldAt(clientSx, clientSy, mode.viewportRect);
-        const g = lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy);
-        applyLineGeometry(mode.el, mode.lineEls, g);
-        moveLineEndpointHandle(mode.handleEl, mode.endpoint, g);
+        applyLineEndpointLiveUpdate(mode, wx, wy);
         return;
       }
 
       if (mode.kind === 'resize') {
         const { wx, wy } = screenToWorldAt(clientSx, clientSy, mode.viewportRect);
-        const g = resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy);
-        applyBoxGeometry(mode.el, g);
-        applyResizeHandlesGeometry(mode.handleTargets, g);
+        applyResizeLiveUpdate(mode, wx, wy);
         return;
       }
     },

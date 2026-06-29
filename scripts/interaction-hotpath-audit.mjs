@@ -10,6 +10,7 @@ const wheelCameraFile = argValue('--wheel-camera-file') ?? (explicitFile ? inter
 const wheelBurstFile = argValue('--wheel-burst-file') ?? (explicitFile ? interactionFile : 'src/interaction/wheelBurstCommit.ts');
 const panCameraFile = argValue('--pan-camera-file') ?? (explicitFile ? interactionFile : 'src/interaction/panCamera.ts');
 const pointerCommitFile = argValue('--pointer-commit-file') ?? (explicitFile ? interactionFile : 'src/interaction/pointerCommit.ts');
+const pointerLiveUpdateFile = argValue('--pointer-live-update-file') ?? (explicitFile ? interactionFile : 'src/interaction/pointerLiveUpdate.ts');
 const pointerStartFile = argValue('--pointer-start-file') ?? (explicitFile ? interactionFile : 'src/interaction/pointerStartPlan.ts');
 const objectDragStartFile = argValue('--object-drag-start-file') ?? (explicitFile ? interactionFile : 'src/interaction/objectDragStart.ts');
 const sources = new Map();
@@ -97,15 +98,11 @@ const checks = [
       "mode.kind === 'lineEndpoint'",
       "mode.kind === 'resize'",
       'applyCameraToDom',
-      'applyLineGeometry',
-      'applyBoxGeometry',
-      'applyResizeHandlesGeometry(mode.handleTargets, g)',
-      'dragTransformForPlan',
-      'mode.targets',
-      'target.transform',
+      'applyDragLiveUpdate(mode, wx, wy)',
+      'applyLineEndpointLiveUpdate(mode, wx, wy)',
+      'applyResizeLiveUpdate(mode, wx, wy)',
       'viewportPointAt(clientSx, clientSy, mode.viewportRect)',
       'screenToWorldAt(clientSx, clientSy, mode.viewportRect)',
-      'style.transform',
       'panCameraForClient(mode, { clientX: clientSx, clientY: clientSy })',
     ],
     forbidden: [
@@ -128,6 +125,36 @@ const checks = [
         pattern: /\bscreenToWorldAt\s*\(\s*clientSx\s*,\s*clientSy\s*\)/g,
         message: 'must use the cached mode viewport rect for pointermove world coordinates',
       },
+    ],
+  },
+  {
+    name: 'pointerLiveUpdate',
+    file: pointerLiveUpdateFile,
+    start: 'export function applyDragLiveUpdate(',
+    end: null,
+    required: [
+      'const dx = wx - mode.startWx',
+      'const dy = wy - mode.startWy',
+      'for (const target of mode.targets)',
+      'target.el.style.transform = dragTransformForPlan(target.transform, dx, dy)',
+      'export function applyLineEndpointLiveUpdate(',
+      'const geometry = lineEndpointGeometry(mode, wx - mode.startWx, wy - mode.startWy)',
+      'applyLineGeometry(mode.el, mode.lineEls, geometry)',
+      'moveLineEndpointHandle(mode.handleEl, mode.endpoint, geometry)',
+      'return geometry',
+      'export function applyResizeLiveUpdate(',
+      'const geometry = resizeGeometry(mode.start, mode.handle, wx - mode.startWx, wy - mode.startWy)',
+      'applyBoxGeometry(mode.el, geometry)',
+      'applyResizeHandlesGeometry(mode.handleTargets, geometry)',
+    ],
+    forbidden: [
+      { pattern: /dispatcher\./g, message: 'must not call the command dispatcher' },
+      { pattern: /\bflushSync\s*\(/g, message: 'must not force React commits' },
+      { pattern: /\bset[A-Z][A-Za-z0-9_]*\s*\(/g, message: 'must not call React state setters' },
+      { pattern: /\b(window|document)\b/g, message: 'must stay DOM-global-free' },
+      { pattern: /\bquerySelector(All)?\s*\(/g, message: 'must not query DOM' },
+      { pattern: /\bgetBoundingClientRect\s*\(/g, message: 'must not read layout' },
+      { pattern: /\b(get|has)Attribute\s*\(/g, message: 'must use cached drag/resize target metadata' },
     ],
   },
   {
