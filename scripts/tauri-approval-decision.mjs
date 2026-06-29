@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import process from 'node:process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -68,6 +68,7 @@ const steps = [
 ];
 
 const scaffoldPlan = readJsonIfExists(resolve(targetRoot, planPath));
+const hasScaffold = dirExists(resolve(targetRoot, scaffoldDir));
 const summary = {
   status: 'running',
   target: targetRoot,
@@ -75,6 +76,7 @@ const summary = {
   explicitApprovalStillRequired: true,
   scaffoldApplied: false,
   approval: approvalSummary(scaffoldPlan),
+  applyReadiness: getApplyReadiness(scaffoldPlan, inspectGitState()),
   plan: planPath,
   packageJson: packageJsonPath,
   packageLock: packageLockPath,
@@ -218,6 +220,105 @@ function approvalSummary(plan) {
   };
 }
 
+function getApplyReadiness(plan, git) {
+  const requiredBranch = typeof plan?.applyBranchName === 'string' ? plan.applyBranchName : null;
+  const currentBranch = git.insideWorktree ? git.currentBranch : null;
+  const branchMatchesRequired = requiredBranch && currentBranch
+    ? currentBranch === requiredBranch
+    : null;
+  const applyBranchState = inspectApplyBranchState(requiredBranch, git);
+
+  let note = null;
+  if (!git.insideWorktree) {
+    note = 'Target is not a git worktree; branch and clean-worktree checks are skipped by apply preflight.';
+  } else if (!currentBranch) {
+    note = 'Target is on a detached HEAD; apply preflight will reject scaffold writes.';
+  } else if (branchMatchesRequired === false) {
+    note = 'Current branch does not match the required apply branch; apply preflight will reject scaffold writes.';
+  } else if (git.worktreeClean === false) {
+    note = 'Current worktree is dirty; apply preflight will reject scaffold writes.';
+  }
+
+  return {
+    preflightCommand: applyPreflightCommand,
+    requiredBranch,
+    currentBranch,
+    branchMatchesRequired,
+    worktreeClean: git.worktreeClean,
+    scaffoldDir,
+    hasScaffold,
+    applyBranchState,
+    note,
+  };
+}
+
+function inspectApplyBranchState(requiredBranch, git) {
+  const unknown = {
+    applyBranchExists: null,
+    applyBranchCommit: null,
+    currentCommit: null,
+    applyBranchContainsCurrentHead: null,
+    currentHeadContainsApplyBranch: null,
+  };
+
+  if (!git.insideWorktree || !requiredBranch) {
+    return unknown;
+  }
+
+  const currentCommitResult = runGit(['rev-parse', 'HEAD']);
+  const currentCommit = currentCommitResult.status === 0
+    ? currentCommitResult.stdout.trim() || null
+    : null;
+  const applyBranchResult = runGit(['rev-parse', '--verify', `refs/heads/${requiredBranch}`]);
+  const applyBranchCommit = applyBranchResult.status === 0
+    ? applyBranchResult.stdout.trim() || null
+    : null;
+
+  if (!currentCommit || !applyBranchCommit) {
+    return {
+      ...unknown,
+      applyBranchExists: Boolean(applyBranchCommit),
+      applyBranchCommit,
+      currentCommit,
+    };
+  }
+
+  return {
+    applyBranchExists: true,
+    applyBranchCommit,
+    currentCommit,
+    applyBranchContainsCurrentHead: isAncestor(currentCommit, applyBranchCommit),
+    currentHeadContainsApplyBranch: isAncestor(applyBranchCommit, currentCommit),
+  };
+}
+
+function isAncestor(ancestorCommit, descendantCommit) {
+  const result = runGit(['merge-base', '--is-ancestor', ancestorCommit, descendantCommit]);
+  if (result.status === 0) return true;
+  if (result.status === 1) return false;
+  return null;
+}
+
+function inspectGitState() {
+  const inside = runGit(['rev-parse', '--is-inside-work-tree']);
+  if (inside.status !== 0 || inside.stdout.trim() !== 'true') {
+    return {
+      insideWorktree: false,
+      currentBranch: null,
+      worktreeClean: null,
+    };
+  }
+
+  const branch = runGit(['branch', '--show-current']);
+  const statusResult = runGit(['status', '--porcelain=v1', '--untracked-files=all']);
+
+  return {
+    insideWorktree: true,
+    currentBranch: branch.status === 0 ? branch.stdout.trim() || null : null,
+    worktreeClean: statusResult.status === 0 ? statusResult.stdout.trim().length === 0 : null,
+  };
+}
+
 function inspectReadOnlyState() {
   const planFile = resolve(targetRoot, planPath);
   const plan = readJsonIfExists(planFile);
@@ -230,6 +331,26 @@ function inspectReadOnlyState() {
     packageLockText: readIfExists(resolve(targetRoot, packageLockPath)),
     plannedScaffoldFiles: collectPlannedScaffoldFileStates(plan),
   };
+}
+
+function runGit(args) {
+  const result = spawnSync('git', args, {
+    cwd: targetRoot,
+    encoding: 'utf8',
+  });
+
+  return {
+    status: result.status ?? 1,
+    stdout: result.stdout ?? '',
+  };
+}
+
+function dirExists(path) {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 function inspectGitStatus() {

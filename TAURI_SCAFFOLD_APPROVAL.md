@@ -23,7 +23,9 @@ read-only guard status, `explicitApprovalStillRequired: true`, and
 `scaffoldApplied: false`. Its `approval` object includes the approval checklist,
 packet/decision commands, apply branch, preflight command, apply command, and
 approval token, so automation can hand off the exact post-approval command
-without scraping packet text.
+without scraping packet text. Its `applyReadiness` object also includes the
+current branch, required branch, worktree-clean state, `src-tauri/` presence,
+and apply-branch lineage so stale handoffs are visible in the JSON output.
 
 ## Approval Scope
 
@@ -98,7 +100,8 @@ read-only guard must report unchanged `git status`, `TAURI_SCAFFOLD_PLAN.json`,
 approval checklist, `package.json`, `package-lock.json`, and planned scaffold
 file existence. `npm run tauri:approval:decision:json` must report the same
 decision as JSON without printing the full approval packet log, including the
-same approval checklist, command, branch, and token handoff fields.
+same approval checklist, command, branch, token handoff fields, and live
+apply-readiness state.
 
 ## Apply Command
 

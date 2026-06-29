@@ -202,7 +202,11 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   statuses, read-only guard result, `explicitApprovalStillRequired: true`, and
   `scaffoldApplied: false`. The summary also includes the approval checklist,
   packet/decision commands, apply branch, preflight command, apply command, and
-  approval token for automation handoff.
+  approval token for automation handoff. Its `applyReadiness` object reports the
+  current branch, required branch, worktree-clean state, scaffold directory
+  presence, and apply-branch lineage, so automation does not need to scrape
+  human-readable approval status output before deciding whether the handoff is
+  stale.
 - `npm run tauri:readiness` checks that `approvalPacketCommand`,
   `approvalDecisionCommand`, and `approvalDecisionJsonCommand` are present in
   `TAURI_SCAFFOLD_PLAN.json`, resolve to `npm run` commands, and point to

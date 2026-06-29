@@ -307,7 +307,7 @@ test('Tauri approval packet prints the scoped scaffold handoff', () => {
   assert.ok(result.stdout.includes('The JSON variant reports step statuses and keeps scaffoldApplied false before explicit approval.'));
   assert.ok(
     result.stdout.includes(
-      'The JSON variant includes the approval checklist, packet/decision commands, apply branch, preflight command, apply command, and approval token.',
+      'The JSON variant includes the approval checklist, packet/decision commands, apply command handoff, and live apply-readiness state.',
     ),
   );
   assert.ok(
@@ -498,6 +498,23 @@ test('Tauri approval decision JSON reports the read-only go/no-go summary', () =
       applyCommand: string;
       approvalToken: string;
     };
+    applyReadiness: {
+      preflightCommand: string;
+      requiredBranch: string | null;
+      currentBranch: string | null;
+      branchMatchesRequired: boolean | null;
+      worktreeClean: boolean | null;
+      scaffoldDir: string;
+      hasScaffold: boolean;
+      applyBranchState: {
+        applyBranchExists: boolean | null;
+        applyBranchCommit: string | null;
+        currentCommit: string | null;
+        applyBranchContainsCurrentHead: boolean | null;
+        currentHeadContainsApplyBranch: boolean | null;
+      };
+      note: string | null;
+    };
     steps: Array<{ name: string; ok: boolean; status: number }>;
     readOnlyGuard: { ok: boolean; failures: string[]; checked: string[] };
   };
@@ -517,6 +534,18 @@ test('Tauri approval decision JSON reports the read-only go/no-go summary', () =
     'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
   );
   assert.equal(summary.approval.approvalToken, 'APPLY_TAURI_SCAFFOLD');
+  assert.equal(summary.applyReadiness.preflightCommand, 'npm run tauri:scaffold:apply-preflight');
+  assert.equal(summary.applyReadiness.requiredBranch, 'codex/tauri-scaffold-real-materialization');
+  assert.equal(summary.applyReadiness.currentBranch, 'codex/tauri-scaffold-real-materialization');
+  assert.equal(summary.applyReadiness.branchMatchesRequired, true);
+  assert.equal(summary.applyReadiness.worktreeClean, true);
+  assert.equal(summary.applyReadiness.scaffoldDir, 'src-tauri');
+  assert.equal(summary.applyReadiness.hasScaffold, false);
+  assert.equal(summary.applyReadiness.applyBranchState.applyBranchExists, true);
+  assert.equal(summary.applyReadiness.applyBranchState.applyBranchCommit, summary.applyReadiness.applyBranchState.currentCommit);
+  assert.equal(summary.applyReadiness.applyBranchState.applyBranchContainsCurrentHead, true);
+  assert.equal(summary.applyReadiness.applyBranchState.currentHeadContainsApplyBranch, true);
+  assert.equal(summary.applyReadiness.note, null);
   assert.deepEqual(
     summary.steps.map((step) => step.name),
     ['approval ready', 'apply preflight', 'approval packet'],
@@ -562,6 +591,23 @@ test('Tauri approval decision JSON reports the failed step without running later
       applyBranchName: string;
       applyCommand: string;
     };
+    applyReadiness: {
+      preflightCommand: string;
+      requiredBranch: string | null;
+      currentBranch: string | null;
+      branchMatchesRequired: boolean | null;
+      worktreeClean: boolean | null;
+      scaffoldDir: string;
+      hasScaffold: boolean;
+      applyBranchState: {
+        applyBranchExists: boolean | null;
+        applyBranchCommit: string | null;
+        currentCommit: string | null;
+        applyBranchContainsCurrentHead: boolean | null;
+        currentHeadContainsApplyBranch: boolean | null;
+      };
+      note: string | null;
+    };
     steps: Array<{ name: string; ok: boolean; status: number; stderrTail?: string }>;
     readOnlyGuard: null;
   };
@@ -578,6 +624,22 @@ test('Tauri approval decision JSON reports the failed step without running later
   assert.equal(
     summary.approval.applyCommand,
     'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
+  );
+  assert.equal(summary.applyReadiness.preflightCommand, 'npm run tauri:scaffold:apply-preflight');
+  assert.equal(summary.applyReadiness.requiredBranch, 'codex/tauri-scaffold-real-materialization');
+  assert.equal(summary.applyReadiness.currentBranch, 'codex/phase2-tauri-pre-scaffold-integration');
+  assert.equal(summary.applyReadiness.branchMatchesRequired, false);
+  assert.equal(summary.applyReadiness.worktreeClean, true);
+  assert.equal(summary.applyReadiness.scaffoldDir, 'src-tauri');
+  assert.equal(summary.applyReadiness.hasScaffold, false);
+  assert.equal(summary.applyReadiness.applyBranchState.applyBranchExists, false);
+  assert.equal(summary.applyReadiness.applyBranchState.applyBranchCommit, null);
+  assert.equal(typeof summary.applyReadiness.applyBranchState.currentCommit, 'string');
+  assert.equal(summary.applyReadiness.applyBranchState.applyBranchContainsCurrentHead, null);
+  assert.equal(summary.applyReadiness.applyBranchState.currentHeadContainsApplyBranch, null);
+  assert.equal(
+    summary.applyReadiness.note,
+    'Current branch does not match the required apply branch; apply preflight will reject scaffold writes.',
   );
   assert.deepEqual(summary.steps.map((step) => step.name), ['approval ready']);
   assert.equal(summary.steps[0]?.ok, false);
