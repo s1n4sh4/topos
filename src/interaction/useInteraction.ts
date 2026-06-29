@@ -30,7 +30,7 @@ import {
   lineEndpointGeometry,
   resizeGeometry,
 } from './transformGeometry';
-import { keyboardIntentFromKeyDown, keyboardIntentFromKeyUp } from './keyboardIntent';
+import { keyboardKeyDownPlan, keyboardKeyUpPlan } from './keyboardPlan';
 import {
   applyBoxGeometry,
   applyCameraToDom,
@@ -614,55 +614,54 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent): void => {
-      const selectedIds = [...selectionRef.current];
-      const selectedId = selectedIds[0] ?? null;
+      const selectedId = selectionRef.current.values().next().value ?? null;
       const selectedObj = selectedId ? snapshotRef.current.objects.get(selectedId) : null;
-      const intent = keyboardIntentFromKeyDown(e, {
+      const plan = keyboardKeyDownPlan(e, {
         targetEditable: isEditableTarget(e.target),
-        selectionSize: selectionRef.current.size,
-        selectedObjectEditable: selectedObj?.type === 'text' || selectedObj?.type === 'formula',
+        selection: selectionRef.current,
+        selectedObjectType: selectedObj?.type ?? null,
         spaceHeld: spaceRef.current,
       });
 
-      if (intent.kind === 'none') return;
+      if (plan.kind === 'none') return;
 
-      if (intent.kind === 'spaceDown') {
+      if (plan.kind === 'spaceDown') {
         e.preventDefault();
-        if (intent.activate) {
+        if (plan.activate) {
           spaceRef.current = true;
           setSpaceHeld(true);
         }
         return;
       }
 
-      if (intent.kind === 'undo') {
+      if (plan.kind === 'undo') {
         e.preventDefault();
         dispatcher.undo();
         return;
       }
 
-      if (intent.kind === 'redo') {
+      if (plan.kind === 'redo') {
         e.preventDefault();
         dispatcher.redo();
         return;
       }
 
-      if (intent.kind === 'deleteSelection') {
+      if (plan.kind === 'deleteSelection') {
         e.preventDefault();
-        dispatcher.dispatch({ kind: 'removeObjects', ids: selectedIds });
+        dispatcher.dispatch(plan.command);
         commitSelection(new Set());
         return;
       }
 
-      if (intent.kind === 'editSelection' && selectedId) {
+      if (plan.kind === 'editSelection') {
         e.preventDefault();
-        beginEdit(selectedId, false);
+        beginEdit(plan.id, false);
       }
     };
 
     const onKeyUp = (e: KeyboardEvent): void => {
-      const intent = keyboardIntentFromKeyUp(e, spaceRef.current);
-      if (intent.kind === 'spaceUp' && intent.release) {
+      const plan = keyboardKeyUpPlan(e, spaceRef.current);
+      if (plan.kind === 'spaceUp' && plan.release) {
         spaceRef.current = false;
         setSpaceHeld(false);
       }
