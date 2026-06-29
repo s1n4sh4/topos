@@ -142,6 +142,15 @@ export function setResizeWillChange(els: readonly HTMLElement[], active: boolean
   for (const el of els) el.style.willChange = active ? 'left, top, width, height' : '';
 }
 
+export function setLineEndpointWillChange(
+  el: SVGSVGElement,
+  handleEl: HTMLElement | null,
+  active: boolean,
+): void {
+  el.style.willChange = active ? 'left, top, width, height' : '';
+  if (handleEl) handleEl.style.willChange = active ? 'left, top' : '';
+}
+
 export function resizeTargetElements(targets: readonly ResizeTarget[]): HTMLElement[] {
   return targets.map((target) => target.el);
 }

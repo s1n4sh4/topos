@@ -4,6 +4,7 @@ import {
   applyResizeHandlesGeometry,
   moveLineEndpointHandle,
   resizeTargetElements,
+  setLineEndpointWillChange,
   setResizeWillChange,
 } from './domTargets';
 import type { PointerMode } from './state-machine';
@@ -18,6 +19,11 @@ export function hideMarqueeElement(el: HTMLElement | null): void {
 export function restoreLineEndpointDom(mode: LineEndpointPointerMode): void {
   applyLineGeometry(mode.el, mode.lineEls, mode.start);
   moveLineEndpointHandle(mode.handleEl, mode.endpoint, mode.start);
+  clearLineEndpointWillChange(mode);
+}
+
+export function clearLineEndpointWillChange(mode: LineEndpointPointerMode): void {
+  setLineEndpointWillChange(mode.el, mode.handleEl, false);
 }
 
 export function clearResizeWillChange(mode: ResizePointerMode): void {

@@ -48,12 +48,14 @@ import {
   resizeTargetElements,
   setAdornmentVisibility,
   setDragWillChange,
+  setLineEndpointWillChange,
   setResizeWillChange,
   setWorldWillChange,
 } from './domTargets';
 import { panCameraByWheel, zoomCameraByWheel } from './wheelCamera';
 import {
   clearResizeWillChange,
+  clearLineEndpointWillChange,
   hideMarqueeElement,
   restoreLineEndpointDom,
   restoreResizeDom,
@@ -282,6 +284,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       if (!targets) return;
       const viewportRect = readViewportRect();
       const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, viewportRect);
+      const handleEl = e.currentTarget instanceof HTMLElement ? e.currentTarget : null;
+      setLineEndpointWillChange(targets.el, handleEl, true);
       viewportRef.current?.setPointerCapture(e.pointerId);
       modeRef.current = {
         kind: 'lineEndpoint',
@@ -293,7 +297,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         start: { x1: obj.x1, y1: obj.y1, x2: obj.x2, y2: obj.y2 },
         el: targets.el,
         lineEls: targets.lineEls,
-        handleEl: e.currentTarget instanceof HTMLElement ? e.currentTarget : null,
+        handleEl,
       };
     },
     [readViewportRect, screenToWorldAt],
@@ -530,6 +534,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
           restoreLineEndpointDom(mode);
           return;
         }
+        clearLineEndpointWillChange(mode);
         flushSync(() => {
           dispatcher.dispatch({
             kind: 'setLineEndpoint',
