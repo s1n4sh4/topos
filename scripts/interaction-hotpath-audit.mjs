@@ -56,8 +56,11 @@ const checks = [
     required: [
       'const targets = collectLineEndpointTargets(worldRef.current, id)',
       'if (!targets) return',
+      'const handleEl = e.currentTarget instanceof HTMLElement ? e.currentTarget : null',
+      'setLineEndpointWillChange(targets.el, handleEl, true)',
       'el: targets.el',
       'lineEls: targets.lineEls',
+      'handleEl',
     ],
     forbidden: [
       { pattern: /\bquerySelector(All)?\s*\(/g, message: 'must collect line endpoint DOM targets through domTargets helpers' },
@@ -105,6 +108,7 @@ const checks = [
       { pattern: /\bset[A-Z][A-Za-z0-9_]*\s*\(/g, message: 'must not call React state setters' },
       { pattern: /\bcommit(Camera|Selection)\s*\(/g, message: 'must not commit React state' },
       { pattern: /\b(beginEdit|endEdit|handleExit)\s*\(/g, message: 'must not transition editor React state' },
+      { pattern: /\bset(LineEndpoint|Resize)WillChange\s*\(/g, message: 'must toggle will-change at interaction boundaries, not per pointermove' },
       { pattern: /\bquerySelector(All)?\s*\(/g, message: 'must not query DOM per pointermove' },
       { pattern: /\bgetBoundingClientRect\s*\(/g, message: 'must not read layout per pointermove' },
       { pattern: /\b(get|has)Attribute\s*\(/g, message: 'must not read DOM attributes per pointermove' },

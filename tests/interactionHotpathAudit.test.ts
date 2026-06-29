@@ -81,6 +81,8 @@ const startLineEndpoint = useCallback(
     if (!targets) return;
     const viewportRect = readViewportRect();
     const { wx, wy } = screenToWorldAt(e.clientX, e.clientY, viewportRect);
+    const handleEl = e.currentTarget instanceof HTMLElement ? e.currentTarget : null;
+    setLineEndpointWillChange(targets.el, handleEl, true);
     modeRef.current = {
       kind: 'lineEndpoint',
       id,
@@ -91,7 +93,7 @@ const startLineEndpoint = useCallback(
       start: { x1: obj.x1, y1: obj.y1, x2: obj.x2, y2: obj.y2 },
       el: targets.el,
       lineEls: targets.lineEls,
-      handleEl: null,
+      handleEl,
     };
   },
   [],
@@ -395,6 +397,14 @@ test('interaction hot-path audit rejects pointermove coordinate helpers without 
   assert.ok(output.includes('must use the cached mode viewport rect for pointermove world coordinates'));
 });
 
+test('interaction hot-path audit rejects will-change toggles inside pointermove', () => {
+  const result = runAudit(sourceForPointerMove(`${validHotPath}\nsetLineEndpointWillChange(mode.el, mode.handleEl, true);`));
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('must toggle will-change at interaction boundaries, not per pointermove'));
+});
+
 test('interaction hot-path audit rejects missing required interaction modes', () => {
   const result = runAudit(sourceForPointerMove(validHotPath.replace("mode.kind === 'lineEndpoint'", "mode.kind === 'ignored'")));
   const output = result.stdout + result.stderr;
@@ -432,6 +442,23 @@ const startLineEndpoint = useCallback(
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('startLineEndpoint is missing required hot-path token: const targets = collectLineEndpointTargets(worldRef.current, id)'));
   assert.ok(output.includes('must collect line endpoint DOM targets through domTargets helpers'));
+});
+
+test('interaction hot-path audit rejects line endpoint resize without boundary will-change setup', () => {
+  const badStartLineEndpoint = validStartLineEndpoint.replace(
+    '    setLineEndpointWillChange(targets.el, handleEl, true);\n',
+    '',
+  );
+  const source = sourceForPointerMove(validHotPath).replace(validStartLineEndpoint, badStartLineEndpoint);
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(
+    output.includes(
+      'startLineEndpoint is missing required hot-path token: setLineEndpointWillChange(targets.el, handleEl, true)',
+    ),
+  );
 });
 
 test('interaction hot-path audit rejects resize DOM queries in the hook', () => {
