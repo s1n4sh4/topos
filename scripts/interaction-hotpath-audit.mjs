@@ -6,6 +6,7 @@ const explicitFile = argValue('--file');
 const interactionFile = explicitFile ?? 'src/interaction/useInteraction.ts';
 const transformFile = argValue('--transform-file') ?? (explicitFile ? interactionFile : 'src/interaction/transformGeometry.ts');
 const domTargetsFile = argValue('--dom-targets-file') ?? (explicitFile ? interactionFile : 'src/interaction/domTargets.ts');
+const wheelCameraFile = argValue('--wheel-camera-file') ?? (explicitFile ? interactionFile : 'src/interaction/wheelCamera.ts');
 const sources = new Map();
 
 const checks = [
@@ -121,12 +122,12 @@ const checks = [
       "addEventListener('wheel', native, { passive: false })",
       "removeEventListener('wheel', native)",
       'e.preventDefault()',
-      'zoomAtCursor',
+      'zoomCameraByWheel',
+      'panCameraByWheel',
       'if (!wheelCommitRef.current) {',
       'readViewportRect()',
       'setWorldWillChange(worldRef.current, true)',
       'viewportPointAt(e.clientX, e.clientY, viewportRectRef.current)',
-      'clampZoom',
       'cameraRef.current = next',
       'applyCameraToDom',
       'setTimeout(() =>',
@@ -153,6 +154,26 @@ const checks = [
         message: 'must enable wheel will-change only when a wheel burst starts',
         countMessage: 'must call setWorldWillChange(worldRef.current, true) exactly once in the wheel region',
       },
+    ],
+  },
+  {
+    name: 'wheelCamera',
+    file: wheelCameraFile,
+    start: 'export function panCameraByWheel(',
+    end: null,
+    required: [
+      'x: camera.x - deltaX',
+      'y: camera.y - deltaY',
+      'export function zoomCameraByWheel(',
+      'zoomAtCursor(',
+      'clampZoom(camera.k * Math.exp(-deltaY * WHEEL_ZOOM_SENSITIVITY))',
+    ],
+    forbidden: [
+      { pattern: /dispatcher\./g, message: 'must not call the command dispatcher' },
+      { pattern: /\bset[A-Z][A-Za-z0-9_]*\s*\(/g, message: 'must not call React state setters' },
+      { pattern: /\b(window|document)\b/g, message: 'must stay DOM-free' },
+      { pattern: /\bquerySelector(All)?\s*\(/g, message: 'must not query DOM' },
+      { pattern: /\bgetBoundingClientRect\s*\(/g, message: 'must not read layout' },
     ],
   },
   {
@@ -319,6 +340,10 @@ function extractRegion(startMarker, endMarker, checkFile = interactionFile) {
   if (start === -1) {
     failures.push(`Missing marker in ${checkFile}: ${startMarker}`);
     return { text: '', offset: 0, source };
+  }
+
+  if (endMarker === null) {
+    return { text: source.slice(start), offset: start, source };
   }
 
   const end = source.indexOf(endMarker, start + startMarker.length);

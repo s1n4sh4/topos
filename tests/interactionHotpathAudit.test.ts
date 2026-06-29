@@ -65,6 +65,8 @@ ${validResizeHandleGeometry}
 function setDragWillChange(): void {}
 
 function isTransformableElement(): void {}
+
+${validWheelCameraHelpers}
 `;
 }
 
@@ -187,14 +189,30 @@ if (!wheelCommitRef.current) {
 }
 const cam = cameraRef.current;
 const next = e.ctrlKey || e.metaKey
-  ? zoomAtCursor(viewportPointAt(e.clientX, e.clientY, viewportRectRef.current), clampZoom(cam.k * 2), cam)
-  : { ...cam, x: cam.x - e.deltaX, y: cam.y - e.deltaY };
+  ? zoomCameraByWheel(cam, viewportPointAt(e.clientX, e.clientY, viewportRectRef.current), e.deltaY)
+  : panCameraByWheel(cam, e.deltaX, e.deltaY);
 cameraRef.current = next;
 applyCameraToDom(worldRef.current, next);
 if (wheelCommitRef.current) clearTimeout(wheelCommitRef.current);
 wheelCommitRef.current = setTimeout(() => {
   commitCamera(cameraRef.current);
 }, WHEEL_COMMIT_DELAY);
+`;
+
+const validWheelCameraHelpers = `
+export const WHEEL_ZOOM_SENSITIVITY = 0.0015;
+
+export function panCameraByWheel(camera: Camera, deltaX: number, deltaY: number): Camera {
+  return { ...camera, x: camera.x - deltaX, y: camera.y - deltaY };
+}
+
+export function zoomCameraByWheel(camera: Camera, cursor: ScreenPoint, deltaY: number): Camera {
+  return zoomAtCursor(
+    cursor,
+    clampZoom(camera.k * Math.exp(-deltaY * WHEEL_ZOOM_SENSITIVITY)),
+    camera,
+  );
+}
 `;
 
 const validCollectTargets = `
@@ -472,6 +490,21 @@ test('interaction hot-path audit rejects wheel will-change writes outside burst 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('must call setWorldWillChange(worldRef.current, true) exactly once in the wheel region'));
   assert.ok(output.includes('must enable wheel will-change only when a wheel burst starts'));
+});
+
+test('interaction hot-path audit rejects DOM reads in wheel camera math helpers', () => {
+  const badWheelCameraHelpers = validWheelCameraHelpers.replace(
+    'return zoomAtCursor(',
+    'document.body.getBoundingClientRect();\n  return zoomAtCursor(',
+  );
+  const source = sourceForPointerMove(validHotPath).replace(validWheelCameraHelpers, badWheelCameraHelpers);
+  const result = runAudit(source);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('wheelCamera'));
+  assert.ok(output.includes('must stay DOM-free'));
+  assert.ok(output.includes('must not read layout'));
 });
 
 test('interaction hot-path audit rejects per-selected-id DOM queries at drag start', () => {

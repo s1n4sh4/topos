@@ -6,12 +6,10 @@ import type { Id, Obj, Snapshot } from '../model/types';
 import type { Camera, ScreenPoint, ScreenRect } from '../camera/types';
 import { IDENTITY_CAMERA } from '../camera/types';
 import {
-  clampZoom,
   screenToWorld,
   viewportCenterWorld,
   viewportLocalPoint,
   viewportPointToWorld,
-  zoomAtCursor,
 } from '../camera/transform';
 import { textDocFromString } from '../model/textContent';
 import {
@@ -54,6 +52,7 @@ import {
   setResizeWillChange,
   setWorldWillChange,
 } from './domTargets';
+import { panCameraByWheel, zoomCameraByWheel } from './wheelCamera';
 
 const DRAG_THRESHOLD = 3; // world px — a click smaller than this is not a drag
 const MARQUEE_CLICK_THRESHOLD = 3; // screen px — empty click, not box-select
@@ -615,12 +614,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
       const cam = cameraRef.current;
       const next = e.ctrlKey || e.metaKey
-        ? zoomAtCursor(
-            viewportPointAt(e.clientX, e.clientY, viewportRectRef.current),
-            clampZoom(cam.k * Math.exp(-e.deltaY * 0.0015)),
-            cam,
-          )
-        : { ...cam, x: cam.x - e.deltaX, y: cam.y - e.deltaY };
+        ? zoomCameraByWheel(cam, viewportPointAt(e.clientX, e.clientY, viewportRectRef.current), e.deltaY)
+        : panCameraByWheel(cam, e.deltaX, e.deltaY);
 
       cameraRef.current = next;
       applyCameraToDom(worldRef.current, next);
