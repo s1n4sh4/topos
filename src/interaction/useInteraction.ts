@@ -13,15 +13,14 @@ import { textDocFromString } from '../model/textContent';
 import {
   LEGACY_OBJECT_CLIPBOARD_MIME,
   OBJECT_CLIPBOARD_MIME,
-  cloneObjectsForPasteAt,
   objectClipboardPlainText,
-  parseObjectClipboard,
   readObjectClipboardPayload,
   selectedObjectsForClipboard,
   serializeObjectClipboard,
 } from './objectClipboard';
+import { pasteClipboardIntent, pasteCommandPlan } from './clipboardPastePlan';
 import { objectDragStartIntent } from './objectDragStart';
-import { sameSelection, selectByMarquee, selectOne } from './selection';
+import { sameSelection, selectByMarquee } from './selection';
 import {
   IDLE,
   type LineEndpoint,
@@ -728,33 +727,16 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
     const onPaste = (e: ClipboardEvent): void => {
       if (modeRef.current.kind === 'editing' || isEditableTarget(e.target)) return;
-      const copiedObjects = parseObjectClipboard(readObjectClipboardPayload(e.clipboardData));
-      if (copiedObjects && copiedObjects.length > 0) {
-        e.preventDefault();
-        const pasted = cloneObjectsForPasteAt(copiedObjects, pasteWorldAnchor());
-        if (pasted.length === 0) return;
-        dispatcher.dispatch({ kind: 'addObjects', objs: pasted });
-        commitSelection(new Set(pasted.map((obj) => obj.id)));
-        return;
-      }
-
-      const text = e.clipboardData?.getData('text/plain') ?? '';
-      if (text.trim() === '') return;
+      const intent = pasteClipboardIntent(
+        readObjectClipboardPayload(e.clipboardData),
+        e.clipboardData?.getData('text/plain') ?? '',
+      );
+      if (!intent) return;
       e.preventDefault();
-      const { wx, wy } = pasteWorldAnchor();
-      const id = nanoid();
-      dispatcher.dispatch({
-        kind: 'addObject',
-        obj: {
-          id,
-          type: 'text',
-          x: wx,
-          y: wy,
-          w: PASTE_TEXT_WIDTH,
-          content: textDocFromString(text),
-        },
-      });
-      commitSelection(selectOne(id));
+      const plan = pasteCommandPlan(intent, pasteWorldAnchor(), nanoid(), PASTE_TEXT_WIDTH);
+      if (!plan) return;
+      dispatcher.dispatch(plan.command);
+      commitSelection(new Set(plan.selectIds));
     };
 
     window.addEventListener('copy', onCopy);
