@@ -5,6 +5,7 @@ import process from 'node:process';
 const explicitFile = argValue('--file');
 const interactionFile = explicitFile ?? 'src/interaction/useInteraction.ts';
 const transformFile = argValue('--transform-file') ?? (explicitFile ? interactionFile : 'src/interaction/transformGeometry.ts');
+const domTargetsFile = argValue('--dom-targets-file') ?? (explicitFile ? interactionFile : 'src/interaction/domTargets.ts');
 const sources = new Map();
 
 const checks = [
@@ -20,7 +21,7 @@ const checks = [
       'commitSelection(selectOne(id))',
       'const viewportRect = readViewportRect()',
       'screenToWorldAt(clientSx, clientSy, viewportRect)',
-      'const targets = collectDragTargets(ids)',
+      'const targets = collectDragTargets(worldRef.current, ids)',
     ],
     forbidden: [],
     ordered: [
@@ -36,7 +37,7 @@ const checks = [
       },
       {
         before: 'commitSelection(selectOne(id))',
-        after: 'const targets = collectDragTargets(ids)',
+        after: 'const targets = collectDragTargets(worldRef.current, ids)',
         message: 'must commit the new solo selection before collecting drag targets',
       },
     ],
@@ -116,7 +117,8 @@ const checks = [
   },
   {
     name: 'collectDragTargets',
-    start: 'function collectDragTargets(ids: Id[]): DragTarget[] {',
+    file: domTargetsFile,
+    start: 'function collectDragTargets(world: HTMLElement | null, ids: Id[]): DragTarget[] {',
     end: 'function collectAdornmentEls(',
     required: [
       'if (ids.length === 1)',
@@ -151,6 +153,7 @@ const checks = [
   },
   {
     name: 'collectResizeHandleTargets',
+    file: domTargetsFile,
     start: 'function collectResizeHandleTargets(',
     end: 'function resizeHandleFromAttribute(',
     required: [
@@ -163,6 +166,7 @@ const checks = [
   },
   {
     name: 'applyResizeHandlesGeometry',
+    file: domTargetsFile,
     start: 'function applyResizeHandlesGeometry(',
     end: 'function isTransformableElement(',
     required: [

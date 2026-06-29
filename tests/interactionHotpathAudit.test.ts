@@ -81,7 +81,7 @@ const onPointerDown = useCallback(
         }
         commitSelection(selectOne(id));
       }
-      const targets = collectDragTargets(ids);
+      const targets = collectDragTargets(worldRef.current, ids);
       const viewportRect = readViewportRect();
       const { wx, wy } = screenToWorldAt(clientSx, clientSy, viewportRect);
       modeRef.current = { kind: 'drag', startWx: wx, startWy: wy, viewportRect, ids, targets };
@@ -139,8 +139,7 @@ wheelCommitRef.current = setTimeout(() => {
 `;
 
 const validCollectTargets = `
-function collectDragTargets(ids: Id[]): DragTarget[] {
-  const world = worldRef.current;
+function collectDragTargets(world: HTMLElement | null, ids: Id[]): DragTarget[] {
   if (!world) return [];
 
   if (ids.length === 1) {
@@ -290,7 +289,7 @@ const onPointerDown = useCallback(
     if (id) {
       const sel = selectionRef.current;
       const ids = sel.has(id) ? [...sel] : [id];
-      const targets = collectDragTargets(ids);
+      const targets = collectDragTargets(worldRef.current, ids);
       if (!sel.has(id)) {
         commitSelection(selectOne(id));
       }
@@ -343,8 +342,7 @@ test('interaction hot-path audit rejects per-selected-id DOM queries at drag sta
   const source = sourceForPointerMove(validHotPath).replace(
     validCollectTargets,
     `
-function collectDragTargets(ids: Id[]): DragTarget[] {
-  const world = worldRef.current;
+function collectDragTargets(world: HTMLElement | null, ids: Id[]): DragTarget[] {
   if (!world) return [];
   const targets: DragTarget[] = [];
   for (const id of ids) {
@@ -369,8 +367,7 @@ test('interaction hot-path audit rejects drag collection without adornments', ()
   const source = sourceForPointerMove(validHotPath).replace(
     validCollectTargets,
     `
-function collectDragTargets(ids: Id[]): DragTarget[] {
-  const world = worldRef.current;
+function collectDragTargets(world: HTMLElement | null, ids: Id[]): DragTarget[] {
   if (!world) return [];
 
   if (ids.length === 1) {
