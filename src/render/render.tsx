@@ -2,7 +2,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, 
 import type { Id, Obj, Snapshot } from '../model/types';
 import { textContentToHtml, hydrateMath } from './textHtml';
 import { KaTeXView } from './KaTeXView';
-import { setMeasuredSize } from '../geometry/measure';
+import { clearMeasuredSize, setMeasuredSize } from '../geometry/measure';
 
 // Pure render: a function of (snapshot, selection) -> DOM/SVG. No camera read
 // (objects live in world coords inside the .world div, which carries the camera
@@ -144,11 +144,16 @@ function TextView({ obj, selected }: { obj: Extract<Obj, { type: 'text' }>; sele
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = (): void => setMeasuredSize(obj.id, { w: el.offsetWidth, h: el.offsetHeight });
+    const measure = (): void => {
+      setMeasuredSize(obj.id, { w: el.offsetWidth, h: el.offsetHeight });
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      clearMeasuredSize(obj.id);
+    };
   }, [obj.id]);
   return (
     <div
@@ -184,11 +189,16 @@ function FormulaView({ obj, selected }: { obj: Extract<Obj, { type: 'formula' }>
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = (): void => setMeasuredSize(obj.id, { w: el.offsetWidth, h: el.offsetHeight });
+    const measure = (): void => {
+      setMeasuredSize(obj.id, { w: el.offsetWidth, h: el.offsetHeight });
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      clearMeasuredSize(obj.id);
+    };
   }, [obj.id]);
   return (
     <div
