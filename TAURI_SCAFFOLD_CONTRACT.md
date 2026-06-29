@@ -29,7 +29,11 @@ Dry-run, apply mode, and apply-preflight validate each template file's planned
 `requiredTokens` before scaffold writes. Apply mode and apply-preflight also
 reject any planned Tauri package or script entry that already exists in
 `package.json` before scaffold apply, even when the existing value matches the
-plan.
+plan. Apply mode and apply-preflight also require the plan to remain
+approval-required, to name `npm run tauri:approval:gate` as the final approval
+gate, to list that gate in `preApprovalGates`, and to keep the first three
+post-approval runbook steps as approval-ready, apply-preflight, and the
+tokenized scaffold apply command.
 `TAURI_SCAFFOLD_APPROVAL.md` is the human review checklist for the same
 dependency boundary, and `npm run tauri:scaffold:plan` verifies that it stays
 aligned with the planned packages, scaffold files, commands, smoke scope,

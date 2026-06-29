@@ -107,7 +107,8 @@ note so a non-apply or stale apply branch cannot be mistaken for a scaffold
 write target.
 `npm run tauri:approval:gate` must pass from
 `codex/tauri-scaffold-real-materialization` before approval is granted. It must
-run `npm run tauri:gate` first, then `npm run tauri:approval:decision`.
+run `npm run tauri:gate` first, then `npm run tauri:approval:decision:json`,
+then `npm run tauri:approval:decision`.
 `npm run tauri:approval:decision` must pass from
 `codex/tauri-scaffold-real-materialization` before approval is granted, and its
 read-only guard must report unchanged `git status`, git branch and HEAD refs,
@@ -134,6 +135,11 @@ clean worktree, absent `src-tauri/`, and pre-scaffold approval boundary without
 writing files.
 Then use `npm run tauri:scaffold:apply-preflight` to check that branch and
 clean-worktree boundary without writing files or requiring the approval token.
+Apply-preflight and apply both also reject the command if
+`TAURI_SCAFFOLD_PLAN.json` no longer keeps `approvalRequired` true, names
+`npm run tauri:approval:gate` as the approval gate, lists that gate in
+`preApprovalGates`, and starts the post-approval runbook with approval-ready,
+apply-preflight, and the tokenized scaffold apply command.
 
 Then run `npm install` so `package-lock.json` records the approved
 `@tauri-apps/api`, `@tauri-apps/plugin-dialog`, and `@tauri-apps/cli` entries in

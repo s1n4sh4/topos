@@ -172,7 +172,10 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   scaffold files or planned package entries exist, the dry-run also rejects
   drift from the templates and planned package values. `--list` is a read-only
   destination inventory mode and must not be combined with `--apply` or
-  `--check-apply-target`.
+  `--check-apply-target`. Apply mode and apply-preflight also reject scaffold
+  writes when `approvalRequired`, `approvalGateCommand`, `preApprovalGates`, or
+  the first three post-approval runbook steps no longer match the checked
+  approval flow.
 - `npm run tauri:approval:status` reports whether the current tree is still at
   the pre-scaffold approval boundary or already contains the real scaffold. In
   pre-scaffold mode it rejects planned Tauri packages, planned Tauri scripts,
@@ -236,7 +239,8 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   `codex/tauri-scaffold-real-materialization`. The approval-ready step checks
   the exact apply branch, clean worktree, absent `src-tauri/`, and pre-scaffold
   approval boundary without writing files; the preflight step checks the target
-  branch and clean worktree before the approval-token apply command.
+  branch, clean worktree, final approval gate coverage, and tokenized apply
+  runbook before the approval-token apply command.
 - `npm run tauri:gate` is the promotion gate. It runs the issue registry gate,
   browser smoke manifest, required scenario, template, and verified-result
   checks, then scaffold approval status, scaffold plan, template, materialize

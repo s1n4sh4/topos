@@ -42,7 +42,15 @@ function writePlan(root: string, overrides: Record<string, unknown> = {}): void 
     JSON.stringify(
       {
         schemaVersion: 1,
+        approvalRequired: true,
+        approvalGateCommand: 'npm run tauri:approval:gate',
         applyBranchName: 'codex/tauri-scaffold-real-materialization',
+        preApprovalGates: ['npm run tauri:approval:gate'],
+        postApprovalRunbook: [
+          'npm run tauri:approval:ready',
+          'npm run tauri:scaffold:apply-preflight',
+          'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
+        ],
         scaffoldFiles: [
           {
             path: 'src-tauri/Cargo.toml',
@@ -360,6 +368,54 @@ test('Tauri scaffold materialize apply preflight refuses pre-existing planned pa
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('planned package entry already exists before scaffold apply: dependencies.@tauri-apps/api'));
   assert.equal(existsSync(join(root, 'out/src-tauri/Cargo.toml')), false);
+});
+
+test('Tauri scaffold materialize apply preflight rejects missing final approval gate coverage', () => {
+  const root = createFixture('apply-preflight-missing-approval-gate');
+  writePlan(root, {
+    approvalGateCommand: 'npm run missing:approval:gate',
+    preApprovalGates: ['npm run tauri:gate'],
+  });
+  writeTemplates(root);
+  writePackage(root);
+  commitTargetPackage(root);
+
+  const result = runMaterialize(['--target', 'out', '--check-apply-target'], root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('approvalGateCommand must be npm run tauri:approval:gate before scaffold apply'));
+  assert.ok(output.includes('preApprovalGates must include npm run tauri:approval:gate before scaffold apply'));
+  assert.equal(existsSync(join(root, 'out/src-tauri/Cargo.toml')), false);
+  assert.equal(readFileSync(join(root, 'out/package.json'), 'utf8').includes('"@tauri-apps/api"'), false);
+});
+
+test('Tauri scaffold materialize apply rejects post-approval runbook apply command drift', () => {
+  const root = createFixture('apply-runbook-command-drift');
+  writePlan(root, {
+    postApprovalRunbook: [
+      'npm run tauri:approval:ready',
+      'npm run tauri:scaffold:apply-preflight',
+      'npm run tauri:scaffold:materialize -- --apply',
+    ],
+  });
+  writeTemplates(root);
+  writePackage(root);
+
+  const result = runMaterialize(
+    ['--target', 'out', '--apply', '--approval-token', 'APPLY_TAURI_SCAFFOLD'],
+    root,
+  );
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(
+    output.includes(
+      'postApprovalRunbook[2] must be npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD before scaffold apply',
+    ),
+  );
+  assert.equal(existsSync(join(root, 'out/src-tauri/Cargo.toml')), false);
+  assert.equal(readFileSync(join(root, 'out/package.json'), 'utf8').includes('"@tauri-apps/api"'), false);
 });
 
 test('Tauri scaffold materialize rejects combining apply and apply preflight', () => {

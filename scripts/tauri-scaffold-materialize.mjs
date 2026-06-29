@@ -13,6 +13,12 @@ const shouldCheckApplyTarget = process.argv.includes('--check-apply-target');
 const shouldList = process.argv.includes('--list');
 const approvalToken = getArgValue('--approval-token');
 const requiredApprovalToken = 'APPLY_TAURI_SCAFFOLD';
+const requiredApprovalGateCommand = 'npm run tauri:approval:gate';
+const requiredPostApprovalRunbookPrefix = [
+  'npm run tauri:approval:ready',
+  'npm run tauri:scaffold:apply-preflight',
+  `npm run tauri:scaffold:materialize -- --apply --approval-token ${requiredApprovalToken}`,
+];
 const failures = [];
 const passes = [];
 
@@ -253,6 +259,9 @@ function applyRows(rows, packageRows, packageJson) {
 }
 
 function checkApplyReadiness(rows, packageRows, packageJson) {
+  checkApprovalApplyContract(plan);
+  if (failures.length > 0) return;
+
   const applyBranchName = isNonEmptyString(plan?.applyBranchName)
     ? plan.applyBranchName
     : null;
@@ -268,6 +277,41 @@ function checkApplyReadiness(rows, packageRows, packageJson) {
   }
 
   checkPackageApplyBoundary(packageJson, packageRows);
+}
+
+function checkApprovalApplyContract(value) {
+  if (!isRecord(value)) return;
+
+  if (value.approvalRequired === true) {
+    pass('approvalRequired remains true before scaffold apply');
+  } else {
+    fail('approvalRequired must remain true before scaffold apply');
+  }
+
+  if (value.approvalGateCommand === requiredApprovalGateCommand) {
+    pass(`approval gate command required before scaffold apply: ${requiredApprovalGateCommand}`);
+  } else {
+    fail(`approvalGateCommand must be ${requiredApprovalGateCommand} before scaffold apply`);
+  }
+
+  if (Array.isArray(value.preApprovalGates) && value.preApprovalGates.includes(requiredApprovalGateCommand)) {
+    pass(`preApprovalGates include approval gate before scaffold apply: ${requiredApprovalGateCommand}`);
+  } else {
+    fail(`preApprovalGates must include ${requiredApprovalGateCommand} before scaffold apply`);
+  }
+
+  if (!Array.isArray(value.postApprovalRunbook)) {
+    fail('postApprovalRunbook must list the checked post-approval scaffold steps before scaffold apply');
+    return;
+  }
+
+  for (const [index, expected] of requiredPostApprovalRunbookPrefix.entries()) {
+    if (value.postApprovalRunbook[index] === expected) {
+      pass(`post-approval apply runbook step ${index + 1}: ${expected}`);
+    } else {
+      fail(`postApprovalRunbook[${index}] must be ${expected} before scaffold apply`);
+    }
+  }
 }
 
 function checkGitApplyBoundary(applyBranchName) {
