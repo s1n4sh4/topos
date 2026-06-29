@@ -82,6 +82,7 @@ Run these before applying the scaffold:
 - `npm run tauri:smoke:template`
 - `npm run tauri:readiness`
 - `npm run tauri:gate`
+- `npm run tauri:approval:gate`
 
 The dry-run must report no existing `src-tauri/` destination files and no
 premature Tauri package entries before approval.

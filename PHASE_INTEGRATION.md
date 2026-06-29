@@ -366,8 +366,9 @@ Merge only one verified capability at a time:
 
 - `codex/tauri-scaffold-real-materialization`, after explicitly approving
   `TAURI_SCAFFOLD_APPROVAL.md`. This is the exact apply branch named in
-  `TAURI_SCAFFOLD_PLAN.json`; `npm run tauri:approval:decision` is only the
-  read-only go/no-go check before approval. If approved, run
+  `TAURI_SCAFFOLD_PLAN.json`; `npm run tauri:approval:gate` is the final
+  read-only pre-approval gate and currently passes on this branch. If approved,
+  run
   `npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD`,
   `npm install`, `npm run tauri:readiness`, `npm run tauri:gate`,
   `npm run tauri:dev`, and desktop smoke result validation; it is expected to

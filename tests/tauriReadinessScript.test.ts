@@ -290,7 +290,7 @@ function writeScaffoldPlan(root: string, overrides: Record<string, unknown>): vo
         approvalDecisionJsonCommand: 'npm run tauri:approval:decision:json',
         approvalGateCommand: 'npm run tauri:approval:gate',
         applyBranchName: 'codex/tauri-scaffold-real-materialization',
-        preApprovalGates: ['npm run tauri:readiness', 'npm run tauri:gate'],
+        preApprovalGates: ['npm run tauri:readiness', 'npm run tauri:gate', 'npm run tauri:approval:gate'],
         postApprovalRunbook: [
           'npm run tauri:approval:ready',
           'npm run tauri:scaffold:apply-preflight',

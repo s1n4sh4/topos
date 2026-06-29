@@ -22,7 +22,8 @@
     "npm run tauri:smoke:required",
     "npm run tauri:smoke:template",
     "npm run tauri:readiness",
-    "npm run tauri:gate"
+    "npm run tauri:gate",
+    "npm run tauri:approval:gate"
   ],
   "postApprovalRunbook": [
     "npm run tauri:approval:ready",

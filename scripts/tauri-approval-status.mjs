@@ -129,6 +129,7 @@ function validatePlan(value) {
 
   if (isStringArray(value.preApprovalGates) && value.preApprovalGates.length > 0) {
     pass(`pre-approval gates: ${value.preApprovalGates.length}`);
+    validateApprovalGateListed(value);
   } else {
     fail('preApprovalGates must be a non-empty string array');
   }
@@ -152,6 +153,18 @@ function validateNpmRunCommand(value, label) {
     pass(`${label} npm script: ${scriptName}`);
   } else {
     fail(`${label} must be an npm run command`);
+  }
+}
+
+function validateApprovalGateListed(value) {
+  if (typeof value.approvalGateCommand !== 'string') {
+    return;
+  }
+
+  if (value.preApprovalGates.includes(value.approvalGateCommand)) {
+    pass(`pre-approval gates include approval gate: ${value.approvalGateCommand}`);
+  } else {
+    fail(`preApprovalGates must include approvalGateCommand: ${value.approvalGateCommand}`);
   }
 }
 

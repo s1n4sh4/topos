@@ -112,6 +112,7 @@ function validatePlan(plan) {
   validateNpmRunCommand(plan.approvalGateCommand, 'approvalGateCommand');
   requireString(plan.applyBranchName, 'applyBranchName');
   requireStringArray(plan.preApprovalGates, 'preApprovalGates');
+  validatePreApprovalGates(plan);
   requireStringArray(plan.postApprovalRunbook, 'postApprovalRunbook');
   validatePostApprovalRunbook(plan.postApprovalRunbook);
   validatePackageChanges(plan.packageChanges);
@@ -131,6 +132,18 @@ function validateNpmRunCommand(value, label) {
     pass(`${label} npm script: ${scriptName}`);
   } else {
     fail(`${label} must be an npm run command`);
+  }
+}
+
+function validatePreApprovalGates(plan) {
+  if (!isStringArray(plan?.preApprovalGates) || typeof plan.approvalGateCommand !== 'string') {
+    return;
+  }
+
+  if (plan.preApprovalGates.includes(plan.approvalGateCommand)) {
+    pass(`preApprovalGates includes approvalGateCommand: ${plan.approvalGateCommand}`);
+  } else {
+    fail(`preApprovalGates must include approvalGateCommand: ${plan.approvalGateCommand}`);
   }
 }
 
