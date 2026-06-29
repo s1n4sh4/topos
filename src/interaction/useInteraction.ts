@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { nanoid } from 'nanoid';
 import type { CommandDispatcher } from '../commands/dispatch';
-import type { Id, Obj, Snapshot } from '../model/types';
+import type { Id, Snapshot } from '../model/types';
 import type { Camera, ScreenPoint, ScreenRect } from '../camera/types';
 import { IDENTITY_CAMERA } from '../camera/types';
 import {
@@ -13,12 +13,10 @@ import { textDocFromString } from '../model/textContent';
 import {
   LEGACY_OBJECT_CLIPBOARD_MIME,
   OBJECT_CLIPBOARD_MIME,
-  objectClipboardPlainText,
   readObjectClipboardPayload,
-  selectedObjectsForClipboard,
-  serializeObjectClipboard,
 } from './objectClipboard';
 import { pasteClipboardIntent, pasteCommandPlan } from './clipboardPastePlan';
+import { clipboardWritePlan, cutCommandFromClipboardWritePlan } from './clipboardWritePlan';
 import { objectDragStartIntent } from './objectDragStart';
 import { sameSelection, selectByMarquee } from './selection';
 import {
@@ -701,17 +699,16 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   // Editors keep their native clipboard behavior. The canvas path owns selected
   // model objects first, then falls back to plain text paste.
   useEffect(() => {
-    const writeSelectedObjects = (e: ClipboardEvent): Obj[] | null => {
+    const writeSelectedObjects = (e: ClipboardEvent): ReturnType<typeof clipboardWritePlan> => {
       if (modeRef.current.kind === 'editing' || isEditableTarget(e.target)) return null;
       if (selectionRef.current.size === 0 || !e.clipboardData) return null;
-      const objects = selectedObjectsForClipboard(snapshotRef.current, selectionRef.current);
-      if (objects.length === 0) return null;
+      const plan = clipboardWritePlan(snapshotRef.current, selectionRef.current);
+      if (!plan) return null;
       e.preventDefault();
-      const payload = serializeObjectClipboard(objects);
-      e.clipboardData.setData(OBJECT_CLIPBOARD_MIME, payload);
-      e.clipboardData.setData(LEGACY_OBJECT_CLIPBOARD_MIME, payload);
-      e.clipboardData.setData('text/plain', objectClipboardPlainText(objects));
-      return objects;
+      e.clipboardData.setData(OBJECT_CLIPBOARD_MIME, plan.payload);
+      e.clipboardData.setData(LEGACY_OBJECT_CLIPBOARD_MIME, plan.payload);
+      e.clipboardData.setData('text/plain', plan.plainText);
+      return plan;
     };
 
     const onCopy = (e: ClipboardEvent): void => {
@@ -719,9 +716,9 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     };
 
     const onCut = (e: ClipboardEvent): void => {
-      const objects = writeSelectedObjects(e);
-      if (!objects) return;
-      dispatcher.dispatch({ kind: 'removeObjects', ids: objects.map((obj) => obj.id) });
+      const plan = writeSelectedObjects(e);
+      if (!plan) return;
+      dispatcher.dispatch(cutCommandFromClipboardWritePlan(plan));
       commitSelection(new Set());
     };
 
