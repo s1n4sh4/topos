@@ -76,8 +76,14 @@ import {
   marqueeViewportBox,
   marqueeWorldRect,
 } from './marqueeSelection';
+import {
+  WHEEL_COMMIT_DELAY,
+  cancelWheelBurstCommit,
+  isWheelBurstStart,
+  scheduleWheelBurstCommit,
+  type WheelBurstCommitRef,
+} from './wheelBurstCommit';
 
-const WHEEL_COMMIT_DELAY = 100; // ms — collapse a wheel burst into one React commit
 const PASTE_TEXT_WIDTH = 300;
 
 function fallbackViewportRect(): ScreenRect {
@@ -124,7 +130,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const marqueeRef = useRef<HTMLDivElement>(null);
-  const wheelCommitRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wheelCommitRef = useRef<WheelBurstCommitRef<ReturnType<typeof setTimeout>>>({ current: null });
   const commitEditRef = useRef<(() => void) | null>(null);
 
   selectionRef.current = selection;
@@ -593,7 +599,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
     const native = (e: WheelEvent): void => {
       e.preventDefault();
       if (modeRef.current.kind !== 'idle') return;
-      if (!wheelCommitRef.current) {
+      if (isWheelBurstStart(wheelCommitRef.current)) {
         readViewportRect();
         setWorldWillChange(worldRef.current, true);
       }
@@ -606,22 +612,24 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       cameraRef.current = next;
       applyCameraToDom(worldRef.current, next);
 
-      if (wheelCommitRef.current) clearTimeout(wheelCommitRef.current);
-      wheelCommitRef.current = setTimeout(() => {
-        wheelCommitRef.current = null;
-        setWorldWillChange(worldRef.current, false);
-        commitCamera(cameraRef.current);
-      }, WHEEL_COMMIT_DELAY);
+      scheduleWheelBurstCommit(
+        wheelCommitRef.current,
+        setTimeout,
+        clearTimeout,
+        () => {
+          setWorldWillChange(worldRef.current, false);
+          commitCamera(cameraRef.current);
+        },
+        WHEEL_COMMIT_DELAY,
+      );
     };
 
     vp.addEventListener('wheel', native, { passive: false });
     return () => {
       vp.removeEventListener('wheel', native);
-      if (wheelCommitRef.current) {
-        clearTimeout(wheelCommitRef.current);
-        wheelCommitRef.current = null;
+      cancelWheelBurstCommit(wheelCommitRef.current, clearTimeout, () => {
         setWorldWillChange(worldRef.current, false);
-      }
+      });
     };
   }, [commitCamera, readViewportRect, viewportPointAt]);
 

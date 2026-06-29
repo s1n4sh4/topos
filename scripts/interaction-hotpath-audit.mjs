@@ -7,6 +7,7 @@ const interactionFile = explicitFile ?? 'src/interaction/useInteraction.ts';
 const transformFile = argValue('--transform-file') ?? (explicitFile ? interactionFile : 'src/interaction/transformGeometry.ts');
 const domTargetsFile = argValue('--dom-targets-file') ?? (explicitFile ? interactionFile : 'src/interaction/domTargets.ts');
 const wheelCameraFile = argValue('--wheel-camera-file') ?? (explicitFile ? interactionFile : 'src/interaction/wheelCamera.ts');
+const wheelBurstFile = argValue('--wheel-burst-file') ?? (explicitFile ? interactionFile : 'src/interaction/wheelBurstCommit.ts');
 const sources = new Map();
 
 const checks = [
@@ -129,14 +130,18 @@ const checks = [
       'e.preventDefault()',
       'zoomCameraByWheel',
       'panCameraByWheel',
-      'if (!wheelCommitRef.current) {',
+      'isWheelBurstStart(wheelCommitRef.current)',
       'readViewportRect()',
       'setWorldWillChange(worldRef.current, true)',
       'viewportPointAt(e.clientX, e.clientY, viewportRectRef.current)',
       'cameraRef.current = next',
       'applyCameraToDom',
-      'setTimeout(() =>',
+      'scheduleWheelBurstCommit(',
+      'setTimeout',
+      'clearTimeout',
+      'WHEEL_COMMIT_DELAY',
       'commitCamera(cameraRef.current)',
+      'cancelWheelBurstCommit(wheelCommitRef.current, clearTimeout',
     ],
     forbidden: [
       { pattern: /dispatcher\./g, message: 'must not call the command dispatcher' },
@@ -147,18 +152,42 @@ const checks = [
     ],
     scopedCommit: {
       pattern: /\bcommitCamera\s*\(/g,
-      start: 'setTimeout(() => {',
-      end: '}, WHEEL_COMMIT_DELAY);',
+      start: 'scheduleWheelBurstCommit(',
+      end: 'WHEEL_COMMIT_DELAY,',
       message: 'must commit React state only inside the wheel burst timeout',
     },
     scopedCalls: [
       {
         pattern: /\bsetWorldWillChange\s*\(\s*worldRef\.current\s*,\s*true\s*\)/g,
-        start: 'if (!wheelCommitRef.current) {',
+        start: 'if (isWheelBurstStart(wheelCommitRef.current)) {',
         end: 'const cam = cameraRef.current;',
         message: 'must enable wheel will-change only when a wheel burst starts',
         countMessage: 'must call setWorldWillChange(worldRef.current, true) exactly once in the wheel region',
       },
+    ],
+  },
+  {
+    name: 'wheelBurstCommit',
+    file: wheelBurstFile,
+    start: 'export function isWheelBurstStart',
+    end: null,
+    required: [
+      'return ref.current === null',
+      'export function scheduleWheelBurstCommit',
+      'if (ref.current !== null) clear(ref.current)',
+      'ref.current = schedule(() =>',
+      'ref.current = null',
+      'onCommit()',
+      'export function cancelWheelBurstCommit',
+      'onCancel()',
+    ],
+    forbidden: [
+      { pattern: /dispatcher\./g, message: 'must not call the command dispatcher' },
+      { pattern: /\bset[A-Z][A-Za-z0-9_]*\s*\(/g, message: 'must not call React state setters' },
+      { pattern: /\bcommit(Camera|Selection)\s*\(/g, message: 'must not commit React state directly' },
+      { pattern: /\b(window|document)\b/g, message: 'must stay DOM-free' },
+      { pattern: /\bquerySelector(All)?\s*\(/g, message: 'must not query DOM' },
+      { pattern: /\bgetBoundingClientRect\s*\(/g, message: 'must not read layout' },
     ],
   },
   {

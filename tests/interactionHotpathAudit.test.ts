@@ -67,6 +67,8 @@ function setDragWillChange(): void {}
 function isTransformableElement(): void {}
 
 ${validWheelCameraHelpers}
+
+${validWheelBurstCommitHelpers}
 `;
 }
 
@@ -188,7 +190,7 @@ if (mode.kind === 'resize') {
 
 const validWheelHotPath = `
 e.preventDefault();
-if (!wheelCommitRef.current) {
+if (isWheelBurstStart(wheelCommitRef.current)) {
   readViewportRect();
   setWorldWillChange(worldRef.current, true);
 }
@@ -198,10 +200,16 @@ const next = e.ctrlKey || e.metaKey
   : panCameraByWheel(cam, e.deltaX, e.deltaY);
 cameraRef.current = next;
 applyCameraToDom(worldRef.current, next);
-if (wheelCommitRef.current) clearTimeout(wheelCommitRef.current);
-wheelCommitRef.current = setTimeout(() => {
+scheduleWheelBurstCommit(
+  wheelCommitRef.current,
+  setTimeout,
+  clearTimeout,
+  () => {
   commitCamera(cameraRef.current);
-}, WHEEL_COMMIT_DELAY);
+  },
+  WHEEL_COMMIT_DELAY,
+);
+cancelWheelBurstCommit(wheelCommitRef.current, clearTimeout, () => {});
 `;
 
 const validWheelCameraHelpers = `
@@ -217,6 +225,38 @@ export function zoomCameraByWheel(camera: Camera, cursor: ScreenPoint, deltaY: n
     clampZoom(camera.k * Math.exp(-deltaY * WHEEL_ZOOM_SENSITIVITY)),
     camera,
   );
+}
+`;
+
+const validWheelBurstCommitHelpers = `
+export function isWheelBurstStart<TTimeout>(ref: WheelBurstCommitRef<TTimeout>): boolean {
+  return ref.current === null;
+}
+
+export function scheduleWheelBurstCommit<TTimeout>(
+  ref: WheelBurstCommitRef<TTimeout>,
+  schedule: ScheduleTimeout<TTimeout>,
+  clear: ClearTimeout<TTimeout>,
+  onCommit: () => void,
+  delay = WHEEL_COMMIT_DELAY,
+): void {
+  if (ref.current !== null) clear(ref.current);
+  ref.current = schedule(() => {
+    ref.current = null;
+    onCommit();
+  }, delay);
+}
+
+export function cancelWheelBurstCommit<TTimeout>(
+  ref: WheelBurstCommitRef<TTimeout>,
+  clear: ClearTimeout<TTimeout>,
+  onCancel: () => void,
+): boolean {
+  if (ref.current === null) return false;
+  clear(ref.current);
+  ref.current = null;
+  onCancel();
+  return true;
 }
 `;
 
@@ -465,8 +505,8 @@ const onPointerDown = useCallback(
 
 test('interaction hot-path audit rejects wheel React commits before the burst timeout', () => {
   const badWheelHotPath = validWheelHotPath.replace(
-    'if (wheelCommitRef.current) clearTimeout(wheelCommitRef.current);',
-    'commitCamera(cameraRef.current);\nif (wheelCommitRef.current) clearTimeout(wheelCommitRef.current);',
+    'scheduleWheelBurstCommit(',
+    'commitCamera(cameraRef.current);\nscheduleWheelBurstCommit(',
   );
   const result = runAudit(sourceForPointerMove(`${validHotPath}`, badWheelHotPath));
   const output = result.stdout + result.stderr;
