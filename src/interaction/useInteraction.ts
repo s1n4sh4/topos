@@ -24,6 +24,7 @@ import {
 import {
   applyDragLiveUpdate,
   applyLineEndpointLiveUpdate,
+  applyMarqueeLiveUpdate,
   applyResizeLiveUpdate,
 } from './pointerLiveUpdate';
 import { keyboardKeyDownPlan, keyboardKeyUpPlan } from './keyboardPlan';
@@ -60,7 +61,6 @@ import {
   marqueeClickSelection,
   marqueeHitSelection,
   marqueeStartIntent,
-  marqueeViewportBox,
   marqueeWorldRect,
 } from './marqueeSelection';
 import {
@@ -396,17 +396,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
       if (mode.kind === 'marquee') {
         const { sx, sy } = viewportPointAt(clientSx, clientSy, mode.viewportRect);
-        mode.curSx = sx;
-        mode.curSy = sy;
-        const box = marqueeViewportBox(mode.startSx, mode.startSy, sx, sy);
-        const m = marqueeRef.current;
-        if (m) {
-          m.style.display = 'block';
-          m.style.left = `${box.left}px`;
-          m.style.top = `${box.top}px`;
-          m.style.width = `${box.w}px`;
-          m.style.height = `${box.h}px`;
-        }
+        applyMarqueeLiveUpdate(mode, marqueeRef.current, sx, sy);
         return;
       }
 

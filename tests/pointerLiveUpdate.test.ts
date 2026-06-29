@@ -3,11 +3,14 @@ import * as assert from 'node:assert/strict';
 import {
   applyDragLiveUpdate,
   applyLineEndpointLiveUpdate,
+  applyMarqueeLiveUpdate,
   applyResizeLiveUpdate,
 } from '../src/interaction/pointerLiveUpdate';
 import type { DragPointerMode, LineEndpointPointerMode, ResizePointerMode } from '../src/interaction/pointerCommit';
+import type { MarqueePointerMode } from '../src/interaction/pointerLiveUpdate';
 
 interface FakeStyle {
+  display?: string;
   transform?: string;
   left?: string;
   top?: string;
@@ -49,6 +52,19 @@ function dragMode(targets: DragPointerMode['targets']): DragPointerMode {
   };
 }
 
+function marqueeMode(): MarqueePointerMode {
+  return {
+    kind: 'marquee',
+    startSx: 80,
+    startSy: 120,
+    curSx: 80,
+    curSy: 120,
+    viewportRect: { left: 0, top: 0, width: 300, height: 200 },
+    additive: false,
+    base: new Set(),
+  };
+}
+
 function lineMode(
   el: SVGSVGElement,
   lineEls: SVGLineElement[],
@@ -81,6 +97,24 @@ function resizeMode(el: HTMLElement, handleTargets: ResizePointerMode['handleTar
     handleTargets,
   };
 }
+
+test('applyMarqueeLiveUpdate writes the viewport box and keeps mode coordinates current', () => {
+  const mode = marqueeMode();
+  const marquee = fakeElement();
+
+  const box = applyMarqueeLiveUpdate(mode, marquee as HTMLElement, 35, 160);
+
+  assert.deepEqual(box, { left: 35, top: 120, w: 45, h: 40 });
+  assert.equal(mode.curSx, 35);
+  assert.equal(mode.curSy, 160);
+  assert.deepEqual(marquee.style, {
+    display: 'block',
+    left: '35px',
+    top: '120px',
+    width: '45px',
+    height: '40px',
+  });
+});
 
 test('applyDragLiveUpdate writes cached drag transforms to every target', () => {
   const object = fakeElement();

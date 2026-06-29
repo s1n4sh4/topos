@@ -257,7 +257,7 @@ if (mode.kind === 'pan') {
 }
 if (mode.kind === 'marquee') {
   const { sx, sy } = viewportPointAt(clientSx, clientSy, mode.viewportRect);
-  marqueeRef.current.style.width = '1px';
+  applyMarqueeLiveUpdate(mode, marqueeRef.current, sx, sy);
   return;
 }
 if (mode.kind === 'drag') {
@@ -410,6 +410,25 @@ export function resizeCommit(mode: ResizePointerMode, wx: number, wy: number): R
 `;
 
 const validPointerLiveUpdateHelper = `
+export function applyMarqueeLiveUpdate(
+  mode: MarqueePointerMode,
+  el: HTMLElement | null,
+  sx: number,
+  sy: number,
+): ReturnType<typeof marqueeViewportBox> {
+  mode.curSx = sx;
+  mode.curSy = sy;
+  const box = marqueeViewportBox(mode.startSx, mode.startSy, sx, sy);
+  if (el) {
+    el.style.display = 'block';
+    el.style.left = \`\${box.left}px\`;
+    el.style.top = \`\${box.top}px\`;
+    el.style.width = \`\${box.w}px\`;
+    el.style.height = \`\${box.h}px\`;
+  }
+  return box;
+}
+
 export function applyDragLiveUpdate(mode: DragPointerMode, wx: number, wy: number): void {
   const dx = wx - mode.startWx;
   const dy = wy - mode.startWy;
