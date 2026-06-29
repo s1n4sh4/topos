@@ -46,6 +46,7 @@ function createFixture(name: string): string {
           'tauri:approval:ready': 'node scripts/tauri-approval-status.mjs --require-apply-ready',
           'tauri:approval:decision': 'node scripts/tauri-approval-decision.mjs',
           'tauri:approval:decision:json': 'node scripts/tauri-approval-decision.mjs --json',
+          'tauri:approval:gate': 'npm run tauri:gate && npm run tauri:approval:decision',
           'issues:gate': 'node scripts/issues-gate.mjs',
           'foundation:gate': 'node scripts/foundation-gate.mjs',
           'browser:smoke:manifest': 'node scripts/browser-smoke-manifest.mjs',
@@ -86,6 +87,7 @@ function createFixture(name: string): string {
       'npm run tauri:approval:packet',
       'npm run tauri:approval:decision',
       'npm run tauri:approval:decision:json',
+      'npm run tauri:approval:gate',
       'npm run tauri:approval:ready',
       'npm run tauri:scaffold:apply-preflight',
       'codex/tauri-scaffold-real-materialization',
@@ -108,6 +110,7 @@ function createFixture(name: string): string {
       'npm run tauri:approval:packet',
       'npm run tauri:approval:decision',
       'npm run tauri:approval:decision:json',
+      'npm run tauri:approval:gate',
       'npm run tauri:approval:ready',
       'npm run tauri:smoke:manifest',
       'npm run tauri:smoke:required',
@@ -158,6 +161,7 @@ function createFixture(name: string): string {
       'npm run tauri:approval:packet',
       'npm run tauri:approval:decision',
       'npm run tauri:approval:decision:json',
+      'npm run tauri:approval:gate',
       'npm run tauri:approval:ready',
       'npm run tauri:gate',
       'npm run tauri:smoke:manifest',
@@ -217,6 +221,7 @@ function writePlan(root: string, overrides: Record<string, unknown> = {}): void 
     approvalPacketCommand: 'npm run tauri:approval:packet',
     approvalDecisionCommand: 'npm run tauri:approval:decision',
     approvalDecisionJsonCommand: 'npm run tauri:approval:decision:json',
+    approvalGateCommand: 'npm run tauri:approval:gate',
     applyBranchName: 'codex/tauri-scaffold-real-materialization',
     preApprovalGates: [
       'npm run issues:gate',
@@ -369,6 +374,17 @@ test('Tauri scaffold plan lists planned files and package changes', () => {
   );
   assert.ok(
     validationResult.stdout.includes(
+      'approval gate command documented: npm run tauri:approval:gate',
+    ),
+  );
+  assert.ok(validationResult.stdout.includes('approvalGateCommand npm script: tauri:approval:gate'));
+  assert.ok(
+    validationResult.stdout.includes(
+      'approval gate package script exists: tauri:approval:gate',
+    ),
+  );
+  assert.ok(
+    validationResult.stdout.includes(
       'desktop smoke manifest covers: Phase 3 browser smokes from BROWSER_SMOKE_MANIFEST.json still pass',
     ),
   );
@@ -458,6 +474,29 @@ test('Tauri scaffold plan rejects approval decision commands without package scr
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('approval decision package script missing: missing:approval:decision'));
   assert.ok(output.includes('approval decision JSON package script missing: missing:approval:decision:json'));
+});
+
+test('Tauri scaffold plan rejects approval gate command drift', () => {
+  const root = createFixture('approval-gate-command-drift');
+  writePlan(root, {
+    approvalGateCommand: 'node scripts/final-approval-gate.mjs',
+  });
+
+  const nonNpmResult = runPlan(['--plan', 'TAURI_SCAFFOLD_PLAN.json'], root);
+  const nonNpmOutput = nonNpmResult.stdout + nonNpmResult.stderr;
+
+  assert.ok(nonNpmResult.status !== 0, nonNpmOutput);
+  assert.ok(nonNpmOutput.includes('approvalGateCommand must be an npm run command'));
+
+  writePlan(root, {
+    approvalGateCommand: 'npm run missing:approval:gate',
+  });
+
+  const missingScriptResult = runPlan(['--plan', 'TAURI_SCAFFOLD_PLAN.json'], root);
+  const missingScriptOutput = missingScriptResult.stdout + missingScriptResult.stderr;
+
+  assert.ok(missingScriptResult.status !== 0, missingScriptOutput);
+  assert.ok(missingScriptOutput.includes('approval gate package script missing: missing:approval:gate'));
 });
 
 test('Tauri scaffold plan rejects desktop smoke manifest drift', () => {

@@ -16,6 +16,8 @@ interface FixtureOptions {
   omitApprovalPacketScript?: boolean;
   omitApprovalDecisionScript?: boolean;
   omitApprovalDecisionJsonScript?: boolean;
+  omitApprovalGateScript?: boolean;
+  approvalGateScriptOverride?: string;
   planOverrides?: Record<string, unknown>;
 }
 
@@ -135,6 +137,7 @@ function writePackageJson(root: string, options: FixtureOptions): void {
     'tauri:approval:ready': 'node scripts/tauri-approval-status.mjs --require-apply-ready',
     'tauri:approval:decision': 'node scripts/tauri-approval-decision.mjs',
     'tauri:approval:decision:json': 'node scripts/tauri-approval-decision.mjs --json',
+    'tauri:approval:gate': options.approvalGateScriptOverride ?? 'npm run tauri:gate && npm run tauri:approval:decision',
     'tauri:smoke:manifest': 'node scripts/browser-smoke-manifest.mjs --file TAURI_DESKTOP_SMOKE_MANIFEST.json',
     'tauri:smoke:required': 'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --list-required',
     'tauri:smoke:results': 'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json',
@@ -150,6 +153,9 @@ function writePackageJson(root: string, options: FixtureOptions): void {
   }
   if (options.omitApprovalDecisionJsonScript) {
     delete scripts['tauri:approval:decision:json'];
+  }
+  if (options.omitApprovalGateScript) {
+    delete scripts['tauri:approval:gate'];
   }
 
   if (options.includeTauriScripts) {
@@ -282,6 +288,7 @@ function writeScaffoldPlan(root: string, overrides: Record<string, unknown>): vo
         approvalPacketCommand: 'npm run tauri:approval:packet',
         approvalDecisionCommand: 'npm run tauri:approval:decision',
         approvalDecisionJsonCommand: 'npm run tauri:approval:decision:json',
+        approvalGateCommand: 'npm run tauri:approval:gate',
         applyBranchName: 'codex/tauri-scaffold-real-materialization',
         preApprovalGates: ['npm run tauri:readiness', 'npm run tauri:gate'],
         postApprovalRunbook: [
@@ -379,12 +386,16 @@ test('Tauri readiness passes before scaffold exists when frontend contract is pr
   assert.ok(result.stdout.includes('package script: tauri:approval:packet'));
   assert.ok(result.stdout.includes('package script: tauri:approval:decision'));
   assert.ok(result.stdout.includes('package script: tauri:approval:decision:json'));
+  assert.ok(result.stdout.includes('package script: tauri:approval:gate'));
   assert.ok(result.stdout.includes('approval packet package script exists: tauri:approval:packet'));
   assert.ok(result.stdout.includes('approval decision package script exists: tauri:approval:decision'));
   assert.ok(result.stdout.includes('approval decision JSON package script exists: tauri:approval:decision:json'));
+  assert.ok(result.stdout.includes('approval gate package script exists: tauri:approval:gate'));
   assert.ok(result.stdout.includes('approval command registered in plan: tauri:approval:packet'));
   assert.ok(result.stdout.includes('approval command registered in plan: tauri:approval:decision'));
   assert.ok(result.stdout.includes('approval command registered in plan: tauri:approval:decision:json'));
+  assert.ok(result.stdout.includes('approval command registered in plan: tauri:approval:gate'));
+  assert.ok(result.stdout.includes('package script tauri:approval:gate runs the promotion gate and approval decision'));
   assert.ok(
     result.stdout.includes(
       'TAURI_SCAFFOLD_PLAN.json approvalPacketCommand: npm run tauri:approval:packet',
@@ -413,6 +424,16 @@ test('Tauri readiness passes before scaffold exists when frontend contract is pr
   assert.ok(
     result.stdout.includes(
       'TAURI_SCAFFOLD_PLAN.json approvalDecisionJsonCommand npm script: tauri:approval:decision:json',
+    ),
+  );
+  assert.ok(
+    result.stdout.includes(
+      'TAURI_SCAFFOLD_PLAN.json approvalGateCommand: npm run tauri:approval:gate',
+    ),
+  );
+  assert.ok(
+    result.stdout.includes(
+      'TAURI_SCAFFOLD_PLAN.json approvalGateCommand npm script: tauri:approval:gate',
     ),
   );
   assert.ok(result.stdout.includes('src-tauri/ not present; scaffold checks are pending approval.'));
@@ -499,6 +520,31 @@ test('Tauri readiness rejects a missing approval decision JSON package script', 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('package.json must define script: tauri:approval:decision:json'));
   assert.ok(output.includes('approval decision JSON package script missing: tauri:approval:decision:json'));
+});
+
+test('Tauri readiness rejects a missing approval gate package script', () => {
+  const root = createFixture('missing-approval-gate-script', {
+    omitApprovalGateScript: true,
+  });
+  const result = runReadiness(root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('package.json must define script: tauri:approval:gate'));
+  assert.ok(output.includes('approval gate package script missing: tauri:approval:gate'));
+});
+
+test('Tauri readiness rejects approval gate package script drift', () => {
+  const root = createFixture('approval-gate-script-drift', {
+    approvalGateScriptOverride: 'npm run tauri:approval:decision',
+  });
+  const result = runReadiness(root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(
+    output.includes('package script tauri:approval:gate must run npm run tauri:gate and npm run tauri:approval:decision'),
+  );
 });
 
 test('Tauri readiness rejects missing scaffold approval checklist', () => {

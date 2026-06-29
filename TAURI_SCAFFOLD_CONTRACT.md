@@ -33,10 +33,10 @@ plan.
 `TAURI_SCAFFOLD_APPROVAL.md` is the human review checklist for the same
 dependency boundary, and `npm run tauri:scaffold:plan` verifies that it stays
 aligned with the planned packages, scaffold files, commands, smoke scope,
-non-goals, approval token, and approval packet/decision commands. Both
-`approvalPacketCommand`, `approvalDecisionCommand`, and
-`approvalDecisionJsonCommand` must resolve to existing `npm run` package
-scripts.
+non-goals, approval token, and approval packet/decision commands.
+`approvalPacketCommand`, `approvalDecisionCommand`,
+`approvalDecisionJsonCommand`, and `approvalGateCommand` must resolve to
+existing `npm run` package scripts.
 Once scaffold files or planned package entries exist, the dry-run also verifies
 that they still match the templates and planned package values.
 `npm run tauri:approval:status` reports the current next step so the repo cannot
@@ -68,12 +68,17 @@ as read-only. `npm run tauri:approval:decision:json` is recorded as
 `approvalDecisionJsonCommand` in `TAURI_SCAFFOLD_PLAN.json`; it runs that same
 path and emits only a structured decision summary for automation. Its
 `approval` object must carry the approval checklist, packet/decision commands,
-apply branch, preflight command, apply command, and approval token so a caller
-can hand off the exact post-approval action without scraping the human packet.
+approval gate command, apply branch, preflight command, apply command, and
+approval token so a caller can hand off the exact post-approval action without
+scraping the human packet.
+`npm run tauri:approval:gate` is recorded as `approvalGateCommand` in
+`TAURI_SCAFFOLD_PLAN.json`; it runs the full promotion gate followed by the
+read-only approval decision, and is the one-command final check before granting
+explicit scaffold approval.
 `npm run tauri:readiness` validates that `approvalPacketCommand`,
-`approvalDecisionCommand`, and `approvalDecisionJsonCommand` exist in the plan,
-resolve to `npm run` commands, and map to existing package scripts before the
-desktop boundary can be promoted.
+`approvalDecisionCommand`, `approvalDecisionJsonCommand`, and
+`approvalGateCommand` exist in the plan, resolve to `npm run` commands, and map
+to existing package scripts before the desktop boundary can be promoted.
 
 ## Dependency Boundary
 
@@ -176,6 +181,7 @@ Before scaffold approval:
 - `npm run tauri:smoke:template`
 - `npm run tauri:readiness`
 - `npm run tauri:gate`
+- `npm run tauri:approval:gate`
 
 After scaffold approval, add:
 
@@ -203,8 +209,9 @@ shared branch. The `tauri:approval:ready` step checks that exact branch, a clean
 worktree, an absent `src-tauri/`, and the pre-scaffold approval boundary without
 writing files. The apply-preflight step then checks that branch and
 clean-worktree boundary without requiring the approval token.
-Before granting approval, `npm run tauri:approval:decision` should pass from the
-same branch and print the current approval packet.
+Before granting approval, `npm run tauri:approval:gate` should pass from the
+same branch. It runs `npm run tauri:gate` first, then runs
+`npm run tauri:approval:decision` and prints the current approval packet.
 Use `npm run tauri:approval:decision:json` when a caller needs the same read-only
 decision as structured data instead of the full human packet.
 

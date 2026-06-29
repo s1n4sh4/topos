@@ -27,6 +27,7 @@
     "tauri:approval:ready": "node scripts/tauri-approval-status.mjs --require-apply-ready",
     "tauri:approval:decision": "node scripts/tauri-approval-decision.mjs",
     "tauri:approval:decision:json": "node scripts/tauri-approval-decision.mjs --json",
+    "tauri:approval:gate": "npm run tauri:gate && npm run tauri:approval:decision",
     "tauri:smoke:manifest": "node scripts/browser-smoke-manifest.mjs --file TAURI_DESKTOP_SMOKE_MANIFEST.json",
     "tauri:smoke:required": "node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --list-required",
     "tauri:smoke:results": "node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json",

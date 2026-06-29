@@ -105,9 +105,11 @@ function validatePlan(plan) {
   requireString(plan.approvalPacketCommand, 'approvalPacketCommand');
   requireString(plan.approvalDecisionCommand, 'approvalDecisionCommand');
   requireString(plan.approvalDecisionJsonCommand, 'approvalDecisionJsonCommand');
+  requireString(plan.approvalGateCommand, 'approvalGateCommand');
   validateNpmRunCommand(plan.approvalPacketCommand, 'approvalPacketCommand');
   validateNpmRunCommand(plan.approvalDecisionCommand, 'approvalDecisionCommand');
   validateNpmRunCommand(plan.approvalDecisionJsonCommand, 'approvalDecisionJsonCommand');
+  validateNpmRunCommand(plan.approvalGateCommand, 'approvalGateCommand');
   requireString(plan.applyBranchName, 'applyBranchName');
   requireStringArray(plan.preApprovalGates, 'preApprovalGates');
   requireStringArray(plan.postApprovalRunbook, 'postApprovalRunbook');
@@ -296,6 +298,18 @@ function checkDocs(plan) {
       `approval checklist decision JSON command documented: ${plan.approvalDecisionJsonCommand}`,
     );
   }
+  if (typeof plan.approvalGateCommand === 'string') {
+    checkContains(
+      combinedDocs,
+      plan.approvalGateCommand,
+      `approval gate command documented: ${plan.approvalGateCommand}`,
+    );
+    checkContains(
+      approvalText,
+      plan.approvalGateCommand,
+      `approval checklist gate command documented: ${plan.approvalGateCommand}`,
+    );
+  }
   if (typeof plan.applyBranchName === 'string') {
     checkContains(
       combinedDocs,
@@ -415,6 +429,15 @@ function checkPackageScript(plan) {
       pass(`approval decision JSON package script exists: ${decisionJsonScriptName}`);
     } else {
       fail(`approval decision JSON package script missing: ${decisionJsonScriptName}`);
+    }
+  }
+
+  const gateScriptName = getNpmRunScriptName(plan.approvalGateCommand ?? '');
+  if (gateScriptName) {
+    if (typeof packageJson.scripts?.[gateScriptName] === 'string') {
+      pass(`approval gate package script exists: ${gateScriptName}`);
+    } else {
+      fail(`approval gate package script missing: ${gateScriptName}`);
     }
   }
 

@@ -55,6 +55,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
     'tauri:approval:ready': 'node scripts/tauri-approval-status.mjs --require-apply-ready',
     'tauri:approval:decision': 'node scripts/tauri-approval-decision.mjs',
     'tauri:approval:decision:json': 'node scripts/tauri-approval-decision.mjs --json',
+    'tauri:approval:gate': 'npm run tauri:gate && npm run tauri:approval:decision',
   };
   if (options.includeEarlyScripts || options.includeScaffold) {
     scripts['tauri:dev'] = 'tauri dev';
@@ -98,6 +99,7 @@ function createFixture(name: string, options: FixtureOptions = {}): string {
       'npm run tauri:approval:packet',
       'npm run tauri:approval:decision',
       'npm run tauri:approval:decision:json',
+      'npm run tauri:approval:gate',
       ...(options.missingReadOnlyGuard
         ? []
         : [
@@ -163,6 +165,7 @@ function plan(overrides: Record<string, unknown> = {}) {
     approvalPacketCommand: 'npm run tauri:approval:packet',
     approvalDecisionCommand: 'npm run tauri:approval:decision',
     approvalDecisionJsonCommand: 'npm run tauri:approval:decision:json',
+    approvalGateCommand: 'npm run tauri:approval:gate',
     applyBranchName: 'codex/tauri-scaffold-real-materialization',
     preApprovalGates: [
       'npm run issues:gate',
@@ -275,6 +278,7 @@ test('Tauri approval status reports the current repo is waiting for explicit sca
     approvalPacketCommand: string;
     approvalDecisionCommand: string;
     approvalDecisionJsonCommand: string;
+    approvalGateCommand: string;
     applyReadiness: {
       preflightCommand: string;
       requiredBranch: string | null;
@@ -302,11 +306,12 @@ test('Tauri approval status reports the current repo is waiting for explicit sca
   };
   assert.equal(status.status, 'waiting-for-explicit-approval');
   assert.equal(status.nextStep.stage, 'approval-boundary');
-  assert.equal(status.nextStep.gateCommand, 'npm run tauri:gate');
+  assert.equal(status.nextStep.gateCommand, 'npm run tauri:approval:gate');
   assert.equal(status.nextStep.applyCommand, status.approvalCommand);
   assert.equal(status.approvalPacketCommand, 'npm run tauri:approval:packet');
   assert.equal(status.approvalDecisionCommand, 'npm run tauri:approval:decision');
   assert.equal(status.approvalDecisionJsonCommand, 'npm run tauri:approval:decision:json');
+  assert.equal(status.approvalGateCommand, 'npm run tauri:approval:gate');
   assert.equal(status.nextStep.requiresExplicitApproval, true);
   assert.equal(status.applyBranchName, 'codex/tauri-scaffold-real-materialization');
   assert.equal(status.applyReadiness.preflightCommand, 'npm run tauri:scaffold:apply-preflight');
@@ -336,6 +341,7 @@ test('Tauri approval packet prints the scoped scaffold handoff', () => {
   assert.ok(result.stdout.includes('npm run tauri:approval:packet'));
   assert.ok(result.stdout.includes('## Current Apply Readiness'));
   assert.ok(result.stdout.includes('## Approval Decision Check'));
+  assert.ok(result.stdout.includes('npm run tauri:approval:gate'));
   assert.ok(result.stdout.includes('npm run tauri:approval:decision'));
   assert.ok(result.stdout.includes('Machine-readable summary:'));
   assert.ok(result.stdout.includes('npm run tauri:approval:decision:json'));
@@ -343,7 +349,7 @@ test('Tauri approval packet prints the scoped scaffold handoff', () => {
   assert.ok(result.stdout.includes('The JSON variant reports step statuses and keeps scaffoldApplied false before explicit approval.'));
   assert.ok(
     result.stdout.includes(
-      'The JSON variant includes the approval checklist, packet/decision commands, apply command handoff, and live apply-readiness state.',
+      'The JSON variant includes the approval checklist, packet/decision/gate commands, apply command handoff, and live apply-readiness state.',
     ),
   );
   assert.ok(
@@ -387,11 +393,12 @@ test('Tauri approval status accepts a clean pre-scaffold approval fixture', () =
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.ok(result.stdout.includes('status: waiting-for-explicit-approval'));
   assert.ok(result.stdout.includes('next stage: approval-boundary'));
-  assert.ok(result.stdout.includes('gate command: npm run tauri:gate'));
+  assert.ok(result.stdout.includes('gate command: npm run tauri:approval:gate'));
   assert.ok(result.stdout.includes('explicit approval required: yes'));
   assert.ok(result.stdout.includes('approval packet command: npm run tauri:approval:packet'));
   assert.ok(result.stdout.includes('approval decision command: npm run tauri:approval:decision'));
   assert.ok(result.stdout.includes('approval decision JSON command: npm run tauri:approval:decision:json'));
+  assert.ok(result.stdout.includes('approval gate command: npm run tauri:approval:gate'));
   assert.ok(result.stdout.includes('apply branch name: codex/tauri-scaffold-real-materialization'));
   assert.ok(result.stdout.includes('apply preflight command: npm run tauri:scaffold:apply-preflight'));
   assert.ok(result.stdout.includes('required apply branch: codex/tauri-scaffold-real-materialization'));
@@ -529,6 +536,7 @@ test('Tauri approval decision JSON reports the read-only go/no-go summary', () =
       approvalPacketCommand: string;
       approvalDecisionCommand: string;
       approvalDecisionJsonCommand: string;
+      approvalGateCommand: string;
       applyBranchName: string;
       applyPreflightCommand: string;
       applyCommand: string;
@@ -563,6 +571,7 @@ test('Tauri approval decision JSON reports the read-only go/no-go summary', () =
   assert.equal(summary.approval.approvalPacketCommand, 'npm run tauri:approval:packet');
   assert.equal(summary.approval.approvalDecisionCommand, 'npm run tauri:approval:decision');
   assert.equal(summary.approval.approvalDecisionJsonCommand, 'npm run tauri:approval:decision:json');
+  assert.equal(summary.approval.approvalGateCommand, 'npm run tauri:approval:gate');
   assert.equal(summary.approval.applyBranchName, 'codex/tauri-scaffold-real-materialization');
   assert.equal(summary.approval.applyPreflightCommand, 'npm run tauri:scaffold:apply-preflight');
   assert.equal(
@@ -655,6 +664,7 @@ test('Tauri approval decision JSON reports the failed step without running later
       approvalPacketCommand: string;
       approvalDecisionCommand: string;
       approvalDecisionJsonCommand: string;
+      approvalGateCommand: string;
       applyBranchName: string;
       applyCommand: string;
     };
@@ -687,6 +697,7 @@ test('Tauri approval decision JSON reports the failed step without running later
   assert.equal(summary.approval.approvalPacketCommand, 'npm run tauri:approval:packet');
   assert.equal(summary.approval.approvalDecisionCommand, 'npm run tauri:approval:decision');
   assert.equal(summary.approval.approvalDecisionJsonCommand, 'npm run tauri:approval:decision:json');
+  assert.equal(summary.approval.approvalGateCommand, 'npm run tauri:approval:gate');
   assert.equal(summary.approval.applyBranchName, 'codex/tauri-scaffold-real-materialization');
   assert.equal(
     summary.approval.applyCommand,
@@ -827,6 +838,30 @@ test('Tauri approval status rejects approval decision commands without package s
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('approval decision package script missing: missing:approval:decision'));
   assert.ok(output.includes('approval decision JSON package script missing: missing:approval:decision:json'));
+});
+
+test('Tauri approval status rejects approval gate command drift', () => {
+  const root = createFixture('non-npm-approval-gate', {
+    planOverrides: {
+      approvalGateCommand: 'node scripts/final-approval-gate.mjs',
+    },
+  });
+  const nonNpmResult = runStatus([], root);
+  const nonNpmOutput = nonNpmResult.stdout + nonNpmResult.stderr;
+
+  assert.ok(nonNpmResult.status !== 0, nonNpmOutput);
+  assert.ok(nonNpmOutput.includes('approvalGateCommand must be an npm run command'));
+
+  const missingScriptRoot = createFixture('missing-approval-gate-script', {
+    planOverrides: {
+      approvalGateCommand: 'npm run missing:approval:gate',
+    },
+  });
+  const missingScriptResult = runStatus([], missingScriptRoot);
+  const missingScriptOutput = missingScriptResult.stdout + missingScriptResult.stderr;
+
+  assert.ok(missingScriptResult.status !== 0, missingScriptOutput);
+  assert.ok(missingScriptOutput.includes('approval gate package script missing: missing:approval:gate'));
 });
 
 test('Tauri approval status rejects missing approval token coverage', () => {

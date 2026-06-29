@@ -5,6 +5,7 @@
   "approvalPacketCommand": "npm run tauri:approval:packet",
   "approvalDecisionCommand": "npm run tauri:approval:decision",
   "approvalDecisionJsonCommand": "npm run tauri:approval:decision:json",
+  "approvalGateCommand": "npm run tauri:approval:gate",
   "applyBranchName": "codex/tauri-scaffold-real-materialization",
   "preApprovalGates": [
     "npm run issues:gate",

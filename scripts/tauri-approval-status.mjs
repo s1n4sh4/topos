@@ -53,6 +53,7 @@ if (outputJson) {
         approvalPacketCommand: approvalPacketCommandName(),
         approvalDecisionCommand: approvalDecisionCommandName(),
         approvalDecisionJsonCommand: approvalDecisionJsonCommandName(),
+        approvalGateCommand: approvalGateCommandName(),
         applyReadiness,
         applyBranchName: typeof plan?.applyBranchName === 'string' ? plan.applyBranchName : null,
         scaffoldDir,
@@ -111,6 +112,13 @@ function validatePlan(value) {
     validateNpmRunCommand(value.approvalDecisionJsonCommand, 'approvalDecisionJsonCommand');
   } else {
     fail('approvalDecisionJsonCommand must be a non-empty string');
+  }
+
+  if (typeof value.approvalGateCommand === 'string' && value.approvalGateCommand.length > 0) {
+    pass(`approval gate command: ${value.approvalGateCommand}`);
+    validateNpmRunCommand(value.approvalGateCommand, 'approvalGateCommand');
+  } else {
+    fail('approvalGateCommand must be a non-empty string');
   }
 
   if (typeof value.applyBranchName === 'string' && value.applyBranchName.length > 0) {
@@ -297,6 +305,9 @@ function validateApprovalChecklist(value) {
   if (typeof value.approvalDecisionJsonCommand === 'string') {
     checkContains(text, value.approvalDecisionJsonCommand, 'approval decision JSON command documented');
   }
+  if (typeof value.approvalGateCommand === 'string') {
+    checkContains(text, value.approvalGateCommand, 'approval gate command documented');
+  }
   checkContains(text, 'git status', 'approval decision git status guard documented');
   checkContains(text, 'git branch', 'approval decision git branch/ref guard documented');
   checkContains(text, 'TAURI_SCAFFOLD_PLAN.json', 'approval decision scaffold plan guard documented');
@@ -359,6 +370,10 @@ function approvalCommandTargets(value) {
     {
       label: 'approval decision JSON',
       command: typeof value.approvalDecisionJsonCommand === 'string' ? value.approvalDecisionJsonCommand : '',
+    },
+    {
+      label: 'approval gate',
+      command: typeof value.approvalGateCommand === 'string' ? value.approvalGateCommand : '',
     },
   ];
 }
@@ -525,6 +540,7 @@ function printResults() {
   console.log(`approval packet command: ${approvalPacketCommandName()}`);
   console.log(`approval decision command: ${approvalDecisionCommandName()}`);
   console.log(`approval decision JSON command: ${approvalDecisionJsonCommandName()}`);
+  console.log(`approval gate command: ${approvalGateCommandName()}`);
   if (typeof plan?.applyBranchName === 'string') {
     console.log(`apply branch name: ${plan.applyBranchName}`);
   }
@@ -576,6 +592,12 @@ function printApprovalPacket() {
   console.log('');
   console.log('## Approval Decision Check');
   console.log('');
+  console.log('Run the final approval gate from the apply branch before granting approval:');
+  console.log('');
+  console.log('```sh');
+  console.log(approvalGateCommandName());
+  console.log('```');
+  console.log('');
   console.log('Run before granting approval; it is read-only and does not apply the scaffold:');
   console.log('');
   console.log('```sh');
@@ -594,7 +616,7 @@ function printApprovalPacket() {
   );
   console.log('- The JSON variant reports step statuses and keeps scaffoldApplied false before explicit approval.');
   console.log(
-    '- The JSON variant includes the approval checklist, packet/decision commands, apply command handoff, and live apply-readiness state.',
+    '- The JSON variant includes the approval checklist, packet/decision/gate commands, apply command handoff, and live apply-readiness state.',
   );
   console.log('');
   console.log('## Current Apply Readiness');
@@ -668,6 +690,10 @@ function approvalDecisionJsonCommandName() {
   return typeof plan?.approvalDecisionJsonCommand === 'string' ? plan.approvalDecisionJsonCommand : '(missing)';
 }
 
+function approvalGateCommandName() {
+  return typeof plan?.approvalGateCommand === 'string' ? plan.approvalGateCommand : '(missing)';
+}
+
 function printPackageChanges() {
   const packageChanges = isRecord(plan?.packageChanges) ? plan.packageChanges : {};
   for (const section of ['dependencies', 'devDependencies', 'scripts']) {
@@ -718,7 +744,7 @@ function getNextStep(currentStatus) {
   return {
     stage: 'approval-boundary',
     action: 'Keep the promotion gate green, then request explicit approval for TAURI_SCAFFOLD_APPROVAL.md before applying the scaffold.',
-    gateCommand: 'npm run tauri:gate',
+    gateCommand: approvalGateCommandName(),
     applyCommand: approvalCommand,
     requiresExplicitApproval: true,
   };

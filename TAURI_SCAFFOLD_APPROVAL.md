@@ -17,16 +17,21 @@ also confirms target `git status`, git branch and HEAD refs,
 `TAURI_SCAFFOLD_PLAN.json`, this approval checklist, `package.json`,
 `package-lock.json`, and planned scaffold file existence stay unchanged before
 and after those checks.
+Run `npm run tauri:approval:gate` as the final one-command approval gate from
+`codex/tauri-scaffold-real-materialization`; it runs `npm run tauri:gate` and
+then `npm run tauri:approval:decision`, so the promotion gate and read-only
+approval decision are checked together immediately before explicit approval.
 For automation or handoff notes, `npm run tauri:approval:decision:json` is
 recorded as `approvalDecisionJsonCommand` in `TAURI_SCAFFOLD_PLAN.json`. It runs
 the same read-only checks and emits a concise JSON summary with step status,
 read-only guard status, `explicitApprovalStillRequired: true`, and
 `scaffoldApplied: false`. Its `approval` object includes the approval checklist,
-packet/decision commands, apply branch, preflight command, apply command, and
-approval token, so automation can hand off the exact post-approval command
-without scraping packet text. Its `applyReadiness` object also includes the
-current branch, required branch, worktree-clean state, `src-tauri/` presence,
-and apply-branch lineage so stale handoffs are visible in the JSON output.
+packet/decision commands, approval gate command, apply branch, preflight command,
+apply command, and approval token, so automation can hand off the exact
+post-approval command without scraping packet text. Its `applyReadiness` object
+also includes the current branch, required branch, worktree-clean state,
+`src-tauri/` presence, and apply-branch lineage so stale handoffs are visible in
+the JSON output.
 
 ## Approval Scope
 
@@ -89,12 +94,16 @@ no longer contain their planned `requiredTokens`.
 The optional `--list` inventory mode is read-only and must not be combined with
 `--apply` or `--check-apply-target`.
 `npm run tauri:approval:status` must report `next stage: approval-boundary`,
-`gate command: npm run tauri:gate`, and `explicit approval required: yes` before
-any scaffold apply command is run. It must also print the required apply branch,
-current branch, branch-match result, clean-worktree state, scaffold-directory
-presence, local apply-branch existence/commit, current commit, apply-branch
-containment relative to current HEAD, and apply-readiness note so a non-apply or
-stale apply branch cannot be mistaken for a scaffold write target.
+`gate command: npm run tauri:approval:gate`, and `explicit approval required:
+yes` before any scaffold apply command is run. It must also print the required
+apply branch, current branch, branch-match result, clean-worktree state,
+scaffold-directory presence, local apply-branch existence/commit, current
+commit, apply-branch containment relative to current HEAD, and apply-readiness
+note so a non-apply or stale apply branch cannot be mistaken for a scaffold
+write target.
+`npm run tauri:approval:gate` must pass from
+`codex/tauri-scaffold-real-materialization` before approval is granted. It must
+run `npm run tauri:gate` first, then `npm run tauri:approval:decision`.
 `npm run tauri:approval:decision` must pass from
 `codex/tauri-scaffold-real-materialization` before approval is granted, and its
 read-only guard must report unchanged `git status`, git branch and HEAD refs,

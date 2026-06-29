@@ -211,6 +211,7 @@ function checkPackage(packageJson) {
     'tauri:approval:ready',
     'tauri:approval:decision',
     'tauri:approval:decision:json',
+    'tauri:approval:gate',
     'tauri:smoke:manifest',
     'tauri:smoke:required',
     'tauri:smoke:results',
@@ -249,11 +250,23 @@ function checkPackage(packageJson) {
       .map((command) => getNpmRunScriptName(command.command))
       .filter((scriptName) => typeof scriptName === 'string'),
   );
-  for (const requiredScript of ['tauri:approval:packet', 'tauri:approval:decision', 'tauri:approval:decision:json']) {
+  for (const requiredScript of ['tauri:approval:packet', 'tauri:approval:decision', 'tauri:approval:decision:json', 'tauri:approval:gate']) {
     if (approvalScriptNames.has(requiredScript)) {
       pass(`approval command registered in plan: ${requiredScript}`);
     } else {
       fail(`${scaffoldPlanPath} must register approval command script: ${requiredScript}`);
+    }
+  }
+
+  const approvalGateScript = packageJson.scripts?.['tauri:approval:gate'];
+  if (typeof approvalGateScript === 'string') {
+    if (
+      approvalGateScript.includes('npm run tauri:gate') &&
+      approvalGateScript.includes('npm run tauri:approval:decision')
+    ) {
+      pass('package script tauri:approval:gate runs the promotion gate and approval decision');
+    } else {
+      fail('package script tauri:approval:gate must run npm run tauri:gate and npm run tauri:approval:decision');
     }
   }
 
@@ -480,6 +493,9 @@ function collectScaffoldPlanTargets(plan) {
     approvalDecisionJsonCommand: typeof plan?.approvalDecisionJsonCommand === 'string'
       ? plan.approvalDecisionJsonCommand
       : null,
+    approvalGateCommand: typeof plan?.approvalGateCommand === 'string'
+      ? plan.approvalGateCommand
+      : null,
     approvalPacketCommand: typeof plan?.approvalPacketCommand === 'string'
       ? plan.approvalPacketCommand
       : null,
@@ -558,6 +574,11 @@ function approvalCommandTargets(targets) {
       field: 'approvalDecisionJsonCommand',
       label: 'approval decision JSON',
       command: targets.approvalDecisionJsonCommand,
+    },
+    {
+      field: 'approvalGateCommand',
+      label: 'approval gate',
+      command: targets.approvalGateCommand,
     },
   ];
 }

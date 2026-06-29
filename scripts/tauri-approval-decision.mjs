@@ -216,6 +216,7 @@ function approvalSummary(plan) {
     approvalPacketCommand: typeof plan?.approvalPacketCommand === 'string' ? plan.approvalPacketCommand : null,
     approvalDecisionCommand: typeof plan?.approvalDecisionCommand === 'string' ? plan.approvalDecisionCommand : null,
     approvalDecisionJsonCommand: typeof plan?.approvalDecisionJsonCommand === 'string' ? plan.approvalDecisionJsonCommand : null,
+    approvalGateCommand: typeof plan?.approvalGateCommand === 'string' ? plan.approvalGateCommand : null,
     applyBranchName: typeof plan?.applyBranchName === 'string' ? plan.applyBranchName : null,
     applyPreflightCommand,
     applyCommand,

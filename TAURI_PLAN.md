@@ -124,6 +124,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   - run `npm run tauri:smoke:template`
   - run `npm run tauri:readiness`
   - run `npm run tauri:gate`
+  - run `npm run tauri:approval:gate` only from
+    `codex/tauri-scaffold-real-materialization` as the final approval gate
+    before requesting explicit scaffold approval
   - this checks Node.js, npm, Rust compiler, Cargo, optional rustup, macOS
     Xcode developer tools, frontend bridge files, package scripts,
     `package-lock.json` dependency boundary, and the scaffold contract without
@@ -141,8 +144,8 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   scaffold; `npm run tauri:scaffold:plan` validates that it stays aligned with
   this document, `TAURI_SCAFFOLD_CONTRACT.md`, and `package.json`. The scaffold
   plan gate also checks that `approvalPacketCommand`,
-  `approvalDecisionCommand`, and `approvalDecisionJsonCommand` resolve to
-  existing `npm run` package scripts.
+  `approvalDecisionCommand`, `approvalDecisionJsonCommand`, and
+  `approvalGateCommand` resolve to existing `npm run` package scripts.
   `npm run tauri:readiness` also reads its planned Tauri package entries,
   package scripts, scaffold file list, and `requiredTokens` from this same plan,
   so readiness cannot drift into a second hardcoded scaffold inventory.
@@ -176,7 +179,7 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   packet sections. It also rejects approval packet/decision commands that do
   not resolve to existing `npm run` package scripts. It also prints the current next
   step: keep
-  `npm run tauri:gate` green, then request explicit approval for
+  `npm run tauri:approval:gate` green, then request explicit approval for
   `TAURI_SCAFFOLD_APPROVAL.md` before applying the scaffold. The regular
   status output also prints apply readiness: preflight command, required apply
   branch, current branch, branch match, clean-worktree state, scaffold
@@ -207,11 +210,16 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   presence, and apply-branch lineage, so automation does not need to scrape
   human-readable approval status output before deciding whether the handoff is
   stale.
+- `npm run tauri:approval:gate` is recorded as `approvalGateCommand` in
+  `TAURI_SCAFFOLD_PLAN.json`. It is the final one-command approval gate: run it
+  from `codex/tauri-scaffold-real-materialization` immediately before explicit
+  approval. It runs `npm run tauri:gate` first, then
+  `npm run tauri:approval:decision`, without applying the scaffold.
 - `npm run tauri:readiness` checks that `approvalPacketCommand`,
-  `approvalDecisionCommand`, and `approvalDecisionJsonCommand` are present in
-  `TAURI_SCAFFOLD_PLAN.json`, resolve to `npm run` commands, and point to
-  existing package scripts, so the human approval packet entry cannot drift out
-  of the top-level readiness path.
+  `approvalDecisionCommand`, `approvalDecisionJsonCommand`, and
+  `approvalGateCommand` are present in `TAURI_SCAFFOLD_PLAN.json`, resolve to
+  `npm run` commands, and point to existing package scripts, so the human
+  approval packet entry cannot drift out of the top-level readiness path.
 - After explicit scaffold approval, the checked runbook is:
   `npm run tauri:approval:ready`, `npm run tauri:scaffold:apply-preflight`,
   `npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD`,
