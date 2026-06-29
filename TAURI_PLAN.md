@@ -255,6 +255,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   keep runner metadata aligned with the manifest, including the
   `tauri://localhost launched by npm run tauri:dev` runtime target and
   `manual-tauri-desktop` runner mode.
+  Required assertion: desktop smoke result runner metadata matches
+  TAURI_DESKTOP_SMOKE_MANIFEST.json, including manual-tauri-desktop mode and the
+  tauri://localhost launched by npm run tauri:dev runtime target.
 - Add `src-tauri/` and the Tauri frontend packages.
 - Update `package-lock.json` in the same scaffold slice; `npm run
   tauri:readiness` rejects Tauri lockfile entries before scaffold approval and

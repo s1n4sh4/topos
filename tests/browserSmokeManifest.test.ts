@@ -212,6 +212,11 @@ test('Tauri desktop smoke manifest lists required desktop promotion scenarios', 
       'desktop smoke manifest, required scenario listing, template, and result validation commands pass',
     ),
   );
+  assert.ok(
+    shellLaunch.assertions.includes(
+      'desktop smoke result runner metadata matches TAURI_DESKTOP_SMOKE_MANIFEST.json, including manual-tauri-desktop mode and the tauri://localhost launched by npm run tauri:dev runtime target',
+    ),
+  );
   const openScenario = scenarios.find((scenario) => scenario.id === 'tauri-open-validation-undo-cancel');
   assert.ok(openScenario);
   assert.ok(openScenario.requiredEvidenceTokens.includes('Open still accepts legacy `.tessera` files.'));

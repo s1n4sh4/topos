@@ -34,7 +34,8 @@
             "npm run tauri:gate",
             "npm run tauri:dev launches the desktop shell",
             "Tauri runtime installs the native file bridge before React mounts",
-            "Tauri mode enables Open and Save As through the installed native bridge"
+            "Tauri mode enables Open and Save As through the installed native bridge",
+            "desktop smoke result runner metadata matches TAURI_DESKTOP_SMOKE_MANIFEST.json, including manual-tauri-desktop mode and the tauri://localhost launched by npm run tauri:dev runtime target"
           ]
         },
         {

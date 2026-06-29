@@ -261,6 +261,9 @@ and be validated with `npm run tauri:smoke:results -- --result <file>`.
 The result runner metadata must match `TAURI_DESKTOP_SMOKE_MANIFEST.json`,
 including `manual-tauri-desktop` mode and the
 `tauri://localhost launched by npm run tauri:dev` runtime target.
+Required assertion: desktop smoke result runner metadata matches
+TAURI_DESKTOP_SMOKE_MANIFEST.json, including manual-tauri-desktop mode and the
+tauri://localhost launched by npm run tauri:dev runtime target.
 
 ## Non-Goals
 
