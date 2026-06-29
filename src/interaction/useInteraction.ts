@@ -22,7 +22,7 @@ import {
   selectedObjectsForClipboard,
   serializeObjectClipboard,
 } from './objectClipboard';
-import { selectByMarquee, selectOne, toggleSelection } from './selection';
+import { sameSelection, selectByMarquee, selectOne, toggleSelection } from './selection';
 import {
   IDLE,
   type LineEndpoint,
@@ -64,6 +64,11 @@ import {
   isDragDeltaSignificant,
   isMarqueeDragSignificant,
 } from './pointerThresholds';
+import {
+  isEditableTarget,
+  isScreenPointInsideRect,
+  objectIdFromPointerTarget,
+} from './pointerTargets';
 
 const WHEEL_COMMIT_DELAY = 100; // ms — collapse a wheel burst into one React commit
 const PASTE_TEXT_WIDTH = 300;
@@ -210,12 +215,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
   // Resolve the object element under a pointer (or null if empty space).
   const objectAt = useCallback((target: EventTarget | null): Id | null => {
-    if (!(target instanceof Element)) return null;
-    const hit = target.closest('[data-hit-id]');
-    const hitId = hit?.getAttribute('data-hit-id');
-    if (hitId) return hitId;
-    const el = target.closest('[data-id]');
-    return el?.getAttribute('data-id') ?? null;
+    return objectIdFromPointerTarget(target);
   }, []);
 
   const handleExit = useCallback(() => {
@@ -820,26 +820,4 @@ return {
 
 function hasDragAdornments(obj: Obj): boolean {
   return obj.type === 'line' || obj.type === 'arrow' || obj.type === 'rect' || obj.type === 'ellipse';
-}
-
-function sameSelection(a: ReadonlySet<Id>, b: ReadonlySet<Id>): boolean {
-  if (a.size !== b.size) return false;
-  for (const id of a) if (!b.has(id)) return false;
-  return true;
-}
-
-function isEditableTarget(t: EventTarget | null): boolean {
-  return (
-    t instanceof HTMLElement &&
-    (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)
-  );
-}
-
-function isScreenPointInsideRect(rect: ScreenRect, p: ScreenPoint): boolean {
-  return (
-    p.sx >= rect.left &&
-    p.sx <= rect.left + rect.width &&
-    p.sy >= rect.top &&
-    p.sy <= rect.top + rect.height
-  );
 }

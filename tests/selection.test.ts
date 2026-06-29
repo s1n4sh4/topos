@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import { deepEqual, equal } from 'node:assert/strict';
 import type { Snapshot } from '../src/model/types';
-import { hitTest, selectByMarquee } from '../src/interaction/selection';
+import { hitTest, sameSelection, selectByMarquee } from '../src/interaction/selection';
 import { textDocFromString } from '../src/model/textContent';
 
 const snapshot: Snapshot = {
@@ -22,4 +22,10 @@ test('hitTest returns the topmost intersecting object', () => {
 test('selectByMarquee returns every intersecting object', () => {
   const ids = [...selectByMarquee(snapshot, { x: -10, y: -10, w: 70, h: 70 })].sort();
   deepEqual(ids, ['bottom', 'top']);
+});
+
+test('sameSelection compares set membership without depending on insertion order', () => {
+  equal(sameSelection(new Set(['a', 'b']), new Set(['b', 'a'])), true);
+  equal(sameSelection(new Set(['a', 'b']), new Set(['a'])), false);
+  equal(sameSelection(new Set(['a', 'b']), new Set(['a', 'c'])), false);
 });

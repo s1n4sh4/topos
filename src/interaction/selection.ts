@@ -14,6 +14,12 @@ export function selectOne(id: Id): Set<Id> {
   return new Set([id]);
 }
 
+export function sameSelection(a: ReadonlySet<Id>, b: ReadonlySet<Id>): boolean {
+  if (a.size !== b.size) return false;
+  for (const id of a) if (!b.has(id)) return false;
+  return true;
+}
+
 // Topmost object whose bbox contains the world point (scan z top -> bottom).
 export function hitTest(snapshot: Snapshot, wx: number, wy: number): Id | null {
   for (let i = snapshot.z.length - 1; i >= 0; i--) {
