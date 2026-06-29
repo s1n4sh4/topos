@@ -72,6 +72,8 @@ ${validWheelCameraHelpers}
 
 ${validWheelBurstCommitHelpers}
 
+${validPanCameraHelpers}
+
 ${validPointerCommitHelpers}
 
 ${validPointerStartPlanHelper}
@@ -246,7 +248,9 @@ const mode = modeRef.current;
 const clientSx = e.clientX;
 const clientSy = e.clientY;
 if (mode.kind === 'pan') {
-  applyCameraToDom(worldRef.current, cameraRef.current);
+  const cam = panCameraForClient(mode, { clientX: clientSx, clientY: clientSy });
+  cameraRef.current = cam;
+  applyCameraToDom(worldRef.current, cam);
   return;
 }
 if (mode.kind === 'marquee') {
@@ -342,6 +346,25 @@ export function cancelWheelBurstCommit<TTimeout>(
   ref.current = null;
   onCancel();
   return true;
+}
+`;
+
+const validPanCameraHelpers = `
+export function panStartMode(point: ClientPoint, camera: Camera): PanPointerMode {
+  return {
+    kind: 'pan',
+    startSx: point.clientX,
+    startSy: point.clientY,
+    camStart: camera,
+  };
+}
+
+export function panCameraForClient(mode: PanPointerMode, point: ClientPoint): Camera {
+  return {
+    ...mode.camStart,
+    x: mode.camStart.x + (point.clientX - mode.startSx),
+    y: mode.camStart.y + (point.clientY - mode.startSy),
+  };
 }
 `;
 

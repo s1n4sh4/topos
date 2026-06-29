@@ -76,6 +76,7 @@ import {
 } from './wheelBurstCommit';
 import { doubleClickIntent } from './doubleClickIntent';
 import { pasteAnchorWorldPoint } from './pasteAnchor';
+import { panCameraForClient, panStartMode } from './panCamera';
 import { lineEndpointStartMode, resizeStartMode } from './pointerStartPlan';
 import {
   viewportLocalPointFromClient,
@@ -210,12 +211,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
   const startPan = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
     viewportRef.current?.setPointerCapture(e.pointerId);
     setWorldWillChange(worldRef.current, true);
-    modeRef.current = {
-      kind: 'pan',
-      startSx: e.clientX,
-      startSy: e.clientY,
-      camStart: cameraRef.current,
-    };
+    modeRef.current = panStartMode({ clientX: e.clientX, clientY: e.clientY }, cameraRef.current);
     viewportRef.current?.classList.add('panning');
   }, []);
 
@@ -396,11 +392,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       rememberPointerScreen(clientSx, clientSy);
 
       if (mode.kind === 'pan') {
-        const cam = {
-          ...mode.camStart,
-          x: mode.camStart.x + (clientSx - mode.startSx),
-          y: mode.camStart.y + (clientSy - mode.startSy),
-        };
+        const cam = panCameraForClient(mode, { clientX: clientSx, clientY: clientSy });
         cameraRef.current = cam;
         applyCameraToDom(worldRef.current, cam);
         return;

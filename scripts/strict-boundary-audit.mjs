@@ -19,6 +19,7 @@ const pureInteractionHelpers = new Set([
   'objectClipboard.ts',
   'objectDragStart.ts',
   'objectPointerIntent.ts',
+  'panCamera.ts',
   'pasteAnchor.ts',
   'pointerCommit.ts',
   'pointerStartPlan.ts',

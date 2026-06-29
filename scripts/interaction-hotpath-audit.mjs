@@ -8,6 +8,7 @@ const transformFile = argValue('--transform-file') ?? (explicitFile ? interactio
 const domTargetsFile = argValue('--dom-targets-file') ?? (explicitFile ? interactionFile : 'src/interaction/domTargets.ts');
 const wheelCameraFile = argValue('--wheel-camera-file') ?? (explicitFile ? interactionFile : 'src/interaction/wheelCamera.ts');
 const wheelBurstFile = argValue('--wheel-burst-file') ?? (explicitFile ? interactionFile : 'src/interaction/wheelBurstCommit.ts');
+const panCameraFile = argValue('--pan-camera-file') ?? (explicitFile ? interactionFile : 'src/interaction/panCamera.ts');
 const pointerCommitFile = argValue('--pointer-commit-file') ?? (explicitFile ? interactionFile : 'src/interaction/pointerCommit.ts');
 const pointerStartFile = argValue('--pointer-start-file') ?? (explicitFile ? interactionFile : 'src/interaction/pointerStartPlan.ts');
 const objectDragStartFile = argValue('--object-drag-start-file') ?? (explicitFile ? interactionFile : 'src/interaction/objectDragStart.ts');
@@ -105,6 +106,7 @@ const checks = [
       'viewportPointAt(clientSx, clientSy, mode.viewportRect)',
       'screenToWorldAt(clientSx, clientSy, mode.viewportRect)',
       'style.transform',
+      'panCameraForClient(mode, { clientX: clientSx, clientY: clientSy })',
     ],
     forbidden: [
       { pattern: /dispatcher\./g, message: 'must not call the command dispatcher' },
@@ -334,6 +336,29 @@ const checks = [
       { pattern: /dispatcher\./g, message: 'must not call the command dispatcher' },
       { pattern: /\bset[A-Z][A-Za-z0-9_]*\s*\(/g, message: 'must not call React state setters' },
       { pattern: /\bcommit(Camera|Selection)\s*\(/g, message: 'must not commit React state directly' },
+      { pattern: /\b(window|document)\b/g, message: 'must stay DOM-free' },
+      { pattern: /\bquerySelector(All)?\s*\(/g, message: 'must not query DOM' },
+      { pattern: /\bgetBoundingClientRect\s*\(/g, message: 'must not read layout' },
+    ],
+  },
+  {
+    name: 'panCamera',
+    file: panCameraFile,
+    start: 'export function panStartMode(',
+    end: null,
+    required: [
+      "kind: 'pan'",
+      'startSx: point.clientX',
+      'startSy: point.clientY',
+      'camStart: camera',
+      'export function panCameraForClient(',
+      'x: mode.camStart.x + (point.clientX - mode.startSx)',
+      'y: mode.camStart.y + (point.clientY - mode.startSy)',
+    ],
+    forbidden: [
+      { pattern: /dispatcher\./g, message: 'must not call the command dispatcher' },
+      { pattern: /\bflushSync\s*\(/g, message: 'must not force React commits' },
+      { pattern: /\bset[A-Z][A-Za-z0-9_]*\s*\(/g, message: 'must not call React state setters' },
       { pattern: /\b(window|document)\b/g, message: 'must stay DOM-free' },
       { pattern: /\bquerySelector(All)?\s*\(/g, message: 'must not query DOM' },
       { pattern: /\bgetBoundingClientRect\s*\(/g, message: 'must not read layout' },
