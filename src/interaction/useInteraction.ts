@@ -6,7 +6,6 @@ import type { Id, Obj, Snapshot } from '../model/types';
 import type { Camera, ScreenPoint, ScreenRect } from '../camera/types';
 import { IDENTITY_CAMERA } from '../camera/types';
 import {
-  screenToWorld,
   viewportCenterWorld,
   viewportLocalPoint,
   viewportPointToWorld,
@@ -70,6 +69,13 @@ import {
   isScreenPointInsideRect,
   objectIdFromPointerTarget,
 } from './pointerTargets';
+import {
+  marqueeClickSelection,
+  marqueeHitSelection,
+  marqueeStartIntent,
+  marqueeViewportBox,
+  marqueeWorldRect,
+} from './marqueeSelection';
 
 const WHEEL_COMMIT_DELAY = 100; // ms — collapse a wheel burst into one React commit
 const PASTE_TEXT_WIDTH = 300;
@@ -369,9 +375,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       }
 
       // Empty space: marquee. Shift adds to the current selection.
-      const additive = e.shiftKey;
-      const base = additive ? new Set(selectionRef.current) : new Set<Id>();
-      if (!additive) commitSelection(new Set());
+      const marqueeIntent = marqueeStartIntent(selectionRef.current, e.shiftKey);
+      if (marqueeIntent.selectionOnStart) commitSelection(marqueeIntent.selectionOnStart);
       const viewportRect = readViewportRect();
       const { sx, sy } = viewportPointAt(clientSx, clientSy, viewportRect);
       viewportRef.current?.setPointerCapture(e.pointerId);
@@ -382,8 +387,8 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         curSx: sx,
         curSy: sy,
         viewportRect,
-        additive,
-        base,
+        additive: marqueeIntent.additive,
+        base: marqueeIntent.base,
       };
     },
     [
@@ -420,17 +425,14 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
         const { sx, sy } = viewportPointAt(clientSx, clientSy, mode.viewportRect);
         mode.curSx = sx;
         mode.curSy = sy;
-        const left = Math.min(mode.startSx, sx);
-        const top = Math.min(mode.startSy, sy);
-        const w = Math.abs(sx - mode.startSx);
-        const h = Math.abs(sy - mode.startSy);
+        const box = marqueeViewportBox(mode.startSx, mode.startSy, sx, sy);
         const m = marqueeRef.current;
         if (m) {
           m.style.display = 'block';
-          m.style.left = `${left}px`;
-          m.style.top = `${top}px`;
-          m.style.width = `${w}px`;
-          m.style.height = `${h}px`;
+          m.style.left = `${box.left}px`;
+          m.style.top = `${box.top}px`;
+          m.style.width = `${box.w}px`;
+          m.style.height = `${box.h}px`;
         }
         return;
       }
@@ -486,23 +488,12 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
       if (mode.kind === 'marquee') {
         hideMarqueeElement(marqueeRef.current);
         if (!isMarqueeDragSignificant(mode.startSx, mode.startSy, mode.curSx, mode.curSy)) {
-          commitSelection(mode.additive ? new Set(mode.base) : new Set());
+          commitSelection(marqueeClickSelection(mode));
           return;
         }
-        // Convert the screen-space rect to world coords, then intersect.
-        const a = screenToWorld(mode.startSx, mode.startSy, cameraRef.current);
-        const b = screenToWorld(mode.curSx, mode.curSy, cameraRef.current);
-        const rect = {
-          x: Math.min(a.wx, b.wx),
-          y: Math.min(a.wy, b.wy),
-          w: Math.abs(a.wx - b.wx),
-          h: Math.abs(a.wy - b.wy),
-        };
+        const rect = marqueeWorldRect(mode.startSx, mode.startSy, mode.curSx, mode.curSy, cameraRef.current);
         const hits = selectByMarquee(snapshotRef.current, rect);
-        const next = mode.additive
-          ? new Set([...mode.base, ...hits])
-          : hits;
-        commitSelection(next);
+        commitSelection(marqueeHitSelection(mode, hits));
         return;
       }
 
