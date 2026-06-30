@@ -173,12 +173,15 @@
         "markdown emphasis source markers hide after the caret moves away and a following space is typed",
         "markdown emphasis source markers reappear when the caret returns near the formatted source",
         "single-line display math source typed with paired $$ markers live-renders through KaTeX",
+        "single-line display math source stays editable while the draft preview renders below it",
+        "typing after display math with End keeps input in the same text block",
+        "clicking rendered display math once restores the editable source",
         "plain wheel pan remains available while a text block is being edited",
         "cmd-wheel zoom remains available while a text block is being edited",
         "text editing stays mounted during camera pan and zoom"
       ],
       "evidence": [
-        "PHASE2_VERIFICATION.md records Text Editor Live Preview And Camera on http://127.0.0.1:5174/: after space visible text was `first `; hidden markdown marker spans were two `**` runs with `display: none`; markdown live strong text was `first`; moving the caret back near the word made hidden markdown marker count `0` and visible text returned to `**first** `; display math live preview count was `1`; display math `.katex` count was `1`; hidden math source run count was `1`; wheel pan while editing changed world transform to `translate3d(-80px, -40px, 0px) scale(1)`; cmd-wheel zoom while editing changed world transform to scale `1.47698`; toolbar zoom became `148%`; editor count still `1`."
+        "PHASE2_VERIFICATION.md records Text Editor Live Preview And Camera on http://127.0.0.1:5174/ plus the latest display math re-check on http://127.0.0.1:5173/: after space visible text was `first `; hidden markdown marker spans were two `**` runs with `display: none`; markdown live strong text was `first`; moving the caret back near the word made hidden markdown marker count `0` and visible text returned to `**first** `; display math live preview count was `1`; display math `.katex` count was `1`; hidden math source run count was `1`; display math source stayed editable as `$$\\sigma$$`; external draft preview count was `1`; ProseMirror draft preview count was `0`; pressing End kept source visible; typing ` after` produced text containing `after`; rendered display math pointer events were `auto`; clicking rendered display math once restored editable source; wheel pan while editing changed world transform to `translate3d(-80px, -40px, 0px) scale(1)`; cmd-wheel zoom while editing changed world transform to scale `1.47698`; toolbar zoom became `148%`; editor count still `1`."
       ]
     },
     {

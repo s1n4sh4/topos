@@ -234,6 +234,21 @@ handle adornments that follow body-drag transforms, and one-step undo for endpoi
   - display math live preview count was `1`
   - display math `.katex` count was `1`
   - hidden math source run count was `1`
+- Obsidian-style display math edit re-check:
+  - latest runtime: Vite dev server at `http://127.0.0.1:5173/` after restart,
+    with IndexedDB cleared before the scenario.
+  - typed `$$`; the editor produced `$$$$` and left the caret between markers.
+  - entered `\sigma`; display math source stayed editable as `$$\sigma$$`,
+    external draft preview count was `1`, ProseMirror draft preview count was
+    `0`, and the draft preview rendered `σ`.
+  - pressing End kept source visible at the closing marker; typing ` after`
+    produced text containing `after` in the same text block.
+  - after the caret moved away, hidden math source run count was `1`, display
+    math live preview count was `1`, rendered display math pointer events were
+    `auto`, and rendered display math text was `σ`.
+  - clicking rendered display math once restored editable source
+    `$$\sigma$$ after`, hidden math source run count `0`, and external draft
+    preview count was `1`.
 - Editing camera interaction:
   - before wheel, world transform was `translate3d(0px, 0px, 0px) scale(1)`
     and editor count stayed `1`

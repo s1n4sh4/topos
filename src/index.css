@@ -496,9 +496,19 @@ body {
   display: inline-block;
   vertical-align: middle;
   padding: 0 1px;
+  pointer-events: auto;
+  user-select: none;
 }
 .math-live-display {
   display: block;
   text-align: center;
   margin: 0.35em 0;
+}
+.math-draft-preview {
+  display: block;
+  margin: 0.2em 0 0.35em;
+  padding: 2px 0;
+  pointer-events: none;
+  user-select: none;
+  color: #111827;
 }

@@ -1,10 +1,19 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { TextSelection } from '@tiptap/pm/state';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import type { CommandDispatcher } from '../commands/dispatch';
 import type { Obj, TextContent } from '../model/types';
 import { textContentFromDoc } from '../model/textContent';
-import { Math, MathLivePreview, demathifyDoc, mathifyDoc } from './math/math';
+import {
+  Math,
+  MathLivePreview,
+  activeDisplayMathEndPosition,
+  activeDisplayMathPreview,
+  demathifyDoc,
+  mathifyDoc,
+  renderKatex,
+} from './math/math';
 import { MarkdownLivePreview } from './markdownLivePreview';
 import {
   handlePairedDelimiterBeforeInput,
@@ -34,6 +43,7 @@ interface TextObjectEditorProps {
  */
 export function TextObjectEditor({ obj, isNew, dispatcher, commitRef, onExit }: TextObjectEditorProps) {
   const committedRef = useRef(false);
+  const [displayMathPreview, setDisplayMathPreview] = useState<string | null>(null);
   const editor = useEditor({
     extensions: useMemo(() => [StarterKit, Math, MathLivePreview, MarkdownLivePreview], []),
     content: obj.content,
@@ -49,6 +59,15 @@ export function TextObjectEditor({ obj, isNew, dispatcher, commitRef, onExit }: 
         if (e.key === 'Escape') {
           doCommitRef.current();
           return true;
+        }
+        if (e.key === 'End') {
+          const displayMathEnd = activeDisplayMathEndPosition(_view.state);
+          if (displayMathEnd !== null) {
+            _view.dispatch(
+              _view.state.tr.setSelection(TextSelection.create(_view.state.doc, displayMathEnd)).scrollIntoView(),
+            );
+            return true;
+          }
         }
         if (handlePairedDelimiterKey(_view, e)) return true;
         return false;
@@ -93,6 +112,22 @@ export function TextObjectEditor({ obj, isNew, dispatcher, commitRef, onExit }: 
     editor.commands.focus();
   }, [editor]);
 
+  useEffect(() => {
+    if (!editor) return;
+    const updatePreview = (): void => {
+      setDisplayMathPreview(activeDisplayMathPreview(editor.state));
+    };
+    updatePreview();
+    editor.on('update', updatePreview);
+    editor.on('selectionUpdate', updatePreview);
+    editor.on('transaction', updatePreview);
+    return () => {
+      editor.off('update', updatePreview);
+      editor.off('selectionUpdate', updatePreview);
+      editor.off('transaction', updatePreview);
+    };
+  }, [editor]);
+
   // Commit when the editor loses focus (e.g. user clicks another focusable
   // element). The committedRef guard prevents a double commit when Escape also
   // blurs.
@@ -123,6 +158,22 @@ export function TextObjectEditor({ obj, isNew, dispatcher, commitRef, onExit }: 
       }}
     >
       <EditorContent editor={editor} />
+      {displayMathPreview !== null && <DisplayMathDraftPreview latex={displayMathPreview} />}
     </div>
   );
+}
+
+function DisplayMathDraftPreview({ latex }: { latex: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const renderKey = `display:${latex}`;
+    if (el.dataset.katexKey === renderKey && el.firstChild) return;
+    el.dataset.katexKey = renderKey;
+    el.textContent = '';
+    renderKatex(el, latex, true);
+  }, [latex]);
+
+  return <div ref={ref} className="math-draft-preview" aria-hidden="true" />;
 }

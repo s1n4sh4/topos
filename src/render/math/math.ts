@@ -1,8 +1,8 @@
 import { Extension, Node, mergeAttributes } from '@tiptap/core';
 import type { Editor } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { Plugin, PluginKey, type EditorState } from '@tiptap/pm/state';
-import { Decoration, DecorationSet } from '@tiptap/pm/view';
+import { Plugin, PluginKey, TextSelection, type EditorState } from '@tiptap/pm/state';
+import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import katex from 'katex';
 
 // Obsidian-style inline math for the text editor.
@@ -11,7 +11,9 @@ import katex from 'katex';
 //   - While editing, math lives in the document as plain `$…$` / `$$…$$` TEXT.
 //   - The MathLivePreview plugin renders each run with KaTeX and HIDES the `$`
 //     delimiters whenever the cursor is NOT on that run; moving the cursor onto
-//     it (click / arrow) reveals the raw source again for editing.
+//     it (click / arrow) reveals the raw source again for editing. While the
+//     cursor is inside display math, TextObjectEditor renders a separate live
+//     preview below the source line without inserting a widget into ProseMirror.
 //   - On commit (blur / Esc), mathifyDoc converts any remaining `$…$` text into
 //     `math` atom nodes, which is the STORED form (serialized to Yjs). The static
 //     (non-editing) renderer hydrates those nodes back into KaTeX (see textHtml).
@@ -31,16 +33,34 @@ export function renderKatex(el: HTMLElement, latex: string, displayMode: boolean
 // Iterate the `$$…$$` / `$…$` runs in a string. `$$…$$` is matched first (it wins
 // over the inline form on the same input). Shared by the live-preview decorations
 // and mathifyDoc so both agree on what counts as math.
+export interface MathRun {
+  from: number;
+  to: number;
+  latex: string;
+  display: boolean;
+}
+
+export function findMathRuns(text: string): MathRun[] {
+  const re = /\$\$([^$\n]+)\$\$|\$([^$\n]+)\$/g;
+  const runs: MathRun[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    const display = m[1] != null;
+    runs.push({
+      from: m.index,
+      to: m.index + m[0].length,
+      latex: (display ? m[1] : m[2]) ?? '',
+      display,
+    });
+  }
+  return runs;
+}
+
 function forEachMath(
   text: string,
   cb: (start: number, end: number, latex: string, display: boolean) => void,
 ): void {
-  const re = /\$\$([^$\n]+)\$\$|\$([^$\n]+)\$/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text)) !== null) {
-    const display = m[1] != null;
-    cb(m.index, m.index + m[0].length, (display ? m[1] : m[2]) ?? '', display);
-  }
+  for (const run of findMathRuns(text)) cb(run.from, run.to, run.latex, run.display);
 }
 
 declare module '@tiptap/core' {
@@ -125,28 +145,94 @@ function buildMathDecorations(state: EditorState): DecorationSet {
     // Don't treat `$` inside code blocks / inline code as math.
     if (parent?.type.name === 'codeBlock') return;
     if (node.marks.some((mk) => mk.type.name === 'code')) return;
-    forEachMath(node.text, (start, end, latex, display) => {
-      const from = pos + start;
-      const to = pos + end;
+    for (const run of findMathRuns(node.text)) {
+      const from = pos + run.from;
+      const to = pos + run.to;
       // Cursor inside the formula source -> leave raw `$...$` visible so it can
-      // be edited. Once the caret moves outside the closing delimiter, render
-      // immediately instead of waiting for another character.
-      const editableTo = display ? to - 1 : to;
-      if (selection.from < editableTo && selection.to > from) return;
+      // be edited. The edit-time display preview is rendered outside the
+      // ProseMirror content tree by TextObjectEditor so it cannot steal the
+      // caret or break End/Arrow navigation.
+      // Keep the cursor position immediately after the closing `$$` editable.
+      // At a paragraph end ProseMirror can report that position one step past
+      // the text range, so display math gets that trailing slot too; otherwise
+      // End/ArrowRight hides a whole-line formula before the next typed
+      // character has a real place to land.
+      const editableTo = run.display ? to + 1 : to;
+      if (selectionTouchesRange(selection.from, selection.to, from, editableTo)) continue;
       decos.push(
         Decoration.inline(from, to, { class: 'math-src-hidden' }),
-        Decoration.widget(from, () => mathWidget(latex, display)),
+        Decoration.widget(from, (view) => mathWidget(run.latex, run.display, view, from, to), {
+          side: -1,
+          ignoreSelection: true,
+          key: `math-live:${from}:${to}:${run.latex}:${run.display ? 'display' : 'inline'}`,
+        }),
       );
-    });
+    }
   });
   return DecorationSet.create(doc, decos);
 }
 
-function mathWidget(latex: string, display: boolean): HTMLElement {
+export function activeDisplayMathPreview(state: EditorState): string | null {
+  const { doc, selection } = state;
+  let activeLatex: string | null = null;
+  doc.descendants((node, pos, parent) => {
+    if (activeLatex !== null) return false;
+    if (!node.isText || !node.text) return;
+    if (parent?.type.name === 'codeBlock') return;
+    if (node.marks.some((mk) => mk.type.name === 'code')) return;
+
+    for (const run of findMathRuns(node.text)) {
+      if (!run.display) continue;
+      const from = pos + run.from;
+      const to = pos + run.to;
+      if (selectionTouchesRange(selection.from, selection.to, from, to + 1)) {
+        activeLatex = run.latex;
+        return false;
+      }
+    }
+  });
+  return activeLatex;
+}
+
+export function activeDisplayMathEndPosition(state: EditorState): number | null {
+  const { doc, selection } = state;
+  let activeEnd: number | null = null;
+  doc.descendants((node, pos, parent) => {
+    if (activeEnd !== null) return false;
+    if (!node.isText || !node.text) return;
+    if (parent?.type.name === 'codeBlock') return;
+    if (node.marks.some((mk) => mk.type.name === 'code')) return;
+
+    for (const run of findMathRuns(node.text)) {
+      if (!run.display) continue;
+      const from = pos + run.from;
+      const to = pos + run.to;
+      if (selectionTouchesRange(selection.from, selection.to, from, to + 1)) {
+        activeEnd = to;
+        return false;
+      }
+    }
+  });
+  return activeEnd;
+}
+
+function selectionTouchesRange(selectionFrom: number, selectionTo: number, from: number, to: number): boolean {
+  return selectionFrom <= to && selectionTo >= from;
+}
+
+function mathWidget(latex: string, display: boolean, view: EditorView, sourceFrom: number, sourceTo: number): HTMLElement {
   const span = document.createElement('span');
   span.className = display ? 'math-live math-live-display' : 'math-live';
   span.contentEditable = 'false';
-  span.title = 'Click to edit';
+  span.addEventListener('mousedown', (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    const openerWidth = display ? 2 : 1;
+    const target = globalThis.Math.min(sourceTo, sourceFrom + openerWidth);
+    const pos = globalThis.Math.max(0, globalThis.Math.min(target, view.state.doc.content.size));
+    view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, pos)).scrollIntoView());
+    view.focus();
+  });
   renderKatex(span, latex, display);
   return span;
 }
