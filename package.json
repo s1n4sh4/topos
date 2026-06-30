@@ -34,6 +34,7 @@
     "tauri:smoke:template": "node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --print-template",
     "tauri:readiness": "node scripts/tauri-readiness.mjs",
     "tauri:gate": "node scripts/tauri-readiness.mjs --with-web-gates",
+    "tauri:rust:test": "cargo test --manifest-path src-tauri/Cargo.toml",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build"
   },

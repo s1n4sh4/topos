@@ -274,6 +274,8 @@ test('Tauri desktop smoke results lists and templates required desktop scenarios
   assert.equal(template.results[0]?.status, 'pending');
   assert.ok(template.results[0]?.requiredEvidenceTokens.includes('`npm run tauri:smoke:manifest` passes.'));
   assert.ok(template.results[0]?.requiredEvidenceTokens.includes('Tauri mode enables Open and Save As through the installed native bridge.'));
+  assert.ok(template.results[0]?.requiredEvidenceTokens.includes('`npm run tauri:rust:test` passes once `src-tauri/` exists.'));
+  assert.ok(template.results[0]?.assertions.includes('npm run tauri:rust:test'));
   assert.ok(
     template.results[0]?.assertions.includes(
       'desktop smoke result runner metadata matches TAURI_DESKTOP_SMOKE_MANIFEST.json, including manual-tauri-desktop mode and the tauri://localhost launched by npm run tauri:dev runtime target',

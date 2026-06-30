@@ -62,6 +62,7 @@ const promotionGateCommands = [
   ['npm', ['run', 'tauri:smoke:manifest']],
   ['npm', ['run', 'tauri:smoke:required']],
   ['npm', ['run', 'tauri:smoke:template']],
+  ['npm', ['run', 'tauri:rust:test'], { requiresScaffold: true }],
   ['npm', ['run', 'typecheck']],
   ['npm', ['run', 'test']],
   ['npm', ['run', 'build']],
@@ -324,6 +325,12 @@ function checkPackage(packageJson) {
   }
 
   if (hasScaffold) {
+    if (typeof packageJson.scripts?.['tauri:rust:test'] === 'string') {
+      pass('package script: tauri:rust:test');
+    } else {
+      fail(`package.json must define script: tauri:rust:test once ${scaffoldDir}/ exists`);
+    }
+
     for (const { section, name } of plannedPackageDeps) {
       if (typeof packageJson[section]?.[name] === 'string') {
         pass(`${section}: ${name}`);
@@ -877,7 +884,7 @@ function printResults() {
 }
 
 function runPromotionGates() {
-  for (const [command, args] of promotionGateCommands) {
+  for (const [command, args] of activePromotionGateCommands()) {
     console.log(`\n> ${command} ${args.join(' ')}`);
     const result = spawnSync(command, args, {
       stdio: 'inherit',
@@ -895,8 +902,15 @@ function runPromotionGates() {
   }
 }
 
+function activePromotionGateCommands() {
+  const hasScaffold = dirExists(scaffoldDir);
+  return promotionGateCommands
+    .filter(([, , options]) => !options?.requiresScaffold || hasScaffold)
+    .map(([command, args]) => [command, args]);
+}
+
 if (shouldListGate) {
-  console.log(JSON.stringify(promotionGateCommands.map(([command, args]) => ({ command, args })), null, 2));
+  console.log(JSON.stringify(activePromotionGateCommands().map(([command, args]) => ({ command, args })), null, 2));
   process.exit(0);
 }
 

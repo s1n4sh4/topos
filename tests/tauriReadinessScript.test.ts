@@ -181,6 +181,7 @@ function writePackageJson(root: string, options: FixtureOptions): void {
   }
 
   if (options.includeTauriScripts) {
+    scripts['tauri:rust:test'] = 'cargo test --manifest-path src-tauri/Cargo.toml';
     scripts['tauri:dev'] = 'tauri dev';
     scripts['tauri:build'] = 'tauri build';
   }
@@ -686,6 +687,7 @@ test('Tauri readiness rejects incomplete scaffold once src-tauri exists', () => 
   assert.ok(result.status !== 0, output);
   assert.ok(output.includes('dependencies must include @tauri-apps/api once src-tauri/ exists'));
   assert.ok(output.includes('package.json must define script: tauri:dev once src-tauri/ exists'));
+  assert.ok(output.includes('package.json must define script: tauri:rust:test once src-tauri/ exists'));
   assert.ok(output.includes('Tauri scaffold file missing: src-tauri/tauri.conf.json'));
 });
 
@@ -832,6 +834,7 @@ test('Tauri promotion gate includes browser handoff, scaffold, and desktop smoke
       'npm run tauri:smoke:manifest',
       'npm run tauri:smoke:required',
       'npm run tauri:smoke:template',
+      'npm run tauri:rust:test',
       'npm run typecheck',
       'npm run test',
       'npm run build',

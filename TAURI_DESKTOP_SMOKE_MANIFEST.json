@@ -21,6 +21,7 @@
             "`npm run tauri:smoke:template` emits a pending desktop smoke result template.",
             "`npm run tauri:smoke:results -- --result <file>` validates desktop smoke runner output.",
             "`npm run tauri:gate` passes before and after the scaffold exists.",
+            "`npm run tauri:rust:test` passes once `src-tauri/` exists.",
             "Tauri mode enables Open and Save As through the installed native bridge.",
             "Tauri bootstrap installs the bridge before `App` constructs"
           ],
@@ -32,6 +33,7 @@
             "npm run tauri:smoke:results -- --result <file>",
             "tauri gate passes before desktop smoke",
             "npm run tauri:gate",
+            "npm run tauri:rust:test",
             "npm run tauri:dev launches the desktop shell",
             "Tauri runtime installs the native file bridge before React mounts",
             "Tauri mode enables Open and Save As through the installed native bridge",
