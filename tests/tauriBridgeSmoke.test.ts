@@ -5,6 +5,7 @@ import type {
   NativeOpenFileOptions,
   NativeSaveFileOptions,
 } from '../src/platform/nativeDocumentRepository';
+import { parseToposDocument } from '../src/model/documentFile';
 import {
   runTauriBridgeStartupSmoke,
   tauriBridgeSmokeConfigFromEnv,
@@ -57,6 +58,13 @@ test('runTauriBridgeStartupSmoke writes and reads a Topos fixture through the br
   assert.equal(result.result.status, 'passed');
   assert.equal(result.result.fixturePath, '/tmp/topos-bridge-smoke/result.topos');
   assert.ok(bridge.files.get('/tmp/topos-bridge-smoke/result.topos')?.includes('"format": "topos.scene"'));
+  assert.ok(result.result.evidence.join('\n').includes('DocumentSession.save and DocumentSession.open'));
+
+  const fixture = parseToposDocument(bridge.files.get('/tmp/topos-bridge-smoke/result.topos') ?? '');
+  const rect = fixture.objects.get('tauri-smoke-rect');
+  assert.equal(rect?.type, 'rect');
+  assert.equal(rect?.type === 'rect' ? rect.x : null, 108);
+  assert.equal(rect?.type === 'rect' ? rect.y : null, 136);
 
   const writtenResult = JSON.parse(bridge.files.get('/tmp/topos-bridge-smoke/result.json') ?? '{}') as typeof result;
   assert.equal(writtenResult.runner.commit, 'abc123');

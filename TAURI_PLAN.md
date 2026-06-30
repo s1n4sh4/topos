@@ -298,6 +298,8 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   runner output.
 - `npm run tauri:bridge-smoke` records a real Tauri native bridge startup
   read/write roundtrip.
+- `DocumentSession.saveAs`, `DocumentSession.save`, and `DocumentSession.open`
+  round-trip through `NativeDocumentRepository` in the Tauri runtime.
 - `npm run tauri:gate` passes before and after the scaffold exists.
 - `npm run tauri:rust:test` passes once `src-tauri/` exists.
 - index.html / src/main.tsx installs the Tauri native bridge before React
@@ -316,9 +318,12 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   `DocumentSession`.
 - `npm run tauri:bridge-smoke` launches `npm run tauri:dev` with a temporary
   startup diagnostic path. The Tauri runtime writes and reads a `.topos`
-  fixture through the installed native bridge, then writes a result JSON. This
-  proves the real desktop entry, `@tauri-apps/api/core.isTauri()`, bootstrap,
-  and Tauri read/write command adapter chain; it does not replace the manual OS
+  fixture through the installed native bridge, then routes the same fixture
+  through `DocumentSession.saveAs`, `DocumentSession.save`, and
+  `DocumentSession.open` using `NativeDocumentRepository`. It writes a result
+  JSON after the round-trip. This proves the real desktop entry,
+  `@tauri-apps/api/core.isTauri()`, bootstrap, document repository bridge, and
+  Tauri read/write command adapter chain; it does not replace the manual OS
   picker checks for Save As, Open, and cancellation.
 - Phase 1 interaction tests still pass: zoom anchor, click/shift/marquee
   selection, multi-object drag, command undo granularity. The required browser

@@ -254,6 +254,8 @@ The first scaffold is not complete until these checks pass:
 - `npm run tauri:smoke:results -- --result <file>`
 - `npm run tauri:bridge-smoke` records a real Tauri native bridge startup
   read/write roundtrip
+- `DocumentSession saveAs/save/open round-trip through NativeDocumentRepository
+  in the Tauri runtime`
 - `npm run tauri:gate`
 - `npm run browser:smoke:verified`
 - `npm run tauri:dev` launches the desktop shell

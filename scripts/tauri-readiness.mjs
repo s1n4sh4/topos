@@ -51,7 +51,16 @@ const frontendTokenChecks = [
   },
   {
     file: 'src/platform/tauriBridgeSmoke.ts',
-    tokens: ['runTauriBridgeStartupSmoke', 'VITE_TOPOS_TAURI_BRIDGE_SMOKE_RESULT_PATH', 'writeTextFile', 'readTextFile'],
+    tokens: [
+      'runTauriBridgeStartupSmoke',
+      'VITE_TOPOS_TAURI_BRIDGE_SMOKE_RESULT_PATH',
+      'DocumentSession',
+      'NativeDocumentRepository',
+      'saveAs',
+      'pickOpenRef',
+      'writeTextFile',
+      'readTextFile',
+    ],
   },
 ];
 

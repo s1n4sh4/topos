@@ -334,9 +334,13 @@ function writeRequiredFrontendFiles(root: string, planOverrides: Record<string, 
     'src/platform/tauriBridgeSmoke.ts',
     [
       'export const VITE_TOPOS_TAURI_BRIDGE_SMOKE_RESULT_PATH = "VITE_TOPOS_TAURI_BRIDGE_SMOKE_RESULT_PATH";',
+      'class DocumentSession { saveAs() {} }',
+      'class NativeDocumentRepository { pickOpenRef() {} }',
       'export async function runTauriBridgeStartupSmoke(bridge: { writeTextFile: () => void; readTextFile: () => void }) {',
       '  bridge.writeTextFile();',
       '  bridge.readTextFile();',
+      '  new DocumentSession().saveAs();',
+      '  new NativeDocumentRepository().pickOpenRef();',
       '}',
     ].join('\n'),
   );
