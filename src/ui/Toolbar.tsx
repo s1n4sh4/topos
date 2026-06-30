@@ -23,6 +23,7 @@ interface ToolbarProps {
   onArrangeNearbyTextBlocks: () => void;
   onOpenDocument: () => void;
   onSaveDocument: () => void;
+  onSaveAsDocument: () => void;
   canStartNewDocument: boolean;
   canSplitTextBlock: boolean;
   canArrangeNearbyTextBlocks: boolean;
@@ -121,6 +122,7 @@ export function Toolbar({
   onArrangeNearbyTextBlocks,
   onOpenDocument,
   onSaveDocument,
+  onSaveAsDocument,
   canStartNewDocument,
   canSplitTextBlock,
   canArrangeNearbyTextBlocks,
@@ -210,6 +212,13 @@ export function Toolbar({
             closeMenu={closeMenu}
             disabled={!documentState.dirty}
             title="Save through the current document repository"
+          />
+          <MenuItem
+            label="Save As"
+            shortcut="Shift+Cmd/Ctrl+S"
+            onClick={onSaveAsDocument}
+            closeMenu={closeMenu}
+            title="Choose a new Topos document path through the current document repository"
           />
         </ToolbarMenu>
         <ToolbarMenu label="Edit" openMenu={openMenu} setOpenMenu={setOpenMenu}>

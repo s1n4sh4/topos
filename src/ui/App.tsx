@@ -118,6 +118,15 @@ export function App() {
     }
   };
 
+  const saveAsDocument = async (): Promise<void> => {
+    try {
+      await documentSession.saveAs(documentState.displayName);
+      setDocumentError(null);
+    } catch (err) {
+      setDocumentError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
   const openDocument = async (): Promise<void> => {
     const repository = documentRuntime.openableRepository;
     if (!repository || documentState.dirty) return;
@@ -209,6 +218,7 @@ export function App() {
         onArrangeNearbyTextBlocks={arrangeNearbyTextBlocks}
         onOpenDocument={() => void openDocument()}
         onSaveDocument={() => void saveDocument()}
+        onSaveAsDocument={() => void saveAsDocument()}
         canStartNewDocument={!documentState.dirty && editingId === null}
         canSplitTextBlock={canSplitTextBlock}
         canArrangeNearbyTextBlocks={canArrangeNearbyTextBlocks}

@@ -18,7 +18,7 @@ test('toolbar exposes grouped command menus while keeping document status visibl
     assert.ok(toolbarSource.includes(`label="${group}"`), `${group} menu should be present`);
   }
 
-  for (const command of ['New Doc', 'New Canvas', 'Open', 'Save', 'Undo', 'Redo', 'Delete', 'Split Text Block', 'Arrange Nearby Text Blocks', 'Text', 'Formula', 'Rectangle', 'Line', 'Arrow', 'Reset Zoom']) {
+  for (const command of ['New Doc', 'New Canvas', 'Open', 'Save', 'Save As', 'Undo', 'Redo', 'Delete', 'Split Text Block', 'Arrange Nearby Text Blocks', 'Text', 'Formula', 'Rectangle', 'Line', 'Arrow', 'Reset Zoom']) {
     assert.ok(toolbarSource.includes(`label="${command}"`), `${command} command should be present`);
   }
 
@@ -26,6 +26,7 @@ test('toolbar exposes grouped command menus while keeping document status visibl
   assert.ok(toolbarSource.includes('className={`doc-title${documentState.dirty ?'));
   assert.ok(toolbarSource.includes('className="zoom"'));
   assert.ok(toolbarSource.includes('Open a Topos document'));
+  assert.ok(toolbarSource.includes('Choose a new Topos document path through the current document repository'));
 
   assert.ok(toolbarSource.includes('onMouseEnter={() => setOpenMenu(label)}'));
   assert.ok(toolbarSource.includes('onFocusCapture={() => setOpenMenu(label)}'));
