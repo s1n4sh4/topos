@@ -400,8 +400,12 @@ test('Tauri scaffold plan lists planned files and package changes', () => {
     files.map((file) => file.path),
     [
       'src-tauri/Cargo.toml',
+      'src-tauri/build.rs',
+      'src-tauri/capabilities/default.json',
+      'src-tauri/icons/icon.png',
       'src-tauri/tauri.conf.json',
       'src-tauri/src/lib.rs',
+      'src-tauri/src/main.rs',
       'src/main.tauri.tsx',
     ],
   );

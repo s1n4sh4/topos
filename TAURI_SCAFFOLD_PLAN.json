@@ -57,6 +57,21 @@
       "requiredTokens": ["tauri", "tauri-plugin-dialog", "serde", "serde_json"]
     },
     {
+      "path": "src-tauri/build.rs",
+      "purpose": "Tauri build script that generates desktop app context.",
+      "requiredTokens": ["tauri_build::build"]
+    },
+    {
+      "path": "src-tauri/capabilities/default.json",
+      "purpose": "Tauri v2 capability grants for the main desktop window.",
+      "requiredTokens": ["main", "core:default", "dialog:allow-open", "dialog:allow-save"]
+    },
+    {
+      "path": "src-tauri/icons/icon.png",
+      "purpose": "Application icon required by Tauri context generation.",
+      "requiredTokens": ["PNG"]
+    },
+    {
       "path": "src-tauri/tauri.conf.json",
       "purpose": "Tauri app configuration that keeps the existing Vite build flow.",
       "requiredTokens": [
@@ -79,6 +94,11 @@
         "tauri_plugin_dialog::init()",
         "tauri::generate_handler!"
       ]
+    },
+    {
+      "path": "src-tauri/src/main.rs",
+      "purpose": "Rust binary entrypoint for cargo run and tauri dev.",
+      "requiredTokens": ["fn main", "topos_lib::run"]
     },
     {
       "path": "src/main.tauri.tsx",

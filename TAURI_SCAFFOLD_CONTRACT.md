@@ -151,13 +151,17 @@ errors are explicit strings.
 The first scaffold change must include:
 
 - `src-tauri/Cargo.toml`
+- `src-tauri/build.rs`
+- `src-tauri/capabilities/default.json`
+- `src-tauri/icons/icon.png`
 - `src-tauri/tauri.conf.json`
 - `src-tauri/src/lib.rs`
+- `src-tauri/src/main.rs`
 - `src/main.tauri.tsx`
 
 `tauri.conf.json` must keep the existing Vite flow:
 
-- `build.beforeDevCommand`: `npm run dev`
+- `build.beforeDevCommand`: `npm run dev -- --host 127.0.0.1`
 - `build.beforeBuildCommand`: `npm run build`
 - `build.devUrl`: Vite dev server on port `5173`
 - `build.frontendDist`: `../dist`
@@ -165,6 +169,13 @@ The first scaffold change must include:
 `src-tauri/src/lib.rs` must initialize `tauri_plugin_dialog::init()` and must
 register both compatibility file commands in one `tauri::generate_handler![...]`
 call.
+
+`src-tauri/src/main.rs` must call `topos_lib::run()` so `tauri dev` has a Rust
+binary target. `src-tauri/build.rs` must call `tauri_build::build()`.
+`src-tauri/capabilities/default.json` must bind the `main` window to
+`core:default`, `dialog:allow-open`, and `dialog:allow-save`.
+`src-tauri/icons/icon.png` must be present so Tauri context generation can
+resolve the default app icon.
 
 ## Required Scripts
 

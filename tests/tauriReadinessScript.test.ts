@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -47,6 +47,21 @@ const plannedScaffoldFiles = [
     requiredTokens: ['tauri', 'tauri-plugin-dialog', 'serde', 'serde_json'],
   },
   {
+    path: 'src-tauri/build.rs',
+    purpose: 'Tauri build script that generates desktop app context.',
+    requiredTokens: ['tauri_build::build'],
+  },
+  {
+    path: 'src-tauri/capabilities/default.json',
+    purpose: 'Tauri v2 capability grants for the main desktop window.',
+    requiredTokens: ['main', 'core:default', 'dialog:allow-open', 'dialog:allow-save'],
+  },
+  {
+    path: 'src-tauri/icons/icon.png',
+    purpose: 'Application icon required by Tauri context generation.',
+    requiredTokens: ['PNG'],
+  },
+  {
     path: 'src-tauri/tauri.conf.json',
     purpose: 'Tauri app configuration.',
     requiredTokens: ['Topos', 'npm run dev', 'npm run build', '5173', '../dist'],
@@ -63,6 +78,11 @@ const plannedScaffoldFiles = [
       'tauri_plugin_dialog::init()',
       'tauri::generate_handler!',
     ],
+  },
+  {
+    path: 'src-tauri/src/main.rs',
+    purpose: 'Rust binary entrypoint for cargo run and tauri dev.',
+    requiredTokens: ['fn main', 'topos_lib::run'],
   },
   {
     path: 'src/main.tauri.tsx',
@@ -328,6 +348,21 @@ function writeCompleteScaffold(root: string): void {
       'serde_json = "1"',
     ].join('\n'),
   );
+  writeText(root, 'src-tauri/build.rs', 'fn main() { tauri_build::build() }\n');
+  writeText(
+    root,
+    'src-tauri/capabilities/default.json',
+    JSON.stringify(
+      {
+        identifier: 'default',
+        windows: ['main'],
+        permissions: ['core:default', 'dialog:allow-open', 'dialog:allow-save'],
+      },
+      null,
+      2,
+    ),
+  );
+  writeText(root, 'src-tauri/icons/icon.png', 'PNG fixture\n');
   writeText(
     root,
     'src-tauri/tauri.conf.json',
@@ -335,7 +370,7 @@ function writeCompleteScaffold(root: string): void {
       {
         productName: 'Topos',
         build: {
-          beforeDevCommand: 'npm run dev',
+          beforeDevCommand: 'npm run dev -- --host 127.0.0.1',
           beforeBuildCommand: 'npm run build',
           devUrl: 'http://localhost:5173',
           frontendDist: '../dist',
@@ -345,6 +380,7 @@ function writeCompleteScaffold(root: string): void {
       2,
     ),
   );
+  writeText(root, 'src-tauri/src/main.rs', 'fn main() { topos_lib::run(); }\n');
   writeText(
     root,
     'src-tauri/src/lib.rs',
@@ -702,9 +738,9 @@ test('Tauri readiness uses scaffold plan file list after scaffold exists', () =>
       scaffoldFiles: [
         ...plannedScaffoldFiles,
         {
-          path: 'src-tauri/src/main.rs',
-          purpose: 'Fixture-only planned Rust entry.',
-          requiredTokens: ['fn main'],
+          path: 'src-tauri/src/fixture_missing.rs',
+          purpose: 'Fixture-only planned Rust file.',
+          requiredTokens: ['fixture missing'],
         },
       ],
     },
@@ -713,7 +749,7 @@ test('Tauri readiness uses scaffold plan file list after scaffold exists', () =>
   const output = result.stdout + result.stderr;
 
   assert.ok(result.status !== 0, output);
-  assert.ok(output.includes('Tauri scaffold file missing: src-tauri/src/main.rs'));
+  assert.ok(output.includes('Tauri scaffold file missing: src-tauri/src/fixture_missing.rs'));
 });
 
 test('Tauri readiness rejects scaffold package-lock drift', () => {
@@ -805,10 +841,11 @@ test('Tauri promotion gate includes browser handoff, scaffold, and desktop smoke
 
 test('Tauri readiness surfaces apply branch lineage without requiring apply readiness', () => {
   const result = runReadinessScript(['--skip-environment']);
+  const scaffoldPresent = existsSync(resolve(process.cwd(), 'src-tauri')) ? 'yes' : 'no';
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.ok(result.stdout.includes('apply readiness required branch: codex/tauri-scaffold-real-materialization'));
-  assert.ok(result.stdout.includes('apply readiness scaffold directory present: no'));
+  assert.ok(result.stdout.includes(`apply readiness scaffold directory present: ${scaffoldPresent}`));
   assert.ok(result.stdout.includes('apply readiness current branch:'));
   assert.ok(result.stdout.includes('apply readiness worktree clean:'));
   assert.ok(result.stdout.includes('apply readiness apply branch exists:'));

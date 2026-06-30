@@ -141,7 +141,11 @@ function checkTemplateConfig() {
   if (!config) return;
 
   checkEqual(config.productName, 'Topos', 'template tauri.conf.json productName');
-  checkEqual(config.build?.beforeDevCommand, 'npm run dev', 'template tauri.conf.json build.beforeDevCommand');
+  checkEqual(
+    config.build?.beforeDevCommand,
+    'npm run dev -- --host 127.0.0.1',
+    'template tauri.conf.json build.beforeDevCommand',
+  );
   checkEqual(config.build?.beforeBuildCommand, 'npm run build', 'template tauri.conf.json build.beforeBuildCommand');
   if (typeof config.build?.devUrl === 'string' && config.build.devUrl.includes('5173')) {
     pass('template tauri.conf.json build.devUrl targets the Vite dev server');

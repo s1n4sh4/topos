@@ -48,8 +48,12 @@ Approving this scaffold means approving only the following package changes:
 Approving this scaffold means approving only these new app files:
 
 - `src-tauri/Cargo.toml`
+- `src-tauri/build.rs`
+- `src-tauri/capabilities/default.json`
+- `src-tauri/icons/icon.png`
 - `src-tauri/tauri.conf.json`
 - `src-tauri/src/lib.rs`
+- `src-tauri/src/main.rs`
 - `src/main.tauri.tsx`
 
 The native command boundary stays fixed:

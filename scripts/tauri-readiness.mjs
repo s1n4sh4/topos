@@ -177,6 +177,8 @@ function checkEnvironment() {
   runTool('npm', ['--version'], 'npm');
   runTool('rustc', ['--version'], 'Rust compiler');
   runTool('cargo', ['--version'], 'Cargo');
+  checkToolVersionAtLeast('rustc', ['--version'], 'Rust compiler', 1, 85, 'Rust 2024 edition dependencies');
+  checkToolVersionAtLeast('cargo', ['--version'], 'Cargo', 1, 85, 'Rust 2024 edition dependencies');
   runTool('rustup', ['--version'], 'rustup', { optional: true });
 
   if (process.platform === 'darwin') {
@@ -184,6 +186,41 @@ function checkEnvironment() {
   } else {
     warn(`No platform-specific system dependency probe for ${process.platform}; check Tauri docs before scaffolding.`);
   }
+}
+
+function checkToolVersionAtLeast(command, args, label, minimumMajor, minimumMinor, reason) {
+  const result = spawnSync(command, args, { encoding: 'utf8' });
+  if (result.error || result.status !== 0) {
+    return;
+  }
+
+  const output = firstLine(result.stdout) || firstLine(result.stderr);
+  const version = parseMajorMinorVersion(output);
+  if (!version) {
+    warn(`${label} version could not be parsed for ${reason}: ${output || 'empty output'}`);
+    return;
+  }
+
+  const meetsMinimum =
+    version.major > minimumMajor ||
+    (version.major === minimumMajor && version.minor >= minimumMinor);
+
+  if (meetsMinimum) {
+    pass(`${label} >= ${minimumMajor}.${minimumMinor} for ${reason}: ${version.major}.${version.minor}`);
+  } else {
+    fail(`${label} must be >= ${minimumMajor}.${minimumMinor} for ${reason}; found ${version.major}.${version.minor}`);
+  }
+}
+
+function parseMajorMinorVersion(value) {
+  const match = value.match(/\b(\d+)\.(\d+)(?:\.\d+)?\b/);
+  if (!match) {
+    return null;
+  }
+  return {
+    major: Number(match[1]),
+    minor: Number(match[2]),
+  };
 }
 
 function checkPackage(packageJson) {
@@ -398,10 +435,10 @@ function checkScaffoldConfig() {
     fail('tauri.conf.json productName must be Topos');
   }
 
-  if (config.build?.beforeDevCommand === 'npm run dev') {
-    pass('tauri.conf.json build.beforeDevCommand uses npm run dev');
+  if (config.build?.beforeDevCommand === 'npm run dev -- --host 127.0.0.1') {
+    pass('tauri.conf.json build.beforeDevCommand binds Vite to 127.0.0.1');
   } else {
-    fail('tauri.conf.json build.beforeDevCommand must be npm run dev');
+    fail('tauri.conf.json build.beforeDevCommand must be npm run dev -- --host 127.0.0.1');
   }
 
   if (config.build?.beforeBuildCommand === 'npm run build') {

@@ -273,6 +273,7 @@ function commitFixture(root: string, branchName = 'codex/tauri-scaffold-real-mat
 
 test('Tauri approval status reports the current repo is waiting for explicit scaffold approval', () => {
   const result = runStatus(['--json']);
+  const scaffoldPresent = existsSync(resolve(process.cwd(), 'src-tauri'));
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
   const status = JSON.parse(result.stdout) as {
@@ -307,22 +308,23 @@ test('Tauri approval status reports the current repo is waiting for explicit sca
     };
     failures: string[];
   };
-  assert.equal(status.status, 'waiting-for-explicit-approval');
-  assert.equal(status.nextStep.stage, 'approval-boundary');
-  assert.equal(status.nextStep.gateCommand, 'npm run tauri:approval:gate');
-  assert.equal(status.nextStep.applyCommand, status.approvalCommand);
+  assert.equal(status.status, scaffoldPresent ? 'scaffold-present' : 'waiting-for-explicit-approval');
+  assert.equal(status.nextStep.stage, scaffoldPresent ? 'desktop-smoke' : 'approval-boundary');
+  assert.equal(status.nextStep.gateCommand, scaffoldPresent ? 'npm run tauri:gate' : 'npm run tauri:approval:gate');
+  assert.equal(status.nextStep.applyCommand, scaffoldPresent ? null : status.approvalCommand);
   assert.equal(status.approvalPacketCommand, 'npm run tauri:approval:packet');
   assert.equal(status.approvalDecisionCommand, 'npm run tauri:approval:decision');
   assert.equal(status.approvalDecisionJsonCommand, 'npm run tauri:approval:decision:json');
   assert.equal(status.approvalGateCommand, 'npm run tauri:approval:gate');
-  assert.equal(status.nextStep.requiresExplicitApproval, true);
+  assert.equal(status.nextStep.requiresExplicitApproval, !scaffoldPresent);
   assert.equal(status.applyBranchName, 'codex/tauri-scaffold-real-materialization');
   assert.equal(status.applyReadiness.preflightCommand, 'npm run tauri:scaffold:apply-preflight');
   assert.equal(status.applyReadiness.requiredBranch, 'codex/tauri-scaffold-real-materialization');
   assert.equal(typeof status.applyReadiness.hasScaffold, 'boolean');
+  assert.equal(status.applyReadiness.hasScaffold, scaffoldPresent);
   assert.equal(typeof status.applyReadiness.applyBranchState, 'object');
   assert.equal(typeof status.applyReadiness.applyBranchState.currentCommit === 'string' || status.applyReadiness.applyBranchState.currentCommit === null, true);
-  assert.ok(status.nextStep.action.includes('explicit approval'));
+  assert.ok(status.nextStep.action.includes(scaffoldPresent ? 'desktop shell' : 'explicit approval'));
   assert.equal(
     status.approvalCommand,
     'npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD',
@@ -332,11 +334,12 @@ test('Tauri approval status reports the current repo is waiting for explicit sca
 
 test('Tauri approval packet prints the scoped scaffold handoff', () => {
   const result = runStatus(['--print-packet']);
+  const scaffoldPresent = existsSync(resolve(process.cwd(), 'src-tauri'));
 
   assert.equal(result.status, 0, result.stderr || result.stdout);
   assert.ok(result.stdout.includes('# Topos Tauri Scaffold Approval Packet'));
-  assert.ok(result.stdout.includes('Status: waiting-for-explicit-approval'));
-  assert.ok(result.stdout.includes('Explicit approval required: yes'));
+  assert.ok(result.stdout.includes(`Status: ${scaffoldPresent ? 'scaffold-present' : 'waiting-for-explicit-approval'}`));
+  assert.ok(result.stdout.includes(`Explicit approval required: ${scaffoldPresent ? 'no' : 'yes'}`));
   assert.ok(result.stdout.includes('Approval checklist: TAURI_SCAFFOLD_APPROVAL.md'));
   assert.ok(result.stdout.includes('Apply branch: codex/tauri-scaffold-real-materialization'));
   assert.ok(result.stdout.includes('## Approval Packet Command'));
@@ -363,7 +366,7 @@ test('Tauri approval packet prints the scoped scaffold handoff', () => {
   assert.ok(result.stdout.includes('- Apply preflight command: npm run tauri:scaffold:apply-preflight'));
   assert.ok(result.stdout.includes('- Required apply branch: codex/tauri-scaffold-real-materialization'));
   assert.ok(result.stdout.includes('- Git worktree clean:'));
-  assert.ok(result.stdout.includes('- Scaffold directory present: no'));
+  assert.ok(result.stdout.includes(`- Scaffold directory present: ${scaffoldPresent ? 'yes' : 'no'}`));
   assert.ok(result.stdout.includes('- Apply branch exists:'));
   assert.ok(result.stdout.includes('- Apply branch commit:'));
   assert.ok(result.stdout.includes('- Current commit:'));
