@@ -1,7 +1,7 @@
 import {
   type NativeFileBridge,
+  type NativeFileFilter,
   type NativeOpenFileOptions,
-  type NativeSaveFileOptions,
 } from './nativeDocumentRepository';
 import {
   TOPOS_NATIVE_FILE_BRIDGE_KEY,
@@ -17,8 +17,13 @@ export interface TauriCommandInvoker {
   invoke<T>(command: string, args: Record<string, unknown>): Promise<T>;
 }
 
+export interface TauriSaveDialogOptions {
+  defaultPath?: string;
+  filters?: NativeFileFilter[];
+}
+
 export interface TauriDialogAdapter {
-  save(options: NativeSaveFileOptions): Promise<string | null>;
+  save(options: TauriSaveDialogOptions): Promise<string | null>;
   open(options: NativeOpenFileOptions & { multiple: false }): Promise<string | string[] | null>;
 }
 
@@ -46,7 +51,8 @@ export function createTauriNativeFileBridge(
         { path, contents },
       );
     },
-    pickSaveFile: (options) => deps.dialogs.save(options),
+    pickSaveFile: (options) =>
+      deps.dialogs.save({ defaultPath: options.defaultName, filters: options.filters }),
     pickOpenFile: async (options) => normalizeOpenPath(await deps.dialogs.open({ ...options, multiple: false })),
   };
 }

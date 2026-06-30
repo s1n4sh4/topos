@@ -2,7 +2,6 @@ import { test } from 'node:test';
 import * as assert from 'node:assert/strict';
 import type {
   NativeOpenFileOptions,
-  NativeSaveFileOptions,
 } from '../src/platform/nativeDocumentRepository';
 import {
   createRuntimeDocumentRepository,
@@ -15,6 +14,7 @@ import {
   TAURI_WRITE_TEXT_FILE_COMMAND,
   type TauriCommandInvoker,
   type TauriDialogAdapter,
+  type TauriSaveDialogOptions,
 } from '../src/platform/tauriNativeFileBridge';
 
 interface InvokeCall {
@@ -32,7 +32,7 @@ class FakeCommands implements TauriCommandInvoker {
 }
 
 class FakeDialogs implements TauriDialogAdapter {
-  async save(_options: NativeSaveFileOptions): Promise<string | null> {
+  async save(_options: TauriSaveDialogOptions): Promise<string | null> {
     return '/vault/bootstrap-save.topos';
   }
 

@@ -3,7 +3,6 @@ import * as assert from 'node:assert/strict';
 import type {
   NativeFileFilter,
   NativeOpenFileOptions,
-  NativeSaveFileOptions,
 } from '../src/platform/nativeDocumentRepository';
 import { createRuntimeDocumentRepository } from '../src/platform/runtimeDocumentRepository';
 import {
@@ -13,6 +12,7 @@ import {
   LEGACY_TAURI_WRITE_TEXT_FILE_COMMAND,
   TAURI_READ_TEXT_FILE_COMMAND,
   TAURI_WRITE_TEXT_FILE_COMMAND,
+  type TauriSaveDialogOptions,
   type TauriCommandInvoker,
   type TauriDialogAdapter,
 } from '../src/platform/tauriNativeFileBridge';
@@ -38,12 +38,12 @@ class FakeTauriCommands implements TauriCommandInvoker {
 }
 
 class FakeTauriDialogs implements TauriDialogAdapter {
-  readonly saveCalls: NativeSaveFileOptions[] = [];
+  readonly saveCalls: TauriSaveDialogOptions[] = [];
   readonly openCalls: (NativeOpenFileOptions & { multiple: false })[] = [];
   saveResult: string | null = '/vault/saved.topos';
   openResult: string | string[] | null = '/vault/opened.topos';
 
-  async save(options: NativeSaveFileOptions): Promise<string | null> {
+  async save(options: TauriSaveDialogOptions): Promise<string | null> {
     this.saveCalls.push(options);
     return this.saveResult;
   }
@@ -89,7 +89,7 @@ test('Tauri native file bridge falls back to legacy Tessera command aliases', as
   ]);
 });
 
-test('Tauri native file bridge passes picker options through dialog adapters', async () => {
+test('Tauri native file bridge maps picker options to Tauri dialog adapters', async () => {
   const commands = new FakeTauriCommands();
   const dialogs = new FakeTauriDialogs();
   const bridge = createTauriNativeFileBridge({ commands, dialogs });
@@ -99,7 +99,7 @@ test('Tauri native file bridge passes picker options through dialog adapters', a
 
   assert.equal(savePath, '/vault/saved.topos');
   assert.equal(openPath, '/vault/opened.topos');
-  assert.deepEqual(dialogs.saveCalls, [{ defaultName: 'Lesson.topos', filters: [filter] }]);
+  assert.deepEqual(dialogs.saveCalls, [{ defaultPath: 'Lesson.topos', filters: [filter] }]);
   assert.deepEqual(dialogs.openCalls, [{ filters: [filter], multiple: false }]);
 });
 
