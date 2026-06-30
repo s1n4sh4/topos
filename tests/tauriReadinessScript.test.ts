@@ -174,8 +174,9 @@ function writePackageJson(root: string, options: FixtureOptions): void {
     'tauri:readiness': 'node scripts/tauri-readiness.mjs',
     'tauri:gate': 'node scripts/tauri-readiness.mjs --with-web-gates',
     'tauri:build:app': 'tauri build --bundles app --no-sign',
+    'tauri:bundle:smoke': 'node scripts/tauri-native-bridge-smoke.mjs --bundle',
     'tauri:bundle:check': 'node scripts/tauri-bundle-check.mjs',
-    'tauri:bundle:gate': 'npm run tauri:build:app && npm run tauri:bundle:check',
+    'tauri:bundle:gate': 'npm run tauri:bundle:smoke && npm run tauri:build:app && npm run tauri:bundle:check',
   };
   if (options.omitApprovalPacketScript) {
     delete scripts['tauri:approval:packet'];
@@ -489,6 +490,7 @@ test('Tauri readiness passes before scaffold exists when frontend contract is pr
   assert.ok(result.stdout.includes('package script: tauri:approval:decision:json'));
   assert.ok(result.stdout.includes('package script: tauri:approval:gate'));
   assert.ok(result.stdout.includes('package script: tauri:build:app'));
+  assert.ok(result.stdout.includes('package script: tauri:bundle:smoke'));
   assert.ok(result.stdout.includes('package script: tauri:bundle:check'));
   assert.ok(result.stdout.includes('package script: tauri:bundle:gate'));
   assert.ok(result.stdout.includes('approval packet package script exists: tauri:approval:packet'));

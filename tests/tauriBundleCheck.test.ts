@@ -20,6 +20,8 @@ function createBundleFixture(name: string, identifier = 'local.topos.desktop'): 
         type: 'module',
         scripts: {
           'tauri:build:app': 'tauri build --bundles app --no-sign',
+          'tauri:bundle:smoke': 'node scripts/tauri-native-bridge-smoke.mjs --bundle',
+          'tauri:bundle:gate': 'npm run tauri:bundle:smoke && npm run tauri:build:app && npm run tauri:bundle:check',
         },
       },
       null,

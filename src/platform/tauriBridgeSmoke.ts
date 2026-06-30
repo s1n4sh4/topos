@@ -15,24 +15,39 @@ import {
 
 export const TAURI_BRIDGE_SMOKE_RESULT_PATH_ENV = 'VITE_TOPOS_TAURI_BRIDGE_SMOKE_RESULT_PATH';
 export const TAURI_BRIDGE_SMOKE_COMMIT_ENV = 'VITE_TOPOS_TAURI_BRIDGE_SMOKE_COMMIT';
+export const TAURI_BRIDGE_SMOKE_MODE_ENV = 'VITE_TOPOS_TAURI_BRIDGE_SMOKE_MODE';
+export const TAURI_BRIDGE_SMOKE_RUNTIME_TARGET_ENV = 'VITE_TOPOS_TAURI_BRIDGE_SMOKE_RUNTIME_TARGET';
 export const TAURI_BRIDGE_SMOKE_RUNNER = 'topos-tauri-native-bridge-startup-smoke';
+export const TAURI_BRIDGE_SMOKE_DEV_MODE = 'tauri-dev-startup';
+export const TAURI_BRIDGE_SMOKE_BUNDLE_MODE = 'tauri-release-bundle-startup';
+export const TAURI_BRIDGE_SMOKE_DEV_RUNTIME = 'tauri://localhost launched by npm run tauri:dev';
+export const TAURI_BRIDGE_SMOKE_BUNDLE_RUNTIME = 'Topos.app release bundle executable';
+
+export type TauriBridgeSmokeRunnerMode =
+  | typeof TAURI_BRIDGE_SMOKE_DEV_MODE
+  | typeof TAURI_BRIDGE_SMOKE_BUNDLE_MODE;
 
 export interface TauriBridgeSmokeEnv {
   VITE_TOPOS_TAURI_BRIDGE_SMOKE_RESULT_PATH?: string;
   VITE_TOPOS_TAURI_BRIDGE_SMOKE_COMMIT?: string;
+  VITE_TOPOS_TAURI_BRIDGE_SMOKE_MODE?: string;
+  VITE_TOPOS_TAURI_BRIDGE_SMOKE_RUNTIME_TARGET?: string;
 }
 
 export interface TauriBridgeSmokeConfig {
   resultPath: string;
   commit: string;
+  runnerMode: TauriBridgeSmokeRunnerMode;
+  runtimeTarget: string;
 }
 
 export interface TauriBridgeSmokeResult {
   schemaVersion: 1;
   runner: {
     name: typeof TAURI_BRIDGE_SMOKE_RUNNER;
-    mode: 'tauri-dev-startup';
-    devServerUrl: 'tauri://localhost launched by npm run tauri:dev';
+    mode: TauriBridgeSmokeRunnerMode;
+    devServerUrl: string;
+    runtimeTarget: string;
     commit: string;
   };
   result: {
@@ -66,7 +81,11 @@ export function tauriBridgeSmokeConfigFromEnv(env: TauriBridgeSmokeEnv): TauriBr
   const resultPath = env.VITE_TOPOS_TAURI_BRIDGE_SMOKE_RESULT_PATH?.trim();
   if (!resultPath) return null;
   const commit = env.VITE_TOPOS_TAURI_BRIDGE_SMOKE_COMMIT?.trim() || 'unknown';
-  return { resultPath, commit };
+  const runnerMode = parseRunnerMode(env.VITE_TOPOS_TAURI_BRIDGE_SMOKE_MODE);
+  const runtimeTarget =
+    env.VITE_TOPOS_TAURI_BRIDGE_SMOKE_RUNTIME_TARGET?.trim() ||
+    defaultRuntimeTargetForMode(runnerMode);
+  return { resultPath, commit, runnerMode, runtimeTarget };
 }
 
 export async function runTauriBridgeStartupSmoke(
@@ -85,9 +104,10 @@ export async function runTauriBridgeStartupSmoke(
     const result = createSmokeResult({
       status: 'passed',
       fixturePath,
-      commit: config.commit,
+      config,
       evidence: [
         `Tauri bridge startup smoke ran after @tauri-apps/api/core.isTauri() and bootstrapToposTauriApp installed the native bridge.`,
+        `Tauri bridge startup smoke runner mode ${config.runnerMode} targeted ${config.runtimeTarget}.`,
         `Native bridge wrote and read ${fixturePath} through the Tauri read/write command adapter.`,
         `Round-tripped Topos document preserved object count ${snapshot.objects.size} and z-order ${snapshot.z.join(',')}.`,
         `New document starts as ${sessionSummary.initialDisplayName} with dirty=${sessionSummary.initialDirty}, then a command-layer mutation sets dirty=${sessionSummary.dirtyAfterMutation}.`,
@@ -105,7 +125,7 @@ export async function runTauriBridgeStartupSmoke(
     const result = createSmokeResult({
       status: 'failed',
       fixturePath,
-      commit: config.commit,
+      config,
       evidence: ['Tauri bridge startup smoke failed before completing the native read/write roundtrip.'],
       error: formatSmokeError(err),
     });
@@ -371,7 +391,7 @@ function fixturePathFromResultPath(resultPath: string): string {
 function createSmokeResult(input: {
   status: 'passed' | 'failed';
   fixturePath: string;
-  commit: string;
+  config: TauriBridgeSmokeConfig;
   evidence: string[];
   error?: string;
 }): TauriBridgeSmokeResult {
@@ -379,9 +399,10 @@ function createSmokeResult(input: {
     schemaVersion: 1,
     runner: {
       name: TAURI_BRIDGE_SMOKE_RUNNER,
-      mode: 'tauri-dev-startup',
-      devServerUrl: 'tauri://localhost launched by npm run tauri:dev',
-      commit: input.commit,
+      mode: input.config.runnerMode,
+      devServerUrl: input.config.runtimeTarget,
+      runtimeTarget: input.config.runtimeTarget,
+      commit: input.config.commit,
     },
     result: {
       status: input.status,
@@ -407,4 +428,16 @@ function createSmokeResult(input: {
 
 function formatSmokeError(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
+}
+
+function parseRunnerMode(value: string | undefined): TauriBridgeSmokeRunnerMode {
+  const mode = value?.trim();
+  if (mode === TAURI_BRIDGE_SMOKE_BUNDLE_MODE) return TAURI_BRIDGE_SMOKE_BUNDLE_MODE;
+  return TAURI_BRIDGE_SMOKE_DEV_MODE;
+}
+
+function defaultRuntimeTargetForMode(mode: TauriBridgeSmokeRunnerMode): string {
+  return mode === TAURI_BRIDGE_SMOKE_BUNDLE_MODE
+    ? TAURI_BRIDGE_SMOKE_BUNDLE_RUNTIME
+    : TAURI_BRIDGE_SMOKE_DEV_RUNTIME;
 }

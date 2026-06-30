@@ -209,9 +209,13 @@ After scaffold approval, add:
 - `tauri:build`: `tauri build` for production desktop builds
 - `tauri:build:app`: `tauri build --bundles app --no-sign` for the first
   reproducible unsigned macOS app-bundle gate
+- `tauri:bundle:smoke`: `node scripts/tauri-native-bridge-smoke.mjs --bundle`
+  for launching the built `Topos.app` release bundle executable and recording
+  the native bridge startup smoke from that bundle path
 - `tauri:bundle:check`: `node scripts/tauri-bundle-check.mjs` for validating
   the generated `.app` metadata and executable
-- `tauri:bundle:gate`: runs `tauri:build:app` and `tauri:bundle:check`
+- `tauri:bundle:gate`: runs `tauri:bundle:smoke`, then `tauri:build:app` and
+  `tauri:bundle:check` so the final checked `.app` is a clean unsigned bundle
 
 The scaffold commit must include the matching `package-lock.json` updates for
 `@tauri-apps/api`, `@tauri-apps/plugin-dialog`, and `@tauri-apps/cli`.
@@ -265,6 +269,7 @@ The first scaffold is not complete until these checks pass:
 - `DocumentSession saveAs/save/open round-trip through NativeDocumentRepository
   in the Tauri runtime`
 - `npm run tauri:gate`
+- `npm run tauri:bundle:smoke`
 - `npm run tauri:bundle:gate`
 - `npm run browser:smoke:verified`
 - `npm run tauri:dev` launches the desktop shell

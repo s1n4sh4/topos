@@ -278,6 +278,7 @@ function checkPackage(packageJson) {
     'tauri:readiness',
     'tauri:gate',
     'tauri:build:app',
+    'tauri:bundle:smoke',
     'tauri:bundle:check',
     'tauri:bundle:gate',
   ]) {
@@ -298,7 +299,9 @@ function checkPackage(packageJson) {
   checkPackageScriptContains(packageJson, 'tauri:bridge-smoke', 'scripts/tauri-native-bridge-smoke.mjs');
   checkPackageScriptContains(packageJson, 'tauri:smoke:write-observed', 'scripts/tauri-desktop-smoke-results.mjs');
   checkPackageScriptContains(packageJson, 'tauri:build:app', 'tauri build --bundles app --no-sign');
+  checkPackageScriptContains(packageJson, 'tauri:bundle:smoke', 'scripts/tauri-native-bridge-smoke.mjs --bundle');
   checkPackageScriptContains(packageJson, 'tauri:bundle:check', 'scripts/tauri-bundle-check.mjs');
+  checkPackageScriptContains(packageJson, 'tauri:bundle:gate', 'npm run tauri:bundle:smoke');
   checkPackageScriptContains(packageJson, 'tauri:bundle:gate', 'npm run tauri:build:app');
   checkPackageScriptContains(packageJson, 'tauri:bundle:gate', 'npm run tauri:bundle:check');
 

@@ -307,11 +307,14 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - `npm run tauri:rust:test` passes once `src-tauri/` exists.
 - `npm run tauri:build:app` builds an unsigned macOS `.app` bundle without
   forcing the DMG path.
+- `npm run tauri:bundle:smoke` launches the built `Topos.app` release bundle
+  executable and records the native bridge startup smoke from that bundle path.
 - `npm run tauri:bundle:check` validates the generated `Topos.app` bundle,
   including `Info.plist`, executable presence, product name, and bundle
   identifier.
-- `npm run tauri:bundle:gate` runs the app-bundle build and bundle check
-  together for the desktop delivery slice.
+- `npm run tauri:bundle:gate` runs the release bundle startup smoke, then
+  rebuilds and validates the unsigned app bundle for the desktop delivery
+  slice.
 - `src-tauri/tauri.conf.json` uses `local.topos.desktop` as the bundle
   identifier so macOS metadata does not conflict with the `.app` bundle
   extension.

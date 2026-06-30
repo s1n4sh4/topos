@@ -4,7 +4,7 @@
     "name": "topos-tauri-observed-desktop-smoke",
     "mode": "manual-tauri-desktop",
     "devServerUrl": "tauri://localhost launched by npm run tauri:dev",
-    "commit": "7864643"
+    "commit": "1bb06ad"
   },
   "results": [
     {
@@ -49,13 +49,14 @@
       ],
       "evidence": [
         "Tauri bridge startup smoke ran after @tauri-apps/api/core.isTauri() and bootstrapToposTauriApp installed the native bridge.",
-        "Native bridge wrote and read /var/folders/9_/0br367712px91zs6v7644rd40000gn/T/topos-tauri-desktop-smoke/1782818099560-bridge-result.topos through the Tauri read/write command adapter.",
+        "Tauri bridge startup smoke runner mode tauri-dev-startup targeted tauri://localhost launched by npm run tauri:dev.",
+        "Native bridge wrote and read /var/folders/9_/0br367712px91zs6v7644rd40000gn/T/topos-tauri-desktop-smoke/1782824231722-bridge-result.topos through the Tauri read/write command adapter.",
         "Round-tripped Topos document preserved object count 2 and z-order tauri-smoke-text,tauri-smoke-rect.",
         "New document starts as Untitled.topos with dirty=false, then a command-layer mutation sets dirty=true.",
-        "DocumentSession.saveAs used native default name Tauri Session Smoke.topos and returned 1782818099560-bridge-result.topos.",
+        "DocumentSession.saveAs used native default name Tauri Session Smoke.topos and returned 1782824231722-bridge-result.topos.",
         "Save As writes a .topos file and marks the session clean=true.",
         "DocumentSession.save and DocumentSession.open round-tripped through NativeDocumentRepository with clean=true, object count 2, z-order tauri-smoke-text,tauri-smoke-rect, and rect position 108,136.",
-        "Open still accepts legacy .tessera files through NativeDocumentRepository: 1782818099560-bridge-result.tessera.",
+        "Open still accepts legacy .tessera files through NativeDocumentRepository: 1782824231722-bridge-result.tessera.",
         "Open validates a .topos file before replacing the scene; invalid open preserved rect position 108,136.",
         "Native picker cancellation leaves the current dirty document intact and does not overwrite the saved file: saveCanceledPreserved=true, openCanceledPreserved=true.",
         "`npm run tauri:smoke:manifest` passes.",
@@ -93,13 +94,14 @@
       ],
       "evidence": [
         "Tauri bridge startup smoke ran after @tauri-apps/api/core.isTauri() and bootstrapToposTauriApp installed the native bridge.",
-        "Native bridge wrote and read /var/folders/9_/0br367712px91zs6v7644rd40000gn/T/topos-tauri-desktop-smoke/1782818099560-bridge-result.topos through the Tauri read/write command adapter.",
+        "Tauri bridge startup smoke runner mode tauri-dev-startup targeted tauri://localhost launched by npm run tauri:dev.",
+        "Native bridge wrote and read /var/folders/9_/0br367712px91zs6v7644rd40000gn/T/topos-tauri-desktop-smoke/1782824231722-bridge-result.topos through the Tauri read/write command adapter.",
         "Round-tripped Topos document preserved object count 2 and z-order tauri-smoke-text,tauri-smoke-rect.",
         "New document starts as Untitled.topos with dirty=false, then a command-layer mutation sets dirty=true.",
-        "DocumentSession.saveAs used native default name Tauri Session Smoke.topos and returned 1782818099560-bridge-result.topos.",
+        "DocumentSession.saveAs used native default name Tauri Session Smoke.topos and returned 1782824231722-bridge-result.topos.",
         "Save As writes a .topos file and marks the session clean=true.",
         "DocumentSession.save and DocumentSession.open round-tripped through NativeDocumentRepository with clean=true, object count 2, z-order tauri-smoke-text,tauri-smoke-rect, and rect position 108,136.",
-        "Open still accepts legacy .tessera files through NativeDocumentRepository: 1782818099560-bridge-result.tessera.",
+        "Open still accepts legacy .tessera files through NativeDocumentRepository: 1782824231722-bridge-result.tessera.",
         "Open validates a .topos file before replacing the scene; invalid open preserved rect position 108,136.",
         "Native picker cancellation leaves the current dirty document intact and does not overwrite the saved file: saveCanceledPreserved=true, openCanceledPreserved=true.",
         "New document starts as untitled and dirty only after a model mutation.",
@@ -129,13 +131,14 @@
       ],
       "evidence": [
         "Tauri bridge startup smoke ran after @tauri-apps/api/core.isTauri() and bootstrapToposTauriApp installed the native bridge.",
-        "Native bridge wrote and read /var/folders/9_/0br367712px91zs6v7644rd40000gn/T/topos-tauri-desktop-smoke/1782818099560-bridge-result.topos through the Tauri read/write command adapter.",
+        "Tauri bridge startup smoke runner mode tauri-dev-startup targeted tauri://localhost launched by npm run tauri:dev.",
+        "Native bridge wrote and read /var/folders/9_/0br367712px91zs6v7644rd40000gn/T/topos-tauri-desktop-smoke/1782824231722-bridge-result.topos through the Tauri read/write command adapter.",
         "Round-tripped Topos document preserved object count 2 and z-order tauri-smoke-text,tauri-smoke-rect.",
         "New document starts as Untitled.topos with dirty=false, then a command-layer mutation sets dirty=true.",
-        "DocumentSession.saveAs used native default name Tauri Session Smoke.topos and returned 1782818099560-bridge-result.topos.",
+        "DocumentSession.saveAs used native default name Tauri Session Smoke.topos and returned 1782824231722-bridge-result.topos.",
         "Save As writes a .topos file and marks the session clean=true.",
         "DocumentSession.save and DocumentSession.open round-tripped through NativeDocumentRepository with clean=true, object count 2, z-order tauri-smoke-text,tauri-smoke-rect, and rect position 108,136.",
-        "Open still accepts legacy .tessera files through NativeDocumentRepository: 1782818099560-bridge-result.tessera.",
+        "Open still accepts legacy .tessera files through NativeDocumentRepository: 1782824231722-bridge-result.tessera.",
         "Open validates a .topos file before replacing the scene; invalid open preserved rect position 108,136.",
         "Native picker cancellation leaves the current dirty document intact and does not overwrite the saved file: saveCanceledPreserved=true, openCanceledPreserved=true.",
         "Open validates the file before replacing the scene.",
@@ -178,26 +181,31 @@
       "sourceDocument": "TAURI_PLAN.md",
       "assertions": [
         "npm run tauri:bundle:gate",
+        "npm run tauri:bundle:smoke",
         "npm run tauri:build:app",
         "npm run tauri:bundle:check",
         "Topos.app is generated with local.topos.desktop as its bundle identifier",
+        "Topos.app release bundle executable records the native bridge startup smoke",
         "unsigned macOS app bundle is validated without forcing the DMG path",
         "DMG packaging, signing, and notarization remain later distribution slices"
       ],
       "requiredEvidenceTokens": [
         "`npm run tauri:build:app` builds an unsigned macOS `.app` bundle without forcing the DMG path.",
+        "`npm run tauri:bundle:smoke` launches the built `Topos.app` release bundle executable and records the native bridge startup smoke from that bundle path.",
         "`npm run tauri:bundle:check` validates the generated `Topos.app` bundle, including `Info.plist`, executable presence, product name, and bundle identifier.",
-        "`npm run tauri:bundle:gate` runs the app-bundle build and bundle check together for the desktop delivery slice.",
+        "`npm run tauri:bundle:gate` runs the release bundle startup smoke, then rebuilds and validates the unsigned app bundle for the desktop delivery slice.",
         "`src-tauri/tauri.conf.json` uses `local.topos.desktop` as the bundle identifier so macOS metadata does not conflict with the `.app` bundle extension.",
         "Full DMG packaging, signing, and notarization remain later distribution slices; they should not block the first reproducible `.app` desktop MVP gate."
       ],
       "evidence": [
         "`npm run tauri:build:app` builds an unsigned macOS `.app` bundle without forcing the DMG path.",
+        "`npm run tauri:bundle:smoke` launches the built `Topos.app` release bundle executable and records the native bridge startup smoke from that bundle path.",
         "`npm run tauri:bundle:check` validates the generated `Topos.app` bundle, including `Info.plist`, executable presence, product name, and bundle identifier.",
-        "`npm run tauri:bundle:gate` runs the app-bundle build and bundle check together for the desktop delivery slice.",
+        "`npm run tauri:bundle:gate` runs the release bundle startup smoke, then rebuilds and validates the unsigned app bundle for the desktop delivery slice.",
         "`src-tauri/tauri.conf.json` uses `local.topos.desktop` as the bundle identifier so macOS metadata does not conflict with the `.app` bundle extension.",
         "Full DMG packaging, signing, and notarization remain later distribution slices; they should not block the first reproducible `.app` desktop MVP gate.",
         "Topos.app is generated with local.topos.desktop as its bundle identifier",
+        "Topos.app release bundle executable records the native bridge startup smoke",
         "unsigned macOS app bundle is validated without forcing the DMG path",
         "DMG packaging, signing, and notarization remain later distribution slices"
       ]

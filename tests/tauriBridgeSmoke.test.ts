@@ -43,7 +43,25 @@ test('tauriBridgeSmokeConfigFromEnv requires an explicit result path', () => {
       VITE_TOPOS_TAURI_BRIDGE_SMOKE_RESULT_PATH: ' /tmp/result.json ',
       VITE_TOPOS_TAURI_BRIDGE_SMOKE_COMMIT: ' abc123 ',
     }),
-    { resultPath: '/tmp/result.json', commit: 'abc123' },
+    {
+      resultPath: '/tmp/result.json',
+      commit: 'abc123',
+      runnerMode: 'tauri-dev-startup',
+      runtimeTarget: 'tauri://localhost launched by npm run tauri:dev',
+    },
+  );
+  assert.deepEqual(
+    tauriBridgeSmokeConfigFromEnv({
+      VITE_TOPOS_TAURI_BRIDGE_SMOKE_RESULT_PATH: '/tmp/bundle-result.json',
+      VITE_TOPOS_TAURI_BRIDGE_SMOKE_MODE: 'tauri-release-bundle-startup',
+      VITE_TOPOS_TAURI_BRIDGE_SMOKE_RUNTIME_TARGET: 'Topos.app release bundle executable',
+    }),
+    {
+      resultPath: '/tmp/bundle-result.json',
+      commit: 'unknown',
+      runnerMode: 'tauri-release-bundle-startup',
+      runtimeTarget: 'Topos.app release bundle executable',
+    },
   );
 });
 
@@ -53,6 +71,8 @@ test('runTauriBridgeStartupSmoke writes and reads a Topos fixture through the br
   const result = await runTauriBridgeStartupSmoke(bridge, {
     resultPath: '/tmp/topos-bridge-smoke/result.json',
     commit: 'abc123',
+    runnerMode: 'tauri-dev-startup',
+    runtimeTarget: 'tauri://localhost launched by npm run tauri:dev',
   });
 
   assert.equal(result.result.status, 'passed');
@@ -70,7 +90,10 @@ test('runTauriBridgeStartupSmoke writes and reads a Topos fixture through the br
 
   const writtenResult = JSON.parse(bridge.files.get('/tmp/topos-bridge-smoke/result.json') ?? '{}') as typeof result;
   assert.equal(writtenResult.runner.commit, 'abc123');
+  assert.equal(writtenResult.runner.mode, 'tauri-dev-startup');
+  assert.equal(writtenResult.runner.runtimeTarget, 'tauri://localhost launched by npm run tauri:dev');
   assert.equal(writtenResult.result.status, 'passed');
+  assert.ok(writtenResult.result.evidence.join('\n').includes('runner mode tauri-dev-startup'));
   assert.ok(writtenResult.result.evidence.join('\n').includes('Native bridge wrote and read'));
   assert.ok(writtenResult.result.assertions.includes('invalid open validates before replacing the current scene'));
   assert.ok(writtenResult.result.assertions.includes('legacy .tessera documents open through the native repository path'));
@@ -83,12 +106,16 @@ test('runTauriBridgeStartupSmoke records a failed result when the bridge roundtr
   const result = await runTauriBridgeStartupSmoke(bridge, {
     resultPath: '/tmp/topos-bridge-smoke/fail.json',
     commit: 'def456',
+    runnerMode: 'tauri-release-bundle-startup',
+    runtimeTarget: 'Topos.app release bundle executable',
   });
 
   assert.equal(result.result.status, 'failed');
   assert.equal(result.result.error, 'read failed');
 
   const writtenResult = JSON.parse(bridge.files.get('/tmp/topos-bridge-smoke/fail.json') ?? '{}') as typeof result;
+  assert.equal(writtenResult.runner.mode, 'tauri-release-bundle-startup');
+  assert.equal(writtenResult.runner.runtimeTarget, 'Topos.app release bundle executable');
   assert.equal(writtenResult.result.status, 'failed');
   assert.equal(writtenResult.result.error, 'read failed');
 });

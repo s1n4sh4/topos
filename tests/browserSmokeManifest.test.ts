@@ -224,8 +224,10 @@ test('Tauri desktop smoke manifest lists required desktop promotion scenarios', 
   assert.ok(openScenario.assertions.includes('Open accepts a legacy .tessera file before replacing the scene'));
   const bundleGate = scenarios.find((scenario) => scenario.id === 'tauri-app-bundle-gate');
   assert.ok(bundleGate);
-  assert.ok(bundleGate.requiredEvidenceTokens.includes('`npm run tauri:bundle:gate` runs the app-bundle build and bundle check together for the desktop delivery slice.'));
+  assert.ok(bundleGate.requiredEvidenceTokens.includes('`npm run tauri:bundle:smoke` launches the built `Topos.app` release bundle executable and records the native bridge startup smoke from that bundle path.'));
+  assert.ok(bundleGate.requiredEvidenceTokens.includes('`npm run tauri:bundle:gate` runs the release bundle startup smoke, then rebuilds and validates the unsigned app bundle for the desktop delivery slice.'));
   assert.ok(bundleGate.assertions.includes('Topos.app is generated with local.topos.desktop as its bundle identifier'));
+  assert.ok(bundleGate.assertions.includes('Topos.app release bundle executable records the native bridge startup smoke'));
 });
 
 test('browser smoke manifest rejects duplicate scenario ids', () => {

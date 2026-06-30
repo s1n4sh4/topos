@@ -25,6 +25,8 @@ async function mountToposRuntimeApp(): Promise<void> {
   const smokeConfig = tauriBridgeSmokeConfigFromEnv({
     VITE_TOPOS_TAURI_BRIDGE_SMOKE_RESULT_PATH: __TOPOS_TAURI_BRIDGE_SMOKE_RESULT_PATH__,
     VITE_TOPOS_TAURI_BRIDGE_SMOKE_COMMIT: __TOPOS_TAURI_BRIDGE_SMOKE_COMMIT__,
+    VITE_TOPOS_TAURI_BRIDGE_SMOKE_MODE: __TOPOS_TAURI_BRIDGE_SMOKE_MODE__,
+    VITE_TOPOS_TAURI_BRIDGE_SMOKE_RUNTIME_TARGET: __TOPOS_TAURI_BRIDGE_SMOKE_RUNTIME_TARGET__,
   });
   if (smokeConfig) {
     void runTauriBridgeStartupSmoke(app.bridge, smokeConfig).catch((err: unknown) => {

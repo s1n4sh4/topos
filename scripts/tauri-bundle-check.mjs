@@ -56,6 +56,18 @@ function checkDir(path, label) {
   return true;
 }
 
+function checkScriptIncludes(scripts, scriptName, token) {
+  if (!isRecord(scripts) || typeof scripts[scriptName] !== 'string') {
+    fail(`package.json must define script: ${scriptName}`);
+    return;
+  }
+  if (scripts[scriptName].includes(token)) {
+    pass(`package script ${scriptName} includes ${token}`);
+  } else {
+    fail(`package script ${scriptName} must include ${token}`);
+  }
+}
+
 function readPlist(path) {
   const result = spawnSync('plutil', ['-convert', 'json', '-o', '-', path], { encoding: 'utf8' });
   if (result.error) {
@@ -110,6 +122,10 @@ if (isRecord(packageJson)) {
   } else {
     fail('package.json must define script: tauri:build:app');
   }
+  checkScriptIncludes(scripts, 'tauri:bundle:smoke', 'scripts/tauri-native-bridge-smoke.mjs --bundle');
+  checkScriptIncludes(scripts, 'tauri:bundle:gate', 'npm run tauri:bundle:smoke');
+  checkScriptIncludes(scripts, 'tauri:bundle:gate', 'npm run tauri:build:app');
+  checkScriptIncludes(scripts, 'tauri:bundle:gate', 'npm run tauri:bundle:check');
 }
 
 if (isRecord(tauriConfig)) {
