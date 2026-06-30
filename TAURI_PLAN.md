@@ -296,6 +296,8 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   after real desktop evidence is recorded.
 - `npm run tauri:smoke:results -- --result <file>` validates desktop smoke
   runner output.
+- `npm run tauri:bridge-smoke` records a real Tauri native bridge startup
+  read/write roundtrip.
 - `npm run tauri:gate` passes before and after the scaffold exists.
 - `npm run tauri:rust:test` passes once `src-tauri/` exists.
 - index.html / src/main.tsx installs the Tauri native bridge before React
@@ -312,6 +314,12 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - Tauri mode enables Open and Save As through the installed native bridge.
 - Tauri bootstrap installs the bridge before `App` constructs
   `DocumentSession`.
+- `npm run tauri:bridge-smoke` launches `npm run tauri:dev` with a temporary
+  startup diagnostic path. The Tauri runtime writes and reads a `.topos`
+  fixture through the installed native bridge, then writes a result JSON. This
+  proves the real desktop entry, `@tauri-apps/api/core.isTauri()`, bootstrap,
+  and Tauri read/write command adapter chain; it does not replace the manual OS
+  picker checks for Save As, Open, and cancellation.
 - Phase 1 interaction tests still pass: zoom anchor, click/shift/marquee
   selection, multi-object drag, command undo granularity. The required browser
   smoke scope is tracked in `BROWSER_SMOKE_MANIFEST.json`; runner output should

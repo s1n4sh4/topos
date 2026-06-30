@@ -23,7 +23,9 @@ const requiredFrontendFiles = [
   'src/platform/runtimeDocumentRepository.ts',
   'src/platform/tauriNativeFileBridge.ts',
   'src/platform/tauriBootstrap.ts',
+  'src/platform/tauriBridgeSmoke.ts',
   'src/ui/mountApp.tsx',
+  'scripts/tauri-native-bridge-smoke.mjs',
 ];
 
 const frontendTokenChecks = [
@@ -46,6 +48,10 @@ const frontendTokenChecks = [
   {
     file: 'src/platform/runtimeDocumentRepository.ts',
     tokens: ['TOPOS_NATIVE_FILE_BRIDGE_KEY', 'TESSERA_NATIVE_FILE_BRIDGE_KEY', 'NativeDocumentRepository', 'MemoryDocumentRepository'],
+  },
+  {
+    file: 'src/platform/tauriBridgeSmoke.ts',
+    tokens: ['runTauriBridgeStartupSmoke', 'VITE_TOPOS_TAURI_BRIDGE_SMOKE_RESULT_PATH', 'writeTextFile', 'readTextFile'],
   },
 ];
 
@@ -256,6 +262,7 @@ function checkPackage(packageJson) {
     'tauri:smoke:template',
     'tauri:smoke:write-template',
     'tauri:smoke:verified',
+    'tauri:bridge-smoke',
     'tauri:readiness',
     'tauri:gate',
   ]) {
@@ -273,6 +280,7 @@ function checkPackage(packageJson) {
       fail('package script tauri:gate must run readiness with --with-web-gates');
     }
   }
+  checkPackageScriptContains(packageJson, 'tauri:bridge-smoke', 'scripts/tauri-native-bridge-smoke.mjs');
 
   for (const command of approvalCommands) {
     const scriptName = getNpmRunScriptName(command.command);

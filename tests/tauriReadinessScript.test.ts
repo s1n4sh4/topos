@@ -168,6 +168,7 @@ function writePackageJson(root: string, options: FixtureOptions): void {
       'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --write-template TAURI_DESKTOP_SMOKE_RESULTS.json',
     'tauri:smoke:verified':
       'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --result TAURI_DESKTOP_SMOKE_RESULTS.json',
+    'tauri:bridge-smoke': 'node scripts/tauri-native-bridge-smoke.mjs',
     'tauri:readiness': 'node scripts/tauri-readiness.mjs',
     'tauri:gate': 'node scripts/tauri-readiness.mjs --with-web-gates',
   };
@@ -328,7 +329,19 @@ function writeRequiredFrontendFiles(root: string, planOverrides: Record<string, 
       '}',
     ].join('\n'),
   );
+  writeText(
+    root,
+    'src/platform/tauriBridgeSmoke.ts',
+    [
+      'export const VITE_TOPOS_TAURI_BRIDGE_SMOKE_RESULT_PATH = "VITE_TOPOS_TAURI_BRIDGE_SMOKE_RESULT_PATH";',
+      'export async function runTauriBridgeStartupSmoke(bridge: { writeTextFile: () => void; readTextFile: () => void }) {',
+      '  bridge.writeTextFile();',
+      '  bridge.readTextFile();',
+      '}',
+    ].join('\n'),
+  );
   writeText(root, 'src/ui/mountApp.tsx', 'export function mountToposApp() {}\nexport const mountTesseraApp = mountToposApp;\n');
+  writeText(root, 'scripts/tauri-native-bridge-smoke.mjs', '#!/usr/bin/env node\n');
 }
 
 function writeScaffoldPlan(root: string, overrides: Record<string, unknown>): void {

@@ -34,6 +34,7 @@
     "tauri:smoke:template": "node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --print-template",
     "tauri:smoke:write-template": "node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --write-template TAURI_DESKTOP_SMOKE_RESULTS.json",
     "tauri:smoke:verified": "node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --result TAURI_DESKTOP_SMOKE_RESULTS.json",
+    "tauri:bridge-smoke": "node scripts/tauri-native-bridge-smoke.mjs",
     "tauri:readiness": "node scripts/tauri-readiness.mjs",
     "tauri:gate": "node scripts/tauri-readiness.mjs --with-web-gates",
     "tauri:rust:test": "cargo test --manifest-path src-tauri/Cargo.toml",
