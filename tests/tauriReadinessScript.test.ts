@@ -257,6 +257,37 @@ function writePackageLock(root: string, options: FixtureOptions): void {
 }
 
 function writeRequiredFrontendFiles(root: string, planOverrides: Record<string, unknown>): void {
+  writeText(
+    root,
+    'index.html',
+    [
+      '<!doctype html>',
+      '<html>',
+      '<body>',
+      '<div id="root"></div>',
+      '<script type="module" src="/src/main.tsx"></script>',
+      '</body>',
+      '</html>',
+    ].join('\n'),
+  );
+  writeText(
+    root,
+    'src/main.tsx',
+    [
+      'import { mountToposApp } from "./ui/mountApp";',
+      'import { bootstrapToposTauriApp } from "./platform/tauriBootstrap";',
+      'function isTauriRuntime(host: { isTauri?: boolean }) { return host.isTauri === true; }',
+      'async function mountToposRuntimeApp(host = globalThis as { isTauri?: boolean }) {',
+      '  if (!isTauriRuntime(host)) { mountToposApp(); return; }',
+      '  const [{ invoke }, { open, save }] = await Promise.all([',
+      '    import("@tauri-apps/api/core"),',
+      '    import("@tauri-apps/plugin-dialog"),',
+      '  ]);',
+      '  bootstrapToposTauriApp({ deps: { commands: { invoke }, dialogs: { open, save } } });',
+      '}',
+      'void mountToposRuntimeApp();',
+    ].join('\n'),
+  );
   writeText(root, 'TAURI_PLAN.md', '# Tauri Plan\n');
   writeText(root, 'TAURI_SCAFFOLD_CONTRACT.md', '# Tauri Scaffold Contract\n');
   writeScaffoldPlan(root, planOverrides);
@@ -815,6 +846,32 @@ test('Tauri readiness rejects scaffold contract drift', () => {
   assert.ok(output.includes('src-tauri/src/lib.rs must register Topos commands and legacy aliases in one tauri::generate_handler![...]'));
   assert.ok(output.includes('src/main.tauri.tsx must contain ./index.css'));
   assert.ok(output.includes('src/main.tauri.tsx must pass deps into bootstrapToposTauriApp'));
+});
+
+test('Tauri readiness rejects a Vite entry that cannot install the Tauri native bridge', () => {
+  const root = createFixture('runtime-entry-drift', {
+    includeTauriPackages: true,
+    includeTauriScripts: true,
+    includeScaffold: true,
+  });
+
+  writeText(
+    root,
+    'src/main.tsx',
+    [
+      'import { mountToposApp } from "./ui/mountApp";',
+      'mountToposApp();',
+    ].join('\n'),
+  );
+
+  const result = runReadiness(root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('src/main.tsx must detect the Tauri runtime before mounting'));
+  assert.ok(output.includes('src/main.tsx must bootstrapToposTauriApp when index.html loads the web entry in Tauri'));
+  assert.ok(output.includes('src/main.tsx must load @tauri-apps/api/core for the Tauri runtime'));
+  assert.ok(output.includes('src/main.tsx must load @tauri-apps/plugin-dialog for native Open/Save dialogs'));
 });
 
 test('Tauri promotion gate includes browser handoff, scaffold, and desktop smoke checks', () => {

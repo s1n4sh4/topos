@@ -182,6 +182,9 @@ The first scaffold slice is not promotable until this scope is checked:
 - `npm run tauri:gate`
 - `npm run browser:smoke:verified`
 - `npm run tauri:dev launches the desktop shell`
+- `index.html` / `src/main.tsx` installs the Tauri native bridge before React
+  mounts when launched by `npm run tauri:dev`
+- index.html / src/main.tsx installs the Tauri native bridge before React mounts when launched by npm run tauri:dev
 - `Save As writes a .topos file and marks the document clean`
 - `Open validates a .topos file before replacing the scene`
 - `Open still accepts a legacy .tessera file before replacing the scene`

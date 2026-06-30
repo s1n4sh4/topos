@@ -124,7 +124,12 @@ Required shape:
 - mount through the existing `mountToposApp` boundary, not a second app root
 
 The existing web entry remains `src/main.tsx`; browser dev mode must continue to
-use the in-memory repository fallback.
+use the in-memory repository fallback. Because the Tauri window loads the shared
+Vite `index.html` / `devUrl` path, `src/main.tsx` must also detect the Tauri
+runtime, dynamically load the Tauri core/dialog adapters, and call
+`bootstrapToposTauriApp(...)` before React mounts. If `index.html` ever loads
+`src/main.tauri.tsx` directly, that explicit entry must continue to satisfy the
+same adapter contract.
 
 ## Native Commands
 
@@ -250,6 +255,8 @@ The first scaffold is not complete until these checks pass:
 - `npm run tauri:gate`
 - `npm run browser:smoke:verified`
 - `npm run tauri:dev` launches the desktop shell
+- index.html / src/main.tsx installs the Tauri native bridge before React
+  mounts when launched by npm run tauri:dev
 - Save As writes a `.topos` file and marks the document clean
 - Open validates a `.topos` file before replacing the scene
 - Open still accepts a legacy `.tessera` file before replacing the scene

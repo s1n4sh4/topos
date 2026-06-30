@@ -432,6 +432,7 @@ function checkScaffoldConfig() {
   checkTokens(plannedScaffoldTokenChecks);
   checkScaffoldRustCommands();
   checkScaffoldFrontendEntry();
+  checkViteRuntimeEntry();
 
   const config = readJson('src-tauri/tauri.conf.json');
   if (!config) {
@@ -858,6 +859,76 @@ function checkScaffoldFrontendEntry() {
     'src/main.tauri.tsx provides open/save through deps.dialogs',
     'src/main.tauri.tsx must provide open/save through deps.dialogs',
   );
+}
+
+function checkViteRuntimeEntry() {
+  const indexFile = 'index.html';
+  const webEntryFile = 'src/main.tsx';
+  const tauriEntryFile = 'src/main.tauri.tsx';
+
+  if (!fileExists(indexFile)) {
+    fail(`${indexFile} missing; Tauri dev cannot resolve the Vite entry`);
+    return;
+  }
+
+  const indexText = readText(indexFile);
+  if (indexText.includes('/src/main.tauri.tsx')) {
+    pass('index.html loads src/main.tauri.tsx directly for Tauri');
+    return;
+  }
+
+  if (!indexText.includes('/src/main.tsx')) {
+    fail('index.html must load /src/main.tsx or /src/main.tauri.tsx so Tauri can install the native bridge');
+    return;
+  }
+  pass('index.html loads src/main.tsx');
+
+  if (!fileExists(webEntryFile)) {
+    fail(`${webEntryFile} missing; index.html cannot mount Topos`);
+    return;
+  }
+
+  const webEntryText = readText(webEntryFile);
+  checkPattern(
+    webEntryText,
+    /isTauri(?:Runtime)?/,
+    'src/main.tsx detects the Tauri runtime before mounting',
+    'src/main.tsx must detect the Tauri runtime before mounting',
+  );
+  checkPattern(
+    webEntryText,
+    /bootstrapToposTauriApp/,
+    'src/main.tsx can bootstrap the Tauri native bridge',
+    'src/main.tsx must bootstrapToposTauriApp when index.html loads the web entry in Tauri',
+  );
+  checkPattern(
+    webEntryText,
+    /@tauri-apps\/api\/core/,
+    'src/main.tsx loads the Tauri core adapter',
+    'src/main.tsx must load @tauri-apps/api/core for the Tauri runtime',
+  );
+  checkPattern(
+    webEntryText,
+    /@tauri-apps\/plugin-dialog/,
+    'src/main.tsx loads the Tauri dialog adapter',
+    'src/main.tsx must load @tauri-apps/plugin-dialog for native Open/Save dialogs',
+  );
+  checkPattern(
+    webEntryText,
+    /commands\s*:\s*\{[\s\S]*\binvoke\b[\s\S]*\}/,
+    'src/main.tsx provides invoke through deps.commands',
+    'src/main.tsx must provide invoke through deps.commands for the Tauri runtime',
+  );
+  checkPattern(
+    webEntryText,
+    /dialogs\s*:\s*\{[\s\S]*\bopen\b[\s\S]*\bsave\b[\s\S]*\}/,
+    'src/main.tsx provides open/save through deps.dialogs',
+    'src/main.tsx must provide open/save through deps.dialogs for native file dialogs',
+  );
+
+  if (fileExists(tauriEntryFile)) {
+    pass(`${tauriEntryFile} remains available as an explicit Tauri entry`);
+  }
 }
 
 function checkPattern(text, pattern, passMessage, failMessage) {

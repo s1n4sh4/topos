@@ -77,9 +77,15 @@ the clean Phase 2 schema instead of merging that older branch directly.
     `tauri-fake-native-open-save` scenario in `BROWSER_SMOKE_MANIFEST.json`.
 - App bootstrap boundary
   - `src/ui/mountApp.tsx` exports `mountToposApp(...)`
-  - web `src/main.tsx` imports CSS/fonts and calls `mountToposApp()`
-  - future Tauri entry should install `__TOPOS_NATIVE_FILE_BRIDGE__` first,
-    then call `mountToposApp()` so the runtime repository starts in native mode
+  - shared Vite `index.html` loads `src/main.tsx`; browser mode imports
+    CSS/fonts and calls `mountToposApp()`
+  - when `src/main.tsx` detects the Tauri runtime, it dynamically imports
+    `@tauri-apps/api/core` and `@tauri-apps/plugin-dialog`, then calls
+    `bootstrapToposTauriApp(...)` before React mounts so the runtime repository
+    starts in native mode
+  - `src/main.tauri.tsx` remains an explicit Tauri entry / scaffold contract
+    mirror, but the real desktop `devUrl` path must also work through the
+    shared Vite entry
 - Tauri bootstrap contract
   - `src/platform/tauriBootstrap.ts` exports `bootstrapToposTauriApp(...)`
   - `bootstrapTesseraTauriApp(...)` remains an internal compatibility alias
@@ -140,7 +146,8 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
     installing anything
   - after `src-tauri/` exists, the readiness gate also checks the agreed
     frontend entry imports, `bootstrapToposTauriApp({ deps })` adapter shape,
-    Rust command argument names, shared command registration, and Tauri script
+    the shared Vite `index.html -> src/main.tsx` runtime bootstrap path, Rust
+    command argument names, shared command registration, and Tauri script
     commands before desktop work can be promoted
   - do not add Tauri packages or `src-tauri/` until the dependency boundary is
     explicitly approved
@@ -291,6 +298,8 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   runner output.
 - `npm run tauri:gate` passes before and after the scaffold exists.
 - `npm run tauri:rust:test` passes once `src-tauri/` exists.
+- index.html / src/main.tsx installs the Tauri native bridge before React
+  mounts when launched by npm run tauri:dev.
 - New document starts as untitled and dirty only after a model mutation.
 - The toolbar's dirty indicator follows `DocumentSession`, not ad hoc UI state.
 - Save As writes a `.topos` file and marks the session clean.
