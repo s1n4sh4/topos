@@ -183,6 +183,7 @@ test('Tauri desktop smoke manifest lists required desktop promotion scenarios', 
       'tauri-save-as-clean-roundtrip',
       'tauri-open-validation-undo-cancel',
       'tauri-browser-smoke-regression',
+      'tauri-app-bundle-gate',
     ],
   );
   assert.ok(scenarios.every((scenario) => scenario.phase === 'Tauri Desktop MVP'));
@@ -221,6 +222,10 @@ test('Tauri desktop smoke manifest lists required desktop promotion scenarios', 
   assert.ok(openScenario);
   assert.ok(openScenario.requiredEvidenceTokens.includes('Open still accepts legacy `.tessera` files.'));
   assert.ok(openScenario.assertions.includes('Open accepts a legacy .tessera file before replacing the scene'));
+  const bundleGate = scenarios.find((scenario) => scenario.id === 'tauri-app-bundle-gate');
+  assert.ok(bundleGate);
+  assert.ok(bundleGate.requiredEvidenceTokens.includes('`npm run tauri:bundle:gate` runs the app-bundle build and bundle check together for the desktop delivery slice.'));
+  assert.ok(bundleGate.assertions.includes('Topos.app is generated with local.topos.desktop as its bundle identifier'));
 });
 
 test('browser smoke manifest rejects duplicate scenario ids', () => {

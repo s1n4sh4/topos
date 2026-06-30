@@ -166,7 +166,7 @@ The first scaffold change must include:
 
 `tauri.conf.json` must keep the existing Vite flow:
 
-- `build.beforeDevCommand`: `npm run dev -- --host 127.0.0.1`
+- `build.beforeDevCommand`: `npm run dev -- --host 127.0.0.1 --strictPort`
 - `build.beforeBuildCommand`: `npm run build`
 - `build.devUrl`: Vite dev server on port `5173`
 - `build.frontendDist`: `../dist`

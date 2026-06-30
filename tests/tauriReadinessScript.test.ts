@@ -428,7 +428,7 @@ function writeCompleteScaffold(root: string): void {
         productName: 'Topos',
         identifier: 'local.topos.desktop',
         build: {
-          beforeDevCommand: 'npm run dev -- --host 127.0.0.1',
+          beforeDevCommand: 'npm run dev -- --host 127.0.0.1 --strictPort',
           beforeBuildCommand: 'npm run build',
           devUrl: 'http://localhost:5173',
           frontendDist: '../dist',

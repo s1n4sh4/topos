@@ -143,7 +143,7 @@ function checkTemplateConfig() {
   checkEqual(config.productName, 'Topos', 'template tauri.conf.json productName');
   checkEqual(
     config.build?.beforeDevCommand,
-    'npm run dev -- --host 127.0.0.1',
+    'npm run dev -- --host 127.0.0.1 --strictPort',
     'template tauri.conf.json build.beforeDevCommand',
   );
   checkEqual(config.build?.beforeBuildCommand, 'npm run build', 'template tauri.conf.json build.beforeBuildCommand');

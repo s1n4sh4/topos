@@ -485,10 +485,10 @@ function checkScaffoldConfig() {
     fail('tauri.conf.json identifier must not end with .app');
   }
 
-  if (config.build?.beforeDevCommand === 'npm run dev -- --host 127.0.0.1') {
-    pass('tauri.conf.json build.beforeDevCommand binds Vite to 127.0.0.1');
+  if (config.build?.beforeDevCommand === 'npm run dev -- --host 127.0.0.1 --strictPort') {
+    pass('tauri.conf.json build.beforeDevCommand binds Vite to 127.0.0.1 strict port');
   } else {
-    fail('tauri.conf.json build.beforeDevCommand must be npm run dev -- --host 127.0.0.1');
+    fail('tauri.conf.json build.beforeDevCommand must be npm run dev -- --host 127.0.0.1 --strictPort');
   }
 
   if (config.build?.beforeBuildCommand === 'npm run build') {

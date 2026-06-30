@@ -338,6 +338,16 @@ test('Tauri scaffold plan lists planned files and package changes', () => {
   );
   assert.ok(
     validationResult.stdout.includes(
+      'approval desktop smoke documented: npm run tauri:bundle:gate',
+    ),
+  );
+  assert.ok(
+    validationResult.stdout.includes(
+      'desktop smoke manifest covers: Topos.app is generated with local.topos.desktop as its bundle identifier',
+    ),
+  );
+  assert.ok(
+    validationResult.stdout.includes(
       'apply branch name documented: codex/tauri-scaffold-real-materialization',
     ),
   );

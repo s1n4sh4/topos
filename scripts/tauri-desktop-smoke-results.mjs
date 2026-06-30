@@ -25,7 +25,10 @@ if (!skipGateRuns) {
   runChecked('npm', ['run', 'tauri:smoke:template']);
   runChecked('npm', ['run', 'tauri:gate']);
   runChecked('npm', ['run', 'tauri:rust:test']);
+  runChecked('npm', ['run', 'tauri:bundle:gate']);
   runChecked('npm', ['run', 'browser:smoke:verified']);
+} else {
+  runChecked('npm', ['run', 'tauri:bundle:check']);
 }
 
 const manifest = readJson(manifestPath);
@@ -153,6 +156,16 @@ function createDesktopSmokeResult({ manifest, bridgeResult, browserResult, commi
         'Phase 2 interaction smoke still passes before desktop file work is promoted',
         'Phase 3 interaction polish smoke still passes before desktop file work is promoted',
         'browser smoke runner output starts from `npm run browser:smoke:template` and is validated with `npm run browser:smoke:results -- --result <file>`',
+      ]),
+      scenarioResult(byId, 'tauri-app-bundle-gate', [
+        '`npm run tauri:build:app` builds an unsigned macOS `.app` bundle without forcing the DMG path.',
+        '`npm run tauri:bundle:check` validates the generated `Topos.app` bundle, including `Info.plist`, executable presence, product name, and bundle identifier.',
+        '`npm run tauri:bundle:gate` runs the app-bundle build and bundle check together for the desktop delivery slice.',
+        '`src-tauri/tauri.conf.json` uses `local.topos.desktop` as the bundle identifier so macOS metadata does not conflict with the `.app` bundle extension.',
+        'Full DMG packaging, signing, and notarization remain later distribution slices; they should not block the first reproducible `.app` desktop MVP gate.',
+        'Topos.app is generated with local.topos.desktop as its bundle identifier',
+        'unsigned macOS app bundle is validated without forcing the DMG path',
+        'DMG packaging, signing, and notarization remain later distribution slices',
       ]),
     ],
   };

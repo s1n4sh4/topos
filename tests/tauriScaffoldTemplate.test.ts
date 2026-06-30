@@ -99,7 +99,7 @@ test('Tauri scaffold template rejects missing planned template files', () => {
       {
         productName: 'Topos',
         build: {
-          beforeDevCommand: 'npm run dev -- --host 127.0.0.1',
+          beforeDevCommand: 'npm run dev -- --host 127.0.0.1 --strictPort',
           beforeBuildCommand: 'npm run build',
           devUrl: 'http://127.0.0.1:5173',
           frontendDist: '../dist',
@@ -148,7 +148,7 @@ test('Tauri scaffold template rejects unplanned template files', () => {
       {
         productName: 'Topos',
         build: {
-          beforeDevCommand: 'npm run dev -- --host 127.0.0.1',
+          beforeDevCommand: 'npm run dev -- --host 127.0.0.1 --strictPort',
           beforeBuildCommand: 'npm run build',
           devUrl: 'http://127.0.0.1:5173',
           frontendDist: '../dist',
@@ -206,7 +206,7 @@ test('Tauri scaffold template rejects Rust and frontend entry drift', () => {
       {
         productName: 'Topos',
         build: {
-          beforeDevCommand: 'npm run dev -- --host 127.0.0.1',
+          beforeDevCommand: 'npm run dev -- --host 127.0.0.1 --strictPort',
           beforeBuildCommand: 'npm run build',
           devUrl: 'http://127.0.0.1:5173',
           frontendDist: '../dist',

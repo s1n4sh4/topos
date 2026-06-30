@@ -257,6 +257,7 @@ test('Tauri desktop smoke results lists and templates required desktop scenarios
       'tauri-save-as-clean-roundtrip',
       'tauri-open-validation-undo-cancel',
       'tauri-browser-smoke-regression',
+      'tauri-app-bundle-gate',
     ],
   );
 
@@ -269,7 +270,7 @@ test('Tauri desktop smoke results lists and templates required desktop scenarios
 
   assert.equal(template.runner.devServerUrl, 'tauri://localhost launched by npm run tauri:dev');
   assert.equal(template.runner.mode, 'manual-tauri-desktop');
-  assert.equal(template.results.length, 4);
+  assert.equal(template.results.length, 5);
   assert.equal(template.results[0]?.id, 'tauri-shell-launch-native-bridge');
   assert.equal(template.results[0]?.status, 'pending');
   assert.ok(template.results[0]?.requiredEvidenceTokens.includes('`npm run tauri:smoke:manifest` passes.'));
@@ -296,6 +297,10 @@ test('Tauri desktop smoke results lists and templates required desktop scenarios
       'browser smoke runner output starts from `npm run browser:smoke:template` and is validated with `npm run browser:smoke:results -- --result <file>`',
     ),
   );
+  const bundleGate = template.results.find((result) => result.id === 'tauri-app-bundle-gate');
+  assert.ok(bundleGate);
+  assert.ok(bundleGate.requiredEvidenceTokens.includes('`npm run tauri:bundle:gate` runs the app-bundle build and bundle check together for the desktop delivery slice.'));
+  assert.ok(bundleGate.assertions.includes('Topos.app is generated with local.topos.desktop as its bundle identifier'));
 });
 
 test('browser smoke results rejects runner metadata that does not match manifest runtime', () => {
