@@ -20,6 +20,7 @@ import { estimateTextBlockHeight, planArrangeNearbyTextBlocks } from '../model/a
 import { splitTextContent, textDocFromString } from '../model/textContent';
 import type { Obj } from '../model/types';
 import { selectionPresentation } from './selectionPresentation';
+import { documentShortcutFromKeyDown } from './documentShortcuts';
 
 // Wires the model + command layer + interaction engine to the DOM. The viewport
 // owns the pointer/wheel/keyboard handlers; the .world div carries the camera
@@ -73,6 +74,7 @@ export function App() {
     resizeObject,
     editingObject,
   } = selectionPresentation(snapshot, selection, hiddenAdornmentId, editingId);
+  const canOpenDocument = documentRuntime.openableRepository !== null;
   const renderedObjects = useMemo(
     () => renderObjects(snapshot, selection, editingId),
     [snapshot, selection, editingId],
@@ -129,7 +131,7 @@ export function App() {
 
   const openDocument = async (): Promise<void> => {
     const repository = documentRuntime.openableRepository;
-    if (!repository || documentState.dirty) return;
+    if (!repository || documentState.dirty || editingId !== null) return;
     try {
       const ref = await repository.pickOpenRef();
       if (!ref) {
@@ -142,6 +144,41 @@ export function App() {
       setDocumentError(err instanceof Error ? err.message : String(err));
     }
   };
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      const plan = documentShortcutFromKeyDown(event, {
+        canOpenDocument,
+        dirty: documentState.dirty,
+        editing: editingId !== null,
+      });
+      if (plan.kind === 'none') return;
+
+      event.preventDefault();
+      if (plan.kind === 'save') {
+        commitEditRef.current?.();
+        void saveDocument();
+      } else if (plan.kind === 'saveAs') {
+        commitEditRef.current?.();
+        void saveAsDocument();
+      } else if (plan.allowed) {
+        void openDocument();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [
+    canOpenDocument,
+    commitEditRef,
+    documentState.dirty,
+    editingId,
+    openDocument,
+    saveAsDocument,
+    saveDocument,
+  ]);
 
   const chooseWorkspaceMode = (workspaceMode: WorkspaceMode): void => {
     documentSession.setWorkspaceMode(workspaceMode);
@@ -206,7 +243,7 @@ export function App() {
         camera={camera}
         documentState={documentState}
         documentError={documentError}
-        canOpenDocument={documentRuntime.openableRepository !== null}
+        canOpenDocument={canOpenDocument}
         selectionSize={selection.size}
         onResetZoom={resetZoom}
         onDelete={deleteSelection}
