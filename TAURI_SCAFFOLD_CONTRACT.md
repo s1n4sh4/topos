@@ -125,11 +125,11 @@ Required shape:
 
 The existing web entry remains `src/main.tsx`; browser dev mode must continue to
 use the in-memory repository fallback. Because the Tauri window loads the shared
-Vite `index.html` / `devUrl` path, `src/main.tsx` must also detect the Tauri
-runtime, dynamically load the Tauri core/dialog adapters, and call
-`bootstrapToposTauriApp(...)` before React mounts. If `index.html` ever loads
-`src/main.tauri.tsx` directly, that explicit entry must continue to satisfy the
-same adapter contract.
+Vite `index.html` / `devUrl` path, `src/main.tsx` must also use
+`@tauri-apps/api/core.isTauri()` as the runtime guard, dynamically load the
+Tauri core/dialog adapters, and call `bootstrapToposTauriApp(...)` before React
+mounts. If `index.html` ever loads `src/main.tauri.tsx` directly, that explicit
+entry must continue to satisfy the same adapter contract.
 
 ## Native Commands
 

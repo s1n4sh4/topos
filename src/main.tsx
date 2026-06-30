@@ -3,24 +3,14 @@ import 'katex/dist/katex.min.css';
 import { mountToposApp } from './ui/mountApp';
 import { bootstrapToposTauriApp } from './platform/tauriBootstrap';
 
-interface TauriRuntimeHost {
-  isTauri?: boolean;
-}
-
-function isTauriRuntime(host: TauriRuntimeHost): boolean {
-  return host.isTauri === true;
-}
-
-async function mountToposRuntimeApp(host: TauriRuntimeHost = globalThis as TauriRuntimeHost): Promise<void> {
-  if (!isTauriRuntime(host)) {
+async function mountToposRuntimeApp(): Promise<void> {
+  const { invoke, isTauri } = await import('@tauri-apps/api/core');
+  if (!isTauri()) {
     mountToposApp();
     return;
   }
 
-  const [{ invoke }, { open, save }] = await Promise.all([
-    import('@tauri-apps/api/core'),
-    import('@tauri-apps/plugin-dialog'),
-  ]);
+  const { open, save } = await import('@tauri-apps/plugin-dialog');
 
   bootstrapToposTauriApp({
     deps: {

@@ -79,8 +79,8 @@ the clean Phase 2 schema instead of merging that older branch directly.
   - `src/ui/mountApp.tsx` exports `mountToposApp(...)`
   - shared Vite `index.html` loads `src/main.tsx`; browser mode imports
     CSS/fonts and calls `mountToposApp()`
-  - when `src/main.tsx` detects the Tauri runtime, it dynamically imports
-    `@tauri-apps/api/core` and `@tauri-apps/plugin-dialog`, then calls
+  - `src/main.tsx` uses `@tauri-apps/api/core.isTauri()` as the Tauri runtime
+    guard; in Tauri mode it dynamically imports the core/dialog adapters, then calls
     `bootstrapToposTauriApp(...)` before React mounts so the runtime repository
     starts in native mode
   - `src/main.tauri.tsx` remains an explicit Tauri entry / scaffold contract

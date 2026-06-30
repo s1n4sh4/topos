@@ -276,13 +276,10 @@ function writeRequiredFrontendFiles(root: string, planOverrides: Record<string, 
     [
       'import { mountToposApp } from "./ui/mountApp";',
       'import { bootstrapToposTauriApp } from "./platform/tauriBootstrap";',
-      'function isTauriRuntime(host: { isTauri?: boolean }) { return host.isTauri === true; }',
-      'async function mountToposRuntimeApp(host = globalThis as { isTauri?: boolean }) {',
-      '  if (!isTauriRuntime(host)) { mountToposApp(); return; }',
-      '  const [{ invoke }, { open, save }] = await Promise.all([',
-      '    import("@tauri-apps/api/core"),',
-      '    import("@tauri-apps/plugin-dialog"),',
-      '  ]);',
+      'async function mountToposRuntimeApp() {',
+      '  const { invoke, isTauri } = await import("@tauri-apps/api/core");',
+      '  if (!isTauri()) { mountToposApp(); return; }',
+      '  const { open, save } = await import("@tauri-apps/plugin-dialog");',
       '  bootstrapToposTauriApp({ deps: { commands: { invoke }, dialogs: { open, save } } });',
       '}',
       'void mountToposRuntimeApp();',
@@ -868,7 +865,7 @@ test('Tauri readiness rejects a Vite entry that cannot install the Tauri native 
   const output = result.stdout + result.stderr;
 
   assert.ok(result.status !== 0, output);
-  assert.ok(output.includes('src/main.tsx must detect the Tauri runtime before mounting'));
+  assert.ok(output.includes('src/main.tsx must use @tauri-apps/api/core isTauri runtime guard before mounting'));
   assert.ok(output.includes('src/main.tsx must bootstrapToposTauriApp when index.html loads the web entry in Tauri'));
   assert.ok(output.includes('src/main.tsx must load @tauri-apps/api/core for the Tauri runtime'));
   assert.ok(output.includes('src/main.tsx must load @tauri-apps/plugin-dialog for native Open/Save dialogs'));

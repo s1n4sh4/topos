@@ -891,9 +891,9 @@ function checkViteRuntimeEntry() {
   const webEntryText = readText(webEntryFile);
   checkPattern(
     webEntryText,
-    /isTauri(?:Runtime)?/,
-    'src/main.tsx detects the Tauri runtime before mounting',
-    'src/main.tsx must detect the Tauri runtime before mounting',
+    /\bisTauri\s*\(\s*\)/,
+    'src/main.tsx uses @tauri-apps/api/core isTauri runtime guard',
+    'src/main.tsx must use @tauri-apps/api/core isTauri runtime guard before mounting',
   );
   checkPattern(
     webEntryText,
