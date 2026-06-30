@@ -176,6 +176,8 @@ The first scaffold slice is not promotable until this scope is checked:
 - `npm run tauri:smoke:manifest`
 - `npm run tauri:smoke:required`
 - `npm run tauri:smoke:template`
+- `npm run tauri:smoke:write-template`
+- `npm run tauri:smoke:verified`
 - `npm run tauri:smoke:results -- --result <file>`
 - `npm run tauri:gate`
 - `npm run browser:smoke:verified`

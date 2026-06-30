@@ -254,6 +254,8 @@ function checkPackage(packageJson) {
     'tauri:smoke:required',
     'tauri:smoke:results',
     'tauri:smoke:template',
+    'tauri:smoke:write-template',
+    'tauri:smoke:verified',
     'tauri:readiness',
     'tauri:gate',
   ]) {

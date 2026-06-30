@@ -63,6 +63,10 @@ function createFixture(name: string): string {
             'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --list-required',
           'tauri:smoke:results':
             'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json',
+          'tauri:smoke:write-template':
+            'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --write-template TAURI_DESKTOP_SMOKE_RESULTS.json',
+          'tauri:smoke:verified':
+            'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --result TAURI_DESKTOP_SMOKE_RESULTS.json',
         },
       },
       null,

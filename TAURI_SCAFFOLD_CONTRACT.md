@@ -244,6 +244,8 @@ The first scaffold is not complete until these checks pass:
 - `npm run tauri:smoke:manifest`
 - `npm run tauri:smoke:required`
 - `npm run tauri:smoke:template`
+- `npm run tauri:smoke:write-template`
+- `npm run tauri:smoke:verified`
 - `npm run tauri:smoke:results -- --result <file>`
 - `npm run tauri:gate`
 - `npm run browser:smoke:verified`
@@ -268,7 +270,10 @@ The first scaffold is not complete until these checks pass:
   `npm run browser:smoke:results -- --result <file>`
 
 Desktop smoke runner output should start from `npm run tauri:smoke:template`
-and be validated with `npm run tauri:smoke:results -- --result <file>`.
+or `npm run tauri:smoke:write-template`. The default result artifact is
+`TAURI_DESKTOP_SMOKE_RESULTS.json`, which is validated with
+`npm run tauri:smoke:verified`. Arbitrary result files can still be validated
+with `npm run tauri:smoke:results -- --result <file>`.
 The result runner metadata must match `TAURI_DESKTOP_SMOKE_MANIFEST.json`,
 including `manual-tauri-desktop` mode and the
 `tauri://localhost launched by npm run tauri:dev` runtime target.

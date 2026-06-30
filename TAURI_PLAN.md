@@ -122,6 +122,10 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   - run `npm run tauri:smoke:manifest`
   - run `npm run tauri:smoke:required`
   - run `npm run tauri:smoke:template`
+  - run `npm run tauri:smoke:write-template` to create
+    `TAURI_DESKTOP_SMOKE_RESULTS.json` for the observed desktop run
+  - run `npm run tauri:smoke:verified` after replacing the pending result file
+    with real desktop evidence
   - run `npm run tauri:readiness`
   - run `npm run tauri:gate`
   - run `npm run tauri:approval:decision:json` from
@@ -252,7 +256,10 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - `TAURI_DESKTOP_SMOKE_MANIFEST.json` tracks the desktop smoke scope. The
   manifest can be checked with `npm run tauri:smoke:manifest`; required
   scenarios can be listed with `npm run tauri:smoke:required`; pending runner
-  output starts from `npm run tauri:smoke:template` and is validated with
+  output starts from `npm run tauri:smoke:template`. The fixed handoff file can
+  be created with `npm run tauri:smoke:write-template`, then validated after
+  observed evidence is recorded with `npm run tauri:smoke:verified`. Arbitrary
+  result files can still be validated with
   `npm run tauri:smoke:results -- --result <file>`. Desktop smoke results must
   keep runner metadata aligned with the manifest, including the
   `tauri://localhost launched by npm run tauri:dev` runtime target and
@@ -276,6 +283,10 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - `npm run tauri:smoke:manifest` passes.
 - `npm run tauri:smoke:required` lists every required desktop smoke scenario.
 - `npm run tauri:smoke:template` emits a pending desktop smoke result template.
+- `npm run tauri:smoke:write-template` writes
+  `TAURI_DESKTOP_SMOKE_RESULTS.json` for the observed desktop run.
+- `npm run tauri:smoke:verified` validates `TAURI_DESKTOP_SMOKE_RESULTS.json`
+  after real desktop evidence is recorded.
 - `npm run tauri:smoke:results -- --result <file>` validates desktop smoke
   runner output.
 - `npm run tauri:gate` passes before and after the scaffold exists.
