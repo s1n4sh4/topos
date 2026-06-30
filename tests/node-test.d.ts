@@ -28,11 +28,13 @@ declare module 'node:child_process' {
 }
 
 declare module 'node:fs' {
+  export function copyFileSync(source: string, destination: string): void;
   export function existsSync(path: string): boolean;
   export function mkdirSync(path: string, options?: { recursive?: boolean }): string | undefined;
+  export function readFileSync(path: string): Buffer;
   export function readFileSync(path: string, encoding: 'utf8'): string;
   export function rmSync(path: string, options?: { recursive?: boolean; force?: boolean }): void;
-  export function writeFileSync(path: string, data: string, options?: { mode?: number }): void;
+  export function writeFileSync(path: string, data: string | Buffer, options?: { mode?: number }): void;
 }
 
 declare module 'node:os' {
@@ -51,3 +53,14 @@ declare const process: {
   pid: number;
   platform: string;
 };
+
+declare class Buffer extends Uint8Array {
+  static alloc(size: number): Buffer;
+  static from(value: readonly number[] | string, encoding?: string): Buffer;
+  copy(target: Buffer, targetStart?: number, sourceStart?: number, sourceEnd?: number): number;
+  readUInt32BE(offset: number): number;
+  write(value: string, offset?: number, encoding?: string): number;
+  writeUInt32BE(value: number, offset: number): number;
+  toString(encoding?: string, start?: number, end?: number): string;
+  subarray(start?: number, end?: number): Buffer;
+}

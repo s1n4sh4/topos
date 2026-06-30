@@ -158,6 +158,11 @@ The first scaffold change must include:
 - `src-tauri/Cargo.toml`
 - `src-tauri/build.rs`
 - `src-tauri/capabilities/default.json`
+- `src-tauri/Info.plist`
+- `src-tauri/icons/32x32.png`
+- `src-tauri/icons/128x128.png`
+- `src-tauri/icons/128x128@2x.png`
+- `src-tauri/icons/icon.icns`
 - `src-tauri/icons/icon.png`
 - `src-tauri/tauri.conf.json`
 - `src-tauri/src/lib.rs`
@@ -179,8 +184,11 @@ call.
 binary target. `src-tauri/build.rs` must call `tauri_build::build()`.
 `src-tauri/capabilities/default.json` must bind the `main` window to
 `core:default`, `dialog:allow-open`, and `dialog:allow-save`.
-`src-tauri/icons/icon.png` must be present so Tauri context generation can
-resolve the default app icon.
+`src-tauri/Info.plist` must set `LSRequiresCarbon` to `false` so the macOS
+release `.app` bundle launches through the modern AppKit path.
+The `src-tauri/icons/` desktop icon set must include the 1024 source
+`icon.png`, 32px/128px PNG outputs, the `128x128@2x.png` high-density PNG, and
+`icon.icns` so macOS app bundling can resolve the app icon.
 
 ## Required Scripts
 

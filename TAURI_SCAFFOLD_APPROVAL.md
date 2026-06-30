@@ -50,6 +50,11 @@ Approving this scaffold means approving only these new app files:
 - `src-tauri/Cargo.toml`
 - `src-tauri/build.rs`
 - `src-tauri/capabilities/default.json`
+- `src-tauri/Info.plist`
+- `src-tauri/icons/32x32.png`
+- `src-tauri/icons/128x128.png`
+- `src-tauri/icons/128x128@2x.png`
+- `src-tauri/icons/icon.icns`
 - `src-tauri/icons/icon.png`
 - `src-tauri/tauri.conf.json`
 - `src-tauri/src/lib.rs`
@@ -188,6 +193,7 @@ The first scaffold slice is not promotable until this scope is checked:
 - `npm run browser:smoke:verified`
 - `npm run tauri:dev launches the desktop shell`
 - `Topos.app is generated with local.topos.desktop as its bundle identifier`
+- `Topos.app generated Info.plist sets LSRequiresCarbon to false so macOS launches through the modern AppKit path`
 - `Topos.app release bundle executable records the native bridge startup smoke`
 - `index.html` / `src/main.tsx` installs the Tauri native bridge before React
   mounts when launched by `npm run tauri:dev`

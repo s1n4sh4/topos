@@ -57,14 +57,39 @@ const plannedScaffoldFiles = [
     requiredTokens: ['main', 'core:default', 'dialog:allow-open', 'dialog:allow-save'],
   },
   {
+    path: 'src-tauri/Info.plist',
+    purpose: 'macOS app bundle Info.plist override that keeps the Tauri app on the modern AppKit launch path.',
+    requiredTokens: ['LSRequiresCarbon', '<false/>'],
+  },
+  {
+    path: 'src-tauri/icons/32x32.png',
+    purpose: 'Small PNG app icon generated from the Topos icon source.',
+    requiredTokens: ['PNG'],
+  },
+  {
+    path: 'src-tauri/icons/128x128.png',
+    purpose: 'Standard PNG app icon generated from the Topos icon source.',
+    requiredTokens: ['PNG'],
+  },
+  {
+    path: 'src-tauri/icons/128x128@2x.png',
+    purpose: 'High-density PNG app icon generated from the Topos icon source.',
+    requiredTokens: ['PNG'],
+  },
+  {
+    path: 'src-tauri/icons/icon.icns',
+    purpose: 'macOS app bundle icon generated from the Topos icon source.',
+    requiredTokens: ['icns'],
+  },
+  {
     path: 'src-tauri/icons/icon.png',
-    purpose: 'Application icon required by Tauri context generation.',
+    purpose: '1024 PNG source icon for reproducible Tauri icon generation.',
     requiredTokens: ['PNG'],
   },
   {
     path: 'src-tauri/tauri.conf.json',
     purpose: 'Tauri app configuration.',
-    requiredTokens: ['Topos', 'npm run dev', 'npm run build', '5173', '../dist'],
+    requiredTokens: ['Topos', 'npm run dev', 'npm run build', '5173', '../dist', 'icons/icon.icns'],
   },
   {
     path: 'src-tauri/src/lib.rs',
@@ -420,6 +445,24 @@ function writeCompleteScaffold(root: string): void {
       2,
     ),
   );
+  writeText(
+    root,
+    'src-tauri/Info.plist',
+    [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<plist version="1.0">',
+      '<dict>',
+      '<key>LSRequiresCarbon</key>',
+      '<false/>',
+      '</dict>',
+      '</plist>',
+      '',
+    ].join('\n'),
+  );
+  writeText(root, 'src-tauri/icons/32x32.png', 'PNG fixture\n');
+  writeText(root, 'src-tauri/icons/128x128.png', 'PNG fixture\n');
+  writeText(root, 'src-tauri/icons/128x128@2x.png', 'PNG fixture\n');
+  writeText(root, 'src-tauri/icons/icon.icns', 'icns fixture\n');
   writeText(root, 'src-tauri/icons/icon.png', 'PNG fixture\n');
   writeText(
     root,
@@ -433,6 +476,16 @@ function writeCompleteScaffold(root: string): void {
           beforeBuildCommand: 'npm run build',
           devUrl: 'http://localhost:5173',
           frontendDist: '../dist',
+        },
+        bundle: {
+          active: true,
+          targets: 'all',
+          icon: [
+            'icons/32x32.png',
+            'icons/128x128.png',
+            'icons/128x128@2x.png',
+            'icons/icon.icns',
+          ],
         },
       },
       null,
@@ -770,6 +823,43 @@ test('Tauri readiness passes when scaffold contract is complete', () => {
   assert.ok(result.stdout.includes('tauri.conf.json productName is Topos'));
   assert.ok(result.stdout.includes('tauri.conf.json identifier is local.topos.desktop'));
   assert.ok(result.stdout.includes('tauri.conf.json identifier does not end with .app'));
+  assert.ok(result.stdout.includes('tauri.conf.json bundle.icon includes the Topos desktop icon set'));
+  assert.ok(result.stdout.includes('src-tauri/Info.plist disables LSRequiresCarbon for the macOS app bundle'));
+});
+
+test('Tauri readiness rejects scaffold config without the Topos bundle icon', () => {
+  const root = createFixture('missing-bundle-icon', {
+    includeTauriPackages: true,
+    includeTauriScripts: true,
+    includeScaffold: true,
+  });
+  writeText(
+    root,
+    'src-tauri/tauri.conf.json',
+    JSON.stringify(
+      {
+        productName: 'Topos',
+        identifier: 'local.topos.desktop',
+        build: {
+          beforeDevCommand: 'npm run dev -- --host 127.0.0.1 --strictPort',
+          beforeBuildCommand: 'npm run build',
+          devUrl: 'http://localhost:5173',
+          frontendDist: '../dist',
+        },
+        bundle: {
+          active: true,
+          targets: 'all',
+        },
+      },
+      null,
+      2,
+    ),
+  );
+  const result = runReadiness(root);
+  const output = result.stdout + result.stderr;
+
+  assert.ok(result.status !== 0, output);
+  assert.ok(output.includes('tauri.conf.json bundle.icon must include icons/32x32.png, icons/128x128.png, icons/128x128@2x.png, icons/icon.icns'));
 });
 
 test('Tauri readiness uses scaffold plan package changes after scaffold exists', () => {

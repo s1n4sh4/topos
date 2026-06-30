@@ -7,9 +7,18 @@ import process from 'node:process';
 const root = process.cwd();
 const expectedProductName = 'Topos';
 const expectedIdentifier = 'local.topos.desktop';
+const expectedSourceIcon = 'src-tauri/icons/icon.png';
+const expectedInfoPlistOverride = 'src-tauri/Info.plist';
+const expectedBundleIcons = [
+  'icons/32x32.png',
+  'icons/128x128.png',
+  'icons/128x128@2x.png',
+  'icons/icon.icns',
+];
 const appBundlePath = join(root, 'src-tauri/target/release/bundle/macos/Topos.app');
 const plistPath = join(appBundlePath, 'Contents/Info.plist');
 const executablePath = join(appBundlePath, 'Contents/MacOS/topos');
+const resourcesPath = join(appBundlePath, 'Contents/Resources');
 const failures = [];
 
 function pass(message) {
@@ -101,6 +110,31 @@ function checkExecutableMode(stats) {
   }
 }
 
+function checkPngHeader(path, label) {
+  const stats = checkFile(path, label);
+  if (!stats) return;
+
+  const bytes = readFileSync(path);
+  const signature = [137, 80, 78, 71, 13, 10, 26, 10];
+  const hasPngSignature = signature.every((byte, index) => bytes[index] === byte);
+  const width = bytes.length >= 24 ? bytes.readUInt32BE(16) : 0;
+  const height = bytes.length >= 24 ? bytes.readUInt32BE(20) : 0;
+
+  if (hasPngSignature && width === 1024 && height === 1024) {
+    pass(`${label} is a 1024x1024 PNG`);
+  } else {
+    fail(`${label} must be a 1024x1024 PNG`);
+  }
+}
+
+function bundleIconPathFromPlist(value) {
+  if (typeof value !== 'string' || value.length === 0) {
+    return null;
+  }
+  const fileName = value.endsWith('.icns') ? value : `${value}.icns`;
+  return join(resourcesPath, fileName);
+}
+
 const packageJson = readJson(join(root, 'package.json'));
 const tauriConfig = readJson(join(root, 'src-tauri/tauri.conf.json'));
 
@@ -146,8 +180,27 @@ if (isRecord(tauriConfig)) {
   } else {
     fail('tauri.conf.json identifier must not end with .app');
   }
+
+  if (
+    Array.isArray(tauriConfig.bundle?.icon) &&
+    expectedBundleIcons.every((icon) => tauriConfig.bundle.icon.includes(icon))
+  ) {
+    pass('tauri.conf.json bundle.icon includes the Topos desktop icon set');
+  } else {
+    fail(`tauri.conf.json bundle.icon must include ${expectedBundleIcons.join(', ')}`);
+  }
 }
 
+checkPngHeader(join(root, expectedSourceIcon), 'configured Topos app icon');
+const sourceInfoPlistStats = checkFile(join(root, expectedInfoPlistOverride), 'configured macOS Info.plist override');
+if (sourceInfoPlistStats) {
+  const sourceInfoPlist = readFileSync(join(root, expectedInfoPlistOverride), 'utf8');
+  if (sourceInfoPlist.includes('LSRequiresCarbon') && sourceInfoPlist.includes('<false/>')) {
+    pass('configured macOS Info.plist override disables LSRequiresCarbon');
+  } else {
+    fail('configured macOS Info.plist override must set LSRequiresCarbon to false');
+  }
+}
 checkDir(appBundlePath, 'Tauri macOS app bundle');
 const executableStats = checkFile(executablePath, 'Tauri macOS app executable');
 checkExecutableMode(executableStats);
@@ -177,6 +230,23 @@ if (isRecord(plist)) {
     pass('Info.plist CFBundlePackageType is APPL');
   } else {
     fail('Info.plist CFBundlePackageType must be APPL');
+  }
+
+  if (plist.LSRequiresCarbon === false) {
+    pass('Info.plist LSRequiresCarbon is false');
+  } else {
+    fail('Info.plist LSRequiresCarbon must be false for the Topos AppKit bundle');
+  }
+
+  if (typeof plist.CFBundleIconFile === 'string' && plist.CFBundleIconFile.length > 0) {
+    pass('Info.plist CFBundleIconFile is set');
+  } else {
+    fail('Info.plist CFBundleIconFile must be set for the Topos app icon');
+  }
+
+  const bundleIconPath = bundleIconPathFromPlist(plist.CFBundleIconFile);
+  if (bundleIconPath) {
+    checkFile(bundleIconPath, 'Tauri macOS app bundle icon');
   }
 }
 

@@ -312,12 +312,16 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - `npm run tauri:bundle:check` validates the generated `Topos.app` bundle,
   including `Info.plist`, executable presence, product name, and bundle
   identifier.
+- `src-tauri/Info.plist` sets `LSRequiresCarbon` to `false` so the generated
+  macOS `.app` uses the modern AppKit launch path.
 - `npm run tauri:bundle:gate` runs the release bundle startup smoke, then
   rebuilds and validates the unsigned app bundle for the desktop delivery
   slice.
 - `src-tauri/tauri.conf.json` uses `local.topos.desktop` as the bundle
   identifier so macOS metadata does not conflict with the `.app` bundle
   extension.
+- Topos.app generated Info.plist sets LSRequiresCarbon to false so macOS
+  launches through the modern AppKit path.
 - Full DMG packaging, signing, and notarization remain later distribution
   slices; they should not block the first reproducible `.app` desktop MVP gate.
 - index.html / src/main.tsx installs the Tauri native bridge before React

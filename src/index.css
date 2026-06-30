@@ -309,6 +309,81 @@ body {
   color: #111827;
 }
 
+/* Tauri desktop chrome: scoped to the native runtime so the web baseline stays unchanged. */
+:root[data-topos-runtime='tauri'] .toolbar,
+:root[data-topos-runtime='tauri'] .menu-panel,
+:root[data-topos-runtime='tauri'] .workspace-entry {
+  background: rgba(255, 255, 255, 0.74);
+  border-color: rgba(148, 163, 184, 0.34);
+  box-shadow:
+    0 18px 48px rgba(15, 23, 42, 0.13),
+    inset 0 1px 0 rgba(255, 255, 255, 0.78);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
+}
+
+:root[data-topos-runtime='tauri'] .toolbar {
+  top: 12px;
+  left: 12px;
+  max-width: calc(100vw - 24px);
+}
+
+:root[data-topos-runtime='tauri'] .toolbar button,
+:root[data-topos-runtime='tauri'] .menu-trigger,
+:root[data-topos-runtime='tauri'] .menu-item {
+  background: rgba(255, 255, 255, 0.42);
+  border-color: rgba(148, 163, 184, 0.28);
+}
+
+:root[data-topos-runtime='tauri'] .toolbar button:hover:not(:disabled),
+:root[data-topos-runtime='tauri'] .menu-group:hover .menu-trigger,
+:root[data-topos-runtime='tauri'] .menu-group:focus-within .menu-trigger,
+:root[data-topos-runtime='tauri'] .menu-group.open .menu-trigger,
+:root[data-topos-runtime='tauri'] .workspace-entry button:hover,
+:root[data-topos-runtime='tauri'] .workspace-entry button.active {
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(71, 85, 105, 0.28);
+}
+
+:root[data-topos-runtime='tauri'] .workspace-entry {
+  top: 60px;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root[data-topos-runtime='tauri'] .toolbar,
+  :root[data-topos-runtime='tauri'] .menu-panel,
+  :root[data-topos-runtime='tauri'] .workspace-entry {
+    background: #fff;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root[data-topos-runtime='tauri'] .toolbar,
+  :root[data-topos-runtime='tauri'] .menu-panel,
+  :root[data-topos-runtime='tauri'] .workspace-entry {
+    background: #fff;
+    border-color: #94a3b8;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.12);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :root[data-topos-runtime='tauri'] .toolbar button,
+  :root[data-topos-runtime='tauri'] .menu-trigger,
+  :root[data-topos-runtime='tauri'] .menu-item {
+    background: #fff;
+    border-color: #cbd5e1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-topos-runtime='tauri'] .toolbar,
+  :root[data-topos-runtime='tauri'] .menu-panel,
+  :root[data-topos-runtime='tauri'] .workspace-entry {
+    transition: none;
+  }
+}
+
 /* --- TipTap text editor (mounted only for the object being edited) --- */
 .tiptap-edit {
   min-height: 1.4em;

@@ -464,6 +464,7 @@ function checkScaffoldConfig() {
   checkScaffoldRustCommands();
   checkScaffoldFrontendEntry();
   checkViteRuntimeEntry();
+  checkMacInfoPlistOverride();
 
   const config = readJson('src-tauri/tauri.conf.json');
   if (!config) {
@@ -510,6 +511,34 @@ function checkScaffoldConfig() {
     pass('tauri.conf.json build.frontendDist is ../dist');
   } else {
     fail('tauri.conf.json build.frontendDist must be ../dist');
+  }
+
+  const requiredBundleIcons = [
+    'icons/32x32.png',
+    'icons/128x128.png',
+    'icons/128x128@2x.png',
+    'icons/icon.icns',
+  ];
+  const bundleIcons = config.bundle?.icon;
+  if (Array.isArray(bundleIcons) && requiredBundleIcons.every((icon) => bundleIcons.includes(icon))) {
+    pass('tauri.conf.json bundle.icon includes the Topos desktop icon set');
+  } else {
+    fail(`tauri.conf.json bundle.icon must include ${requiredBundleIcons.join(', ')}`);
+  }
+}
+
+function checkMacInfoPlistOverride() {
+  const path = 'src-tauri/Info.plist';
+  if (!fileExists(path)) {
+    fail(`${path} must exist to override macOS bundle launch metadata`);
+    return;
+  }
+
+  const text = readText(path);
+  if (text.includes('LSRequiresCarbon') && text.includes('<false/>')) {
+    pass('src-tauri/Info.plist disables LSRequiresCarbon for the macOS app bundle');
+  } else {
+    fail('src-tauri/Info.plist must set LSRequiresCarbon to false');
   }
 }
 

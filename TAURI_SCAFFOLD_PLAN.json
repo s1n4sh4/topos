@@ -67,8 +67,33 @@
       "requiredTokens": ["main", "core:default", "dialog:allow-open", "dialog:allow-save"]
     },
     {
+      "path": "src-tauri/Info.plist",
+      "purpose": "macOS app bundle Info.plist override that keeps the Tauri app on the modern AppKit launch path.",
+      "requiredTokens": ["LSRequiresCarbon", "<false/>"]
+    },
+    {
+      "path": "src-tauri/icons/32x32.png",
+      "purpose": "Small PNG app icon generated from the Topos icon source.",
+      "requiredTokens": ["PNG"]
+    },
+    {
+      "path": "src-tauri/icons/128x128.png",
+      "purpose": "Standard PNG app icon generated from the Topos icon source.",
+      "requiredTokens": ["PNG"]
+    },
+    {
+      "path": "src-tauri/icons/128x128@2x.png",
+      "purpose": "High-density PNG app icon generated from the Topos icon source.",
+      "requiredTokens": ["PNG"]
+    },
+    {
+      "path": "src-tauri/icons/icon.icns",
+      "purpose": "macOS app bundle icon generated from the Topos icon source.",
+      "requiredTokens": ["icns"]
+    },
+    {
       "path": "src-tauri/icons/icon.png",
-      "purpose": "Application icon required by Tauri context generation.",
+      "purpose": "1024 PNG source icon for reproducible Tauri icon generation.",
       "requiredTokens": ["PNG"]
     },
     {
@@ -79,7 +104,8 @@
         "npm run dev",
         "npm run build",
         "5173",
-        "../dist"
+        "../dist",
+        "icons/icon.icns"
       ]
     },
     {
@@ -156,6 +182,7 @@
     "npm run browser:smoke:verified",
     "npm run tauri:dev launches the desktop shell",
     "Topos.app is generated with local.topos.desktop as its bundle identifier",
+    "Topos.app generated Info.plist sets LSRequiresCarbon to false so macOS launches through the modern AppKit path",
     "Topos.app release bundle executable records the native bridge startup smoke",
     "index.html / src/main.tsx installs the Tauri native bridge before React mounts when launched by npm run tauri:dev",
     "Save As writes a .topos file and marks the document clean",

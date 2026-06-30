@@ -118,6 +118,7 @@
             "`npm run tauri:bundle:check` validates the generated `Topos.app` bundle, including `Info.plist`, executable presence, product name, and bundle identifier.",
             "`npm run tauri:bundle:gate` runs the release bundle startup smoke, then rebuilds and validates the unsigned app bundle for the desktop delivery slice.",
             "`src-tauri/tauri.conf.json` uses `local.topos.desktop` as the bundle identifier so macOS metadata does not conflict with the `.app` bundle extension.",
+            "Topos.app generated Info.plist sets LSRequiresCarbon to false so macOS launches through the modern AppKit path",
             "Full DMG packaging, signing, and notarization remain later distribution slices; they should not block the first reproducible `.app` desktop MVP gate."
           ],
           "assertions": [
@@ -126,6 +127,7 @@
             "npm run tauri:build:app",
             "npm run tauri:bundle:check",
             "Topos.app is generated with local.topos.desktop as its bundle identifier",
+            "Topos.app generated Info.plist sets LSRequiresCarbon to false so macOS launches through the modern AppKit path",
             "Topos.app release bundle executable records the native bridge startup smoke",
             "unsigned macOS app bundle is validated without forcing the DMG path",
             "DMG packaging, signing, and notarization remain later distribution slices"

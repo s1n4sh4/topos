@@ -316,4 +316,39 @@
 - Fix: `codex/phase2-arrange-text-blocks-core` adds a pure nearby-text arrangement planner, a command-layer `arrangeTextBlocks` mutation that updates multiple text placements in one Yjs undo step, and an `Edit -> Arrange Nearby Text Blocks` menu command that is enabled only when selected text has nearby text peers.
 - Verification: `npm run typecheck`, `npm run test`, `npm run issues:gate`, `npm run foundation:gate`, `npm run tauri:gate`, and `git diff --check` cover planner scope, command-layer undo granularity, menu discoverability, issue registry consistency, and pre-scaffold Tauri boundary checks. Playwright on `http://127.0.0.1:5175/` verified selecting the seed text, using `Edit -> Split Text Block`, then `Edit -> Arrange Nearby Text Blocks`: the arrange item was enabled, the second text block moved from `top=148` to `top=156`, and Undo restored it to `top=148`. No Tauri dependencies or real `src-tauri/` are added.
 
+### TESS-016 — 评估并采用 macOS Liquid Glass 风格的 Tauri 桌面视觉层
+
+- Status: done
+- 完成状态: [x] 已完成
+- Phase: Post-Tauri polish
+- Source: User report 2026-06-30; Apple Developer “Meet Liquid Glass” guidance
+- Summary: 用户希望评估 Topos 的 Tauri 桌面软件是否可以采用 Apple Liquid Glass 设计风格。当前 web/Tauri UI 主要是普通白底 toolbar、menu、workspace entry 和 doc page guide；未来 macOS 桌面版可以考虑让 controls/navigation 层更贴近 Liquid Glass。
+- Expected: 在 Tauri scaffold 和原生 Open/Save 稳定之后，设计并实现一个 macOS 桌面视觉 polish slice：将 toolbar、menu panel、workspace entry、可选 sidebar/inspector 等控制层改成克制的 glass-like floating chrome，并保留画布内容层的清晰度。实现必须保持 DOM 渲染、命令层、hot-path 交互、菜单可用性和现有 smoke 合同不退化；需要验证浅色/深色背景、Doc/Canvas 模式、菜单展开、文字可读性、Reduce Transparency / Increase Contrast / Reduce Motion 等辅助功能场景。
+- Notes: 可行，但应列为后期代办，不应阻塞当前 Tauri scaffold。Liquid Glass 按 Apple 指南更适合 navigation/control layer，不适合铺满内容层；Topos 的无限画布、text block、公式和形状应继续以内容为中心，避免 glass-on-glass、过度透明、低对比度和动画干扰。第一版应使用 CSS `backdrop-filter` / 半透明填充 / shadow / border 的渐进增强方案；在不支持或用户开启降低透明度时回退到高对比实体背景。不要引入新的 UI 框架或 WebGL；如果需要原生 vibrancy/material APIs，必须单独评估 Tauri/macOS 支持并新增后续 issue。
+- Fix: Tauri bootstrap now marks the native runtime with `data-topos-runtime="tauri"` before React mounts. `src/index.css` adds a Tauri-scoped glass-like control chrome for toolbar, menu panel, and workspace entry only, with solid-background fallbacks for unsupported backdrop filters, Reduce Transparency, Increase Contrast, and Reduce Motion. The content layer, world transform, object renderers, command layer, and pointer hot path are unchanged.
+- Verification: `npm run typecheck` and `npm run test` passed. New `desktopChrome` tests verify the Tauri runtime marker is set before mount, glass styling is scoped to control chrome, content-layer classes do not receive `backdrop-filter`, and accessibility fallback media queries are present.
+
+### TESS-017 — 重新设计 Topos 桌面 app icon
+
+- Status: done
+- 完成状态: [x] 已完成
+- Phase: Post-Tauri polish
+- Source: User report 2026-06-30
+- Summary: 用户希望将重新设计 Topos app icon 加入后期代办。当前 Tauri scaffold 计划只要求 `src-tauri/icons/icon.png` 存在以满足 Tauri context generation，尚未定义正式品牌图标系统。
+- Expected: 在 Tauri scaffold 稳定之后，设计并落地一套正式 Topos 桌面 app icon，覆盖 macOS dock/app switcher、Tauri bundle 图标和需要的多尺寸导出。图标应体现 Topos 的本地优先、自由 canvas、文本/公式/空间整理气质，并与未来 Liquid Glass 风格的桌面 chrome 协调，但不能牺牲小尺寸识别度。
+- Notes: 第一版可以先产出一个可交付 icon set 和替换流程，不需要同时重做整套品牌系统。验收应包括浅/深背景可读性、小尺寸辨识度、macOS 圆角/安全边距适配、Tauri build 图标路径更新、以及不会影响 web baseline 或 document 文件格式。若使用 AI 生成或外部素材，必须确认授权和可复现导出流程。
+- Fix: Added `scripts/generate-app-icon.mjs` and `npm run icons:generate` to produce the app icon from repo-owned procedural drawing code without external assets. The generated desktop icon set is written to both `src-tauri/icons/` and the scaffold template: `32x32.png`, `128x128.png`, `128x128@2x.png`, `icon.icns`, and the 1024 source `icon.png`. `public/favicon.svg` uses the same spatial document icon system, and both real and template Tauri configs now declare the desktop `bundle.icon` set including `icons/icon.icns`. Readiness and bundle checks now reject missing bundle icon configuration, and bundle check also verifies the source PNG header and macOS app bundle icon metadata.
+- Verification: `npm run icons:generate`, `npm run typecheck`, `npm run test`, and `npm run tauri:bundle:gate` passed. New `appIcon` tests verify PNG dimensions, RGBA header, source/template byte equality, favicon provenance marker, Tauri config wiring, and the reusable generator script. New readiness and bundle-check tests cover missing icon config failures and the generated macOS bundle icon metadata.
+
+### TESS-018 — macOS release .app bundle 启动时 SIGABRT
+
+- Status: done
+- 完成状态: [x] 已完成
+- Phase: Tauri Desktop MVP
+- Source: `npm run tauri:bundle:gate` regression during TESS-017 verification
+- Summary: `tauri build --bundles app --no-sign` 可以生成 `Topos.app`，但 release bundle smoke 直接执行 `.app/Contents/MacOS/topos` 时在 macOS 应用注册阶段 `SIGABRT`，导致 native bridge smoke 无法写出结果。
+- Expected: 生成的 `Topos.app` release bundle 可以启动并完成 native bridge startup smoke；bundle metadata 检查应防止重新生成会触发 Carbon launch path 的 `Info.plist`。
+- Fix: Added `src-tauri/Info.plist` and the scaffold template counterpart with `LSRequiresCarbon` set to `false`, registered the override as a required scaffold file, and extended readiness/bundle checks so source and generated `Topos.app/Contents/Info.plist` must both keep `LSRequiresCarbon=false`.
+- Verification: Manual diagnosis on the generated bundle confirmed changing `LSRequiresCarbon` from `true` to `false` stopped the immediate `SIGABRT`. `npm run tauri:scaffold:plan`, targeted scaffold/bundle tests, and `npm run tauri:bundle:gate` passed; the final bundle check reported `Info.plist LSRequiresCarbon is false` and verified `Topos.app` wrote the release native bridge startup smoke result.
+
 ## Open
