@@ -4,6 +4,7 @@ import StarterKit from '@tiptap/starter-kit';
 import type { TextContent } from '../model/types';
 import { normalizeInlineMath } from '../model/textContent';
 import { Math, renderKatex } from './math/math';
+import { findMarkdownEmphasisRuns } from './markdownEmphasis';
 
 // Serialize a text object's stored TipTap JSON to HTML for the STATIC (non-
 // editing) render, so formatting (bold/italic/headings/lists) is visible without
@@ -45,27 +46,12 @@ function splitMarkdownEmphasisText(node: JSONContent): JSONContent[] {
   const out: JSONContent[] = [];
   let cursor = 0;
 
-  while (cursor < text.length) {
-    const marker = text.indexOf('*', cursor);
-    if (marker === -1) {
-      pushTextNode(out, text.slice(cursor), marks);
-      break;
-    }
-
-    pushTextNode(out, text.slice(cursor, marker), marks);
-
-    const delimiter = text.startsWith('**', marker) ? '**' : '*';
-    const close = text.indexOf(delimiter, marker + delimiter.length);
-    if (close === -1 || close === marker + delimiter.length) {
-      pushTextNode(out, delimiter, marks);
-      cursor = marker + delimiter.length;
-      continue;
-    }
-
-    const markType = delimiter === '**' ? 'bold' : 'italic';
-    pushTextNode(out, text.slice(marker + delimiter.length, close), addMark(marks, markType));
-    cursor = close + delimiter.length;
+  for (const run of findMarkdownEmphasisRuns(text)) {
+    pushTextNode(out, text.slice(cursor, run.from), marks);
+    pushTextNode(out, text.slice(run.innerFrom, run.innerTo), addMark(marks, run.kind === 'strong' ? 'bold' : 'italic'));
+    cursor = run.to;
   }
+  pushTextNode(out, text.slice(cursor), marks);
 
   return out.length > 0 ? out : [node];
 }

@@ -41,7 +41,7 @@ import {
   setResizeWillChange,
   setWorldWillChange,
 } from './domTargets';
-import { panCameraByWheel, zoomCameraByWheel } from './wheelCamera';
+import { canHandleWheelCamera, panCameraByWheel, zoomCameraByWheel } from './wheelCamera';
 import {
   clearResizeWillChange,
   clearLineEndpointWillChange,
@@ -544,7 +544,7 @@ export function useInteraction({ dispatcher, snapshot }: UseInteractionArgs) {
 
     const native = (e: WheelEvent): void => {
       e.preventDefault();
-      if (modeRef.current.kind !== 'idle') return;
+      if (!canHandleWheelCamera(modeRef.current)) return;
       if (isWheelBurstStart(wheelCommitRef.current)) {
         readViewportRect();
         setWorldWillChange(worldRef.current, true);

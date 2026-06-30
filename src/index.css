@@ -481,8 +481,15 @@ body {
   outline: 2px solid #6366f1;
   border-radius: 3px;
 }
-.math-src-hidden {
+.math-src-hidden,
+.markdown-src-hidden {
   display: none;
+}
+.markdown-live-strong {
+  font-weight: 700;
+}
+.markdown-live-em {
+  font-style: italic;
 }
 .math-live {
   cursor: pointer;

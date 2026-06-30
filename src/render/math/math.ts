@@ -128,9 +128,11 @@ function buildMathDecorations(state: EditorState): DecorationSet {
     forEachMath(node.text, (start, end, latex, display) => {
       const from = pos + start;
       const to = pos + end;
-      // Cursor "on" the formula (selection overlaps/touches it) → leave the raw
-      // `$…$` source visible so it can be edited.
-      if (selection.from <= to && selection.to >= from) return;
+      // Cursor inside the formula source -> leave raw `$...$` visible so it can
+      // be edited. Once the caret moves outside the closing delimiter, render
+      // immediately instead of waiting for another character.
+      const editableTo = display ? to - 1 : to;
+      if (selection.from < editableTo && selection.to > from) return;
       decos.push(
         Decoration.inline(from, to, { class: 'math-src-hidden' }),
         Decoration.widget(from, () => mathWidget(latex, display)),

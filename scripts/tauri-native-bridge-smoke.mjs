@@ -27,6 +27,9 @@ const runtimeTarget = bundleMode ? BUNDLE_RUNTIME_TARGET : DEV_RUNTIME_TARGET;
 const executablePath =
   getArgValue('--bundle-executable') ??
   join(root, 'src-tauri/target/release/bundle/macos/Topos.app/Contents/MacOS/topos');
+const appBundlePath = appBundlePathFromExecutable(executablePath);
+const launchctlPreviousEnv = new Map();
+let launchctlEnvInstalled = false;
 
 if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
   console.error('--timeout-ms must be a positive number');
@@ -61,12 +64,12 @@ if (bundleMode) {
     console.error(`bundle executable missing: ${executablePath}`);
     process.exit(1);
   }
+  installLaunchctlSmokeEnv(smokeEnv);
 }
 
 const child = bundleMode
-  ? spawn(executablePath, [], {
+  ? spawn('open', ['-n', appBundlePath], {
       cwd: root,
-      detached: process.platform !== 'win32',
       env: smokeEnv,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
@@ -78,6 +81,7 @@ const child = bundleMode
     });
 
 if (bundleMode) {
+  console.log(`bundle app: ${appBundlePath}`);
   console.log(`bundle executable: ${executablePath}`);
 }
 
@@ -98,11 +102,13 @@ child.on('error', (error) => {
 try {
   const result = await waitForResult(resultPath, timeoutMs);
   stopChild(child);
+  restoreLaunchctlSmokeEnv();
   if (!keepFiles) rmSync(result.result.fixturePath, { force: true });
   printResult(result);
   process.exit(result.result.status === 'passed' ? 0 : 1);
 } catch (err) {
   stopChild(child);
+  restoreLaunchctlSmokeEnv();
   console.error(err instanceof Error ? err.message : String(err));
   if (childError) console.error(`${launchLabel()} failed to launch: ${childError.message}`);
   if (childExit) console.error(`${launchLabel()} exited before smoke result: ${JSON.stringify(childExit)}`);
@@ -111,7 +117,7 @@ try {
 }
 
 function launchLabel() {
-  return bundleMode ? 'Topos.app executable' : 'tauri dev';
+  return bundleMode ? 'Topos.app' : 'tauri dev';
 }
 
 function runChecked(command, args, env) {
@@ -126,6 +132,13 @@ function runChecked(command, args, env) {
   if (result.status !== 0) {
     throw new Error(`Command failed: ${label}`);
   }
+}
+
+function appBundlePathFromExecutable(path) {
+  const marker = '.app/Contents/MacOS/';
+  const index = path.indexOf(marker);
+  if (index === -1) return join(root, 'src-tauri/target/release/bundle/macos/Topos.app');
+  return path.slice(0, index + '.app'.length);
 }
 
 function getArgValue(flag) {
@@ -161,7 +174,7 @@ async function waitForResult(path, timeout) {
     if (childError) {
       throw new Error(`${launchLabel()} failed before writing ${path}`);
     }
-    if (childExit) {
+    if (childExit && (!bundleMode || childExit.code !== 0)) {
       throw new Error(`${launchLabel()} exited before writing ${path}`);
     }
     await delay(250);
@@ -199,6 +212,10 @@ function delay(ms) {
 }
 
 function stopChild(childProcess) {
+  if (bundleMode) {
+    terminateBundleApp();
+    return;
+  }
   if (childProcess.exitCode !== null || childProcess.killed) return;
   if (process.platform === 'win32') {
     childProcess.kill('SIGTERM');
@@ -212,6 +229,35 @@ function stopChild(childProcess) {
       childProcess.kill('SIGTERM');
     }
   }
+}
+
+function installLaunchctlSmokeEnv(env) {
+  for (const key of [RESULT_ENV, COMMIT_ENV, MODE_ENV, RUNTIME_ENV]) {
+    const previous = spawnSync('launchctl', ['getenv', key], { encoding: 'utf8' });
+    launchctlPreviousEnv.set(key, previous.status === 0 ? previous.stdout.replace(/\n$/, '') : null);
+    runChecked('launchctl', ['setenv', key, env[key]], env);
+  }
+  launchctlEnvInstalled = true;
+}
+
+function restoreLaunchctlSmokeEnv() {
+  if (!launchctlEnvInstalled) return;
+  for (const key of [RESULT_ENV, COMMIT_ENV, MODE_ENV, RUNTIME_ENV]) {
+    const previous = launchctlPreviousEnv.get(key);
+    if (previous === null || previous === undefined) {
+      spawnSync('launchctl', ['unsetenv', key], { stdio: 'ignore' });
+    } else {
+      spawnSync('launchctl', ['setenv', key, previous], { stdio: 'ignore' });
+    }
+  }
+  launchctlEnvInstalled = false;
+}
+
+function terminateBundleApp() {
+  spawnSync('osascript', ['-e', 'tell application id "local.topos.desktop" to quit'], {
+    stdio: 'ignore',
+  });
+  spawnSync('pkill', ['-x', 'topos'], { stdio: 'ignore' });
 }
 
 function printResult(result) {

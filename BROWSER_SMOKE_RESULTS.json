@@ -166,6 +166,22 @@
       ]
     },
     {
+      "id": "phase2-text-editor-live-preview-camera",
+      "status": "passed",
+      "sourceDocument": "PHASE2_VERIFICATION.md",
+      "assertions": [
+        "markdown emphasis source markers hide after the caret moves away and a following space is typed",
+        "markdown emphasis source markers reappear when the caret returns near the formatted source",
+        "single-line display math source typed with paired $$ markers live-renders through KaTeX",
+        "plain wheel pan remains available while a text block is being edited",
+        "cmd-wheel zoom remains available while a text block is being edited",
+        "text editing stays mounted during camera pan and zoom"
+      ],
+      "evidence": [
+        "PHASE2_VERIFICATION.md records Text Editor Live Preview And Camera on http://127.0.0.1:5174/: after space visible text was `first `; hidden markdown marker spans were two `**` runs with `display: none`; markdown live strong text was `first`; moving the caret back near the word made hidden markdown marker count `0` and visible text returned to `**first** `; display math live preview count was `1`; display math `.katex` count was `1`; hidden math source run count was `1`; wheel pan while editing changed world transform to `translate3d(-80px, -40px, 0px) scale(1)`; cmd-wheel zoom while editing changed world transform to scale `1.47698`; toolbar zoom became `148%`; editor count still `1`."
+      ]
+    },
+    {
       "id": "phase2-text-block-popout-split",
       "status": "passed",
       "sourceDocument": "PHASE2_VERIFICATION.md",

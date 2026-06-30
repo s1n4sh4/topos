@@ -5,6 +5,7 @@ import type { CommandDispatcher } from '../commands/dispatch';
 import type { Obj, TextContent } from '../model/types';
 import { textContentFromDoc } from '../model/textContent';
 import { Math, MathLivePreview, demathifyDoc, mathifyDoc } from './math/math';
+import { MarkdownLivePreview } from './markdownLivePreview';
 import {
   handlePairedDelimiterBeforeInput,
   handlePairedDelimiterKey,
@@ -34,7 +35,7 @@ interface TextObjectEditorProps {
 export function TextObjectEditor({ obj, isNew, dispatcher, commitRef, onExit }: TextObjectEditorProps) {
   const committedRef = useRef(false);
   const editor = useEditor({
-    extensions: useMemo(() => [StarterKit, Math, MathLivePreview], []),
+    extensions: useMemo(() => [StarterKit, Math, MathLivePreview, MarkdownLivePreview], []),
     content: obj.content,
     editable: true,
     // No per-keystroke commit — the whole point of the hot-path rule.

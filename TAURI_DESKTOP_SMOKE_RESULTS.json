@@ -168,7 +168,7 @@
         "browser smoke runner output starts from `npm run browser:smoke:template` and is validated with `npm run browser:smoke:results -- --result <file>`"
       ],
       "evidence": [
-        "BROWSER_SMOKE_RESULTS.json passed for 17 scenarios: phase1-marquee-multiselect-group-drag, phase1-camera-zoom-anchor, phase1-command-undo-granularity, phase2-line-arrow-body-drag-endpoint-resize, phase2-inline-math-static-render, phase2-formula-double-click-edit, phase2-object-clipboard, phase2-text-floating-menu-removed, phase2-text-edit-transparent-background, phase2-paired-delimiter-input, phase2-text-content-hit-target, phase2-text-block-popout-split, phase2-toolbar-menu-groups, phase2-doc-canvas-workspace-entry, phase3-resize-handle-admission, tauri-web-fallback-save-open-disabled, tauri-fake-native-open-save.",
+        "BROWSER_SMOKE_RESULTS.json passed for 18 scenarios: phase1-marquee-multiselect-group-drag, phase1-camera-zoom-anchor, phase1-command-undo-granularity, phase2-line-arrow-body-drag-endpoint-resize, phase2-inline-math-static-render, phase2-formula-double-click-edit, phase2-object-clipboard, phase2-text-floating-menu-removed, phase2-text-edit-transparent-background, phase2-paired-delimiter-input, phase2-text-content-hit-target, phase2-text-editor-live-preview-camera, phase2-text-block-popout-split, phase2-toolbar-menu-groups, phase2-doc-canvas-workspace-entry, phase3-resize-handle-admission, tauri-web-fallback-save-open-disabled, tauri-fake-native-open-save.",
         "Phase 1 interaction tests still pass",
         "Phase 2 interaction smoke still passes before desktop file work is promoted",
         "Phase 3 interaction polish smoke still passes before desktop file work is promoted",
@@ -185,6 +185,7 @@
         "npm run tauri:build:app",
         "npm run tauri:bundle:check",
         "Topos.app is generated with local.topos.desktop as its bundle identifier",
+        "Topos.app generated Info.plist sets LSRequiresCarbon to false so macOS launches through the modern AppKit path",
         "Topos.app release bundle executable records the native bridge startup smoke",
         "unsigned macOS app bundle is validated without forcing the DMG path",
         "DMG packaging, signing, and notarization remain later distribution slices"
@@ -195,6 +196,7 @@
         "`npm run tauri:bundle:check` validates the generated `Topos.app` bundle, including `Info.plist`, executable presence, product name, and bundle identifier.",
         "`npm run tauri:bundle:gate` runs the release bundle startup smoke, then rebuilds and validates the unsigned app bundle for the desktop delivery slice.",
         "`src-tauri/tauri.conf.json` uses `local.topos.desktop` as the bundle identifier so macOS metadata does not conflict with the `.app` bundle extension.",
+        "Topos.app generated Info.plist sets LSRequiresCarbon to false so macOS launches through the modern AppKit path",
         "Full DMG packaging, signing, and notarization remain later distribution slices; they should not block the first reproducible `.app` desktop MVP gate."
       ],
       "evidence": [
@@ -203,8 +205,10 @@
         "`npm run tauri:bundle:check` validates the generated `Topos.app` bundle, including `Info.plist`, executable presence, product name, and bundle identifier.",
         "`npm run tauri:bundle:gate` runs the release bundle startup smoke, then rebuilds and validates the unsigned app bundle for the desktop delivery slice.",
         "`src-tauri/tauri.conf.json` uses `local.topos.desktop` as the bundle identifier so macOS metadata does not conflict with the `.app` bundle extension.",
+        "Topos.app generated Info.plist sets LSRequiresCarbon to false so macOS launches through the modern AppKit path",
         "Full DMG packaging, signing, and notarization remain later distribution slices; they should not block the first reproducible `.app` desktop MVP gate.",
         "Topos.app is generated with local.topos.desktop as its bundle identifier",
+        "Topos.app generated Info.plist sets LSRequiresCarbon to false so macOS launches through the modern AppKit path",
         "Topos.app release bundle executable records the native bridge startup smoke",
         "unsigned macOS app bundle is validated without forcing the DMG path",
         "DMG packaging, signing, and notarization remain later distribution slices"

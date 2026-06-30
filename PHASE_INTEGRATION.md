@@ -5,6 +5,25 @@ older broad Phase 2/3 prototype branch.
 
 ## Branches
 
+- Current working map, 2026-07-01:
+  - Active delivery line: `codex/tauri-scaffold-real-materialization`.
+    This is the only branch currently carrying the desktop MVP work: verified web
+    canvas behavior, native file bridge, and reproducible macOS app bundle gates.
+  - Active baseline requirement on that line: preserve text-editor live preview
+    parity while editing, including Markdown emphasis marker hiding/reveal,
+    live single-line display math, and wheel pan/zoom while a text block is
+    focused.
+  - Absorbed helper/history branches: any branch listed by
+    `git branch --merged HEAD` is already contained in the active Tauri line and
+    should not receive new work.
+  - Parked reference branches, not active work: `codex/phase2-document-template`,
+    `codex/phase3-selection-handles-core`, `codex/tauri-storage-prep`,
+    `codex/tauri-preflight-gate`, `codex/tauri-next-phase-bridge`,
+    `codex/tauri-decision-entry-plan-status-contract`, and `codex/web-full`.
+    These contain older or superseded implementation/docs history. Do not merge
+    their tree changes into the desktop MVP line; if branch topology needs to be
+    closed, merge them with the current tree kept as authoritative.
+
 - Baseline: `master`
 - Current clean integration: `codex/phase2-integration-clean`
 - Current Phase 1/2 foundation gates:
@@ -469,17 +488,14 @@ older broad Phase 2/3 prototype branch.
 
 ## Next Candidate Slices
 
-Merge only one verified capability at a time:
+Merge only one verified capability at a time. The Tauri scaffold
+materialization line is now the active delivery branch, so no separate next
+candidate branch should repeat it here.
 
-- `codex/tauri-scaffold-real-materialization`, after explicitly approving
-  `TAURI_SCAFFOLD_APPROVAL.md`. This is the exact apply branch named in
-  `TAURI_SCAFFOLD_PLAN.json`; `npm run tauri:approval:gate` is the final
-  read-only pre-approval gate and currently passes on this branch. If approved,
-  run
-  `npm run tauri:scaffold:materialize -- --apply --approval-token APPLY_TAURI_SCAFFOLD`,
-  `npm install`, `npm run tauri:readiness`, `npm run tauri:gate`,
-  `npm run tauri:dev`, and desktop smoke result validation; it is expected to
-  add `@tauri-apps/*` packages and `src-tauri/`.
+- `codex/tauri-dmg-signing-notarization`, after the unsigned macOS `Topos.app`
+  bundle gate remains reproducible on the active delivery line. This later
+  distribution slice should record deterministic DMG, signing, and notarization
+  requirements without changing the scene model or native file bridge.
 
 ## Gates
 

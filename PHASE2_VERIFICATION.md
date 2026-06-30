@@ -215,6 +215,33 @@ handle adornments that follow body-drag transforms, and one-step undo for endpoi
   - dragging from the visible content moved the text object root by exactly
     dragDelta was `(60,30)` and cleared the live transform after pointerup.
 
+### Text Editor Live Preview And Camera
+
+- Runtime: Vite dev server at `http://127.0.0.1:5174/` on
+  `codex/tauri-scaffold-real-materialization`, with IndexedDB cleared before
+  each scenario.
+- Markdown emphasis live preview:
+  - typed `**`, entered `first`, moved past the closing markers, and typed a
+    following space.
+  - after space visible text was `first `
+  - hidden markdown marker spans were two `**` runs with `display: none`
+  - markdown live strong text was `first`
+  - moving the caret back near the word made hidden markdown marker count `0`
+    and visible text returned to `**first** `
+- Display math live preview:
+  - typed `$$`, entered `x^2`, moved past the closing markers, and typed a
+    following space.
+  - display math live preview count was `1`
+  - display math `.katex` count was `1`
+  - hidden math source run count was `1`
+- Editing camera interaction:
+  - before wheel, world transform was `translate3d(0px, 0px, 0px) scale(1)`
+    and editor count stayed `1`
+  - wheel pan while editing changed world transform to
+    `translate3d(-80px, -40px, 0px) scale(1)` with editor count still `1`
+  - cmd-wheel zoom while editing changed world transform to scale `1.47698`,
+    toolbar zoom became `148%`, and editor count still `1`
+
 ### Text Block Popout Split
 
 - Runtime: Vite dev server at `http://127.0.0.1:5173/` after restart on
@@ -298,7 +325,10 @@ Conclusion: inline math, formula double-click editing, and object clipboard
 copy/paste/cut still pass on top of the current Tauri gate branch, and text
 editing no longer renders a per-object floating format menu or forced opaque
 editing background. Paired delimiter input now preserves editable source markers
-for `$`, `$$`, `*`, and `**`, including selection wrapping. Static text now
+for `$`, `$$`, `*`, and `**`, including selection wrapping. Text editing now
+also live-previews markdown emphasis markers and display math source while
+preserving editable source near the caret, and wheel pan / cmd-wheel zoom stay
+available while a text block is being edited. Static text now
 keeps the command-layer drag root separate from the visible content hit target,
 so blank space inside a text block falls through to the canvas while visible
 text remains selectable and draggable. Text block popout now splits one

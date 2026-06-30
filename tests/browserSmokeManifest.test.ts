@@ -86,6 +86,7 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
       'phase2-text-edit-transparent-background',
       'phase2-paired-delimiter-input',
       'phase2-text-content-hit-target',
+      'phase2-text-editor-live-preview-camera',
       'phase2-text-block-popout-split',
       'phase2-toolbar-menu-groups',
       'phase2-doc-canvas-workspace-entry',
@@ -133,6 +134,13 @@ test('browser smoke manifest lists the required Phase 1/2 scenarios', () => {
   assert.ok(textHitTarget.assertions.includes('clicking text block blank area falls through to the viewport'));
   assert.ok(textHitTarget.requiredEvidenceTokens.includes('elementAtBlank was `viewport`'));
   assert.ok(textHitTarget.requiredEvidenceTokens.includes('dragDelta was `(60,30)`'));
+  const livePreviewCamera = scenarios.find((scenario) => scenario.id === 'phase2-text-editor-live-preview-camera');
+  assert.ok(livePreviewCamera);
+  assert.deepEqual(livePreviewCamera.issues, ['TESS-002', 'TESS-006']);
+  assert.ok(livePreviewCamera.assertions.includes('markdown emphasis source markers reappear when the caret returns near the formatted source'));
+  assert.ok(livePreviewCamera.assertions.includes('cmd-wheel zoom remains available while a text block is being edited'));
+  assert.ok(livePreviewCamera.requiredEvidenceTokens.includes('display math `.katex` count was `1`'));
+  assert.ok(livePreviewCamera.requiredEvidenceTokens.includes('toolbar zoom became `148%`'));
   const textSplit = scenarios.find((scenario) => scenario.id === 'phase2-text-block-popout-split');
   assert.ok(textSplit);
   assert.deepEqual(textSplit.issues, ['TESS-012']);

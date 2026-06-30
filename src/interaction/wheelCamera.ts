@@ -1,5 +1,6 @@
 import type { Camera, ScreenPoint } from '../camera/types';
 import { clampZoom, zoomAtCursor } from '../camera/transform';
+import type { PointerMode } from './state-machine';
 
 export const WHEEL_ZOOM_SENSITIVITY = 0.0015;
 
@@ -13,4 +14,8 @@ export function zoomCameraByWheel(camera: Camera, cursor: ScreenPoint, deltaY: n
     clampZoom(camera.k * Math.exp(-deltaY * WHEEL_ZOOM_SENSITIVITY)),
     camera,
   );
+}
+
+export function canHandleWheelCamera(mode: PointerMode): boolean {
+  return mode.kind === 'idle' || mode.kind === 'editing';
 }
