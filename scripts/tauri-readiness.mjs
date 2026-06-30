@@ -26,6 +26,7 @@ const requiredFrontendFiles = [
   'src/platform/tauriBridgeSmoke.ts',
   'src/ui/mountApp.tsx',
   'scripts/tauri-native-bridge-smoke.mjs',
+  'scripts/tauri-desktop-smoke-results.mjs',
 ];
 
 const frontendTokenChecks = [
@@ -270,6 +271,7 @@ function checkPackage(packageJson) {
     'tauri:smoke:results',
     'tauri:smoke:template',
     'tauri:smoke:write-template',
+    'tauri:smoke:write-observed',
     'tauri:smoke:verified',
     'tauri:bridge-smoke',
     'tauri:readiness',
@@ -290,6 +292,7 @@ function checkPackage(packageJson) {
     }
   }
   checkPackageScriptContains(packageJson, 'tauri:bridge-smoke', 'scripts/tauri-native-bridge-smoke.mjs');
+  checkPackageScriptContains(packageJson, 'tauri:smoke:write-observed', 'scripts/tauri-desktop-smoke-results.mjs');
 
   for (const command of approvalCommands) {
     const scriptName = getNpmRunScriptName(command.command);

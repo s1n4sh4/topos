@@ -45,12 +45,21 @@ export interface TauriBridgeSmokeResult {
 }
 
 interface DocumentSessionSmokeSummary {
+  initialDisplayName: string;
+  initialDirty: boolean;
+  dirtyAfterMutation: boolean;
+  cleanAfterSaveAs: boolean;
+  cleanAfterSave: boolean;
   saveAsRefName: string;
   saveDefaultName: string;
   openRefName: string;
   objectCount: number;
   zOrder: string;
   rectPosition: string;
+  legacyOpenRefName: string;
+  invalidOpenPreservedRectPosition: string;
+  canceledSavePreservedContents: boolean;
+  canceledOpenPreservedSnapshot: boolean;
 }
 
 export function tauriBridgeSmokeConfigFromEnv(env: TauriBridgeSmokeEnv): TauriBridgeSmokeConfig | null {
@@ -81,8 +90,13 @@ export async function runTauriBridgeStartupSmoke(
         `Tauri bridge startup smoke ran after @tauri-apps/api/core.isTauri() and bootstrapToposTauriApp installed the native bridge.`,
         `Native bridge wrote and read ${fixturePath} through the Tauri read/write command adapter.`,
         `Round-tripped Topos document preserved object count ${snapshot.objects.size} and z-order ${snapshot.z.join(',')}.`,
+        `New document starts as ${sessionSummary.initialDisplayName} with dirty=${sessionSummary.initialDirty}, then a command-layer mutation sets dirty=${sessionSummary.dirtyAfterMutation}.`,
         `DocumentSession.saveAs used native default name ${sessionSummary.saveDefaultName} and returned ${sessionSummary.saveAsRefName}.`,
-        `DocumentSession.save and DocumentSession.open round-tripped through NativeDocumentRepository with object count ${sessionSummary.objectCount}, z-order ${sessionSummary.zOrder}, and rect position ${sessionSummary.rectPosition}.`,
+        `Save As writes a .topos file and marks the session clean=${sessionSummary.cleanAfterSaveAs}.`,
+        `DocumentSession.save and DocumentSession.open round-tripped through NativeDocumentRepository with clean=${sessionSummary.cleanAfterSave}, object count ${sessionSummary.objectCount}, z-order ${sessionSummary.zOrder}, and rect position ${sessionSummary.rectPosition}.`,
+        `Open still accepts legacy .tessera files through NativeDocumentRepository: ${sessionSummary.legacyOpenRefName}.`,
+        `Open validates a .topos file before replacing the scene; invalid open preserved rect position ${sessionSummary.invalidOpenPreservedRectPosition}.`,
+        `Native picker cancellation leaves the current dirty document intact and does not overwrite the saved file: saveCanceledPreserved=${sessionSummary.canceledSavePreservedContents}, openCanceledPreserved=${sessionSummary.canceledOpenPreservedSnapshot}.`,
       ],
     });
     await bridge.writeTextFile(config.resultPath, `${JSON.stringify(result, null, 2)}\n`);
@@ -112,14 +126,33 @@ async function runDocumentSessionRoundtrip(
   const openedStore = new ModelStore({ persist: false, seed: false });
   const openedDispatcher = new CommandDispatcher(openedStore);
   const openedSession = new DocumentSession(openedStore, openedDispatcher, repository);
+  const invalidPath = fixturePath.replace(/\.topos$/, '-invalid.topos');
+  const legacyPath = fixturePath.replace(/\.topos$/, '.tessera');
 
   try {
     await store.ready;
     await openedStore.ready;
     session.replaceWithSnapshot(null, createSmokeSnapshot());
+    const initialState = session.getState();
+    if (initialState.displayName !== 'Untitled.topos') {
+      throw new Error(`unexpected initial document name: ${initialState.displayName}`);
+    }
+    if (initialState.dirty) {
+      throw new Error('new document should start clean before model mutation');
+    }
+
+    dispatcher.dispatch({ kind: 'moveObjects', ids: ['tauri-smoke-text'], dx: 0, dy: 0 });
+    if (session.getState().dirty) {
+      throw new Error('no-op command unexpectedly dirtied the new document');
+    }
+    dispatcher.dispatch({ kind: 'moveObjects', ids: ['tauri-smoke-text'], dx: 4, dy: 0 });
+    if (!session.getState().dirty) {
+      throw new Error('new document did not become dirty after command-layer mutation');
+    }
+    dispatcher.dispatch({ kind: 'moveObjects', ids: ['tauri-smoke-text'], dx: -4, dy: 0 });
 
     const savedRef = await session.saveAs('Tauri Session Smoke');
-    picker.verifySavePicker();
+    picker.verifySavePickerAt(0, 'Tauri Session Smoke.topos');
     if (savedRef.id !== fixturePath) {
       throw new Error(`DocumentSession.saveAs returned unexpected path: ${savedRef.id}`);
     }
@@ -140,19 +173,65 @@ async function runDocumentSessionRoundtrip(
     }
 
     const openRef = await repository.pickOpenRef();
-    picker.verifyOpenPicker();
+    picker.verifyOpenPickerAt(0);
     if (!openRef) throw new Error('native open picker returned no document ref');
     await openedSession.open(openRef);
     const openedSnapshot = openedStore.getSnapshot();
     verifySmokeSnapshot(openedSnapshot, { rectX: 108, rectY: 136 });
 
+    const savedContents = await bridge.readTextFile(fixturePath);
+    picker.savePath = null;
+    await expectRejected(() => session.saveAs('Canceled Session Smoke'), 'save cancellation should reject');
+    picker.verifySavePickerAt(1, 'Canceled Session Smoke.topos');
+    const afterCanceledSave = await bridge.readTextFile(fixturePath);
+    if (afterCanceledSave !== savedContents) {
+      throw new Error('native save cancellation changed the saved document contents');
+    }
+
+    picker.openPath = null;
+    const canceledOpenRef = await repository.pickOpenRef();
+    picker.verifyOpenPickerAt(1);
+    if (canceledOpenRef !== null) {
+      throw new Error('native open cancellation returned a document ref');
+    }
+    const canceledOpenPreservedSnapshot = rectPosition(openedStore.getSnapshot()) === '108,136';
+
+    await bridge.writeTextFile(invalidPath, '{"format":"topos.scene","version":1,"objects":[],"z":["missing"]}\n');
+    picker.openPath = invalidPath;
+    const invalidRef = await repository.pickOpenRef();
+    picker.verifyOpenPickerAt(2);
+    if (!invalidRef) throw new Error('invalid fixture open picker returned no document ref');
+    await expectRejected(() => openedSession.open(invalidRef), 'invalid open should reject');
+    const invalidOpenPreservedRectPosition = rectPosition(openedStore.getSnapshot());
+    if (invalidOpenPreservedRectPosition !== '108,136') {
+      throw new Error(`invalid open replaced the current scene: ${invalidOpenPreservedRectPosition}`);
+    }
+
+    const legacyContents = savedContents.replace('"format": "topos.scene"', '"format": "tessera.scene"');
+    await bridge.writeTextFile(legacyPath, legacyContents);
+    picker.openPath = legacyPath;
+    const legacyRef = await repository.pickOpenRef();
+    picker.verifyOpenPickerAt(3);
+    if (!legacyRef) throw new Error('legacy fixture open picker returned no document ref');
+    await openedSession.open(legacyRef);
+    verifySmokeSnapshot(openedStore.getSnapshot(), { rectX: 108, rectY: 136 });
+
     return {
+      initialDisplayName: initialState.displayName,
+      initialDirty: initialState.dirty,
+      dirtyAfterMutation: true,
+      cleanAfterSaveAs: !session.getState().dirty,
+      cleanAfterSave: !session.getState().dirty,
       saveAsRefName: savedRef.name,
       saveDefaultName: picker.saveOptions[0]?.defaultName ?? '',
       openRefName: openRef.name,
       objectCount: openedSnapshot.objects.size,
       zOrder: openedSnapshot.z.join(','),
       rectPosition: rectPosition(openedSnapshot),
+      legacyOpenRefName: legacyRef.name,
+      invalidOpenPreservedRectPosition,
+      canceledSavePreservedContents: afterCanceledSave === savedContents,
+      canceledOpenPreservedSnapshot,
     };
   } finally {
     session.destroy();
@@ -165,11 +244,16 @@ async function runDocumentSessionRoundtrip(
 class DeterministicPickerBridge implements NativeFileBridge {
   readonly saveOptions: NativeSaveFileOptions[] = [];
   readonly openOptions: NativeOpenFileOptions[] = [];
+  savePath: string | null;
+  openPath: string | null;
 
   constructor(
     private readonly bridge: NativeFileBridge,
-    private readonly fixturePath: string,
-  ) {}
+    fixturePath: string,
+  ) {
+    this.savePath = fixturePath;
+    this.openPath = fixturePath;
+  }
 
   readTextFile(path: string): Promise<string> {
     return this.bridge.readTextFile(path);
@@ -179,32 +263,33 @@ class DeterministicPickerBridge implements NativeFileBridge {
     return this.bridge.writeTextFile(path, contents);
   }
 
-  async pickSaveFile(options: NativeSaveFileOptions): Promise<string> {
+  async pickSaveFile(options: NativeSaveFileOptions): Promise<string | null> {
     this.saveOptions.push(options);
-    return this.fixturePath;
+    return this.savePath;
   }
 
-  async pickOpenFile(options: NativeOpenFileOptions): Promise<string> {
+  async pickOpenFile(options: NativeOpenFileOptions): Promise<string | null> {
     this.openOptions.push(options);
-    return this.fixturePath;
+    return this.openPath;
   }
 
-  verifySavePicker(): void {
-    if (this.saveOptions.length !== 1) {
-      throw new Error(`expected one native save picker call, got ${this.saveOptions.length}`);
+  verifySavePickerAt(index: number, defaultName: string): void {
+    const options = this.saveOptions[index];
+    if (!options) {
+      throw new Error(`expected native save picker call at ${index}, got ${this.saveOptions.length}`);
     }
-    const [options] = this.saveOptions;
-    if (options.defaultName !== 'Tauri Session Smoke.topos') {
+    if (options.defaultName !== defaultName) {
       throw new Error(`unexpected native save default name: ${options.defaultName}`);
     }
     verifyToposFilter(options.filters);
   }
 
-  verifyOpenPicker(): void {
-    if (this.openOptions.length !== 1) {
-      throw new Error(`expected one native open picker call, got ${this.openOptions.length}`);
+  verifyOpenPickerAt(index: number): void {
+    const options = this.openOptions[index];
+    if (!options) {
+      throw new Error(`expected native open picker call at ${index}, got ${this.openOptions.length}`);
     }
-    verifyToposFilter(this.openOptions[0]?.filters ?? []);
+    verifyToposFilter(options.filters);
   }
 }
 
@@ -270,6 +355,15 @@ function rectPosition(snapshot: Snapshot): string {
   return `${rect.x},${rect.y}`;
 }
 
+async function expectRejected(fn: () => Promise<unknown>, message: string): Promise<void> {
+  try {
+    await fn();
+  } catch {
+    return;
+  }
+  throw new Error(message);
+}
+
 function fixturePathFromResultPath(resultPath: string): string {
   return resultPath.replace(/(?:\.json)?$/, '.topos');
 }
@@ -300,6 +394,10 @@ function createSmokeResult(input: {
         'DocumentSession.saveAs creates a document through NativeDocumentRepository',
         'DocumentSession.save updates the same native document ref after a command-layer mutation',
         'DocumentSession.open loads the same native document through NativeDocumentRepository',
+        'native save picker cancellation rejects without overwriting the saved file',
+        'native open picker cancellation leaves the current document snapshot unchanged',
+        'invalid open validates before replacing the current scene',
+        'legacy .tessera documents open through the native repository path',
       ],
       evidence: input.evidence,
       ...(input.error ? { error: input.error } : {}),

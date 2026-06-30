@@ -59,6 +59,8 @@ test('runTauriBridgeStartupSmoke writes and reads a Topos fixture through the br
   assert.equal(result.result.fixturePath, '/tmp/topos-bridge-smoke/result.topos');
   assert.ok(bridge.files.get('/tmp/topos-bridge-smoke/result.topos')?.includes('"format": "topos.scene"'));
   assert.ok(result.result.evidence.join('\n').includes('DocumentSession.save and DocumentSession.open'));
+  assert.ok(result.result.evidence.join('\n').includes('Open still accepts legacy .tessera files'));
+  assert.ok(result.result.evidence.join('\n').includes('Native picker cancellation leaves the current dirty document intact'));
 
   const fixture = parseToposDocument(bridge.files.get('/tmp/topos-bridge-smoke/result.topos') ?? '');
   const rect = fixture.objects.get('tauri-smoke-rect');
@@ -70,6 +72,8 @@ test('runTauriBridgeStartupSmoke writes and reads a Topos fixture through the br
   assert.equal(writtenResult.runner.commit, 'abc123');
   assert.equal(writtenResult.result.status, 'passed');
   assert.ok(writtenResult.result.evidence.join('\n').includes('Native bridge wrote and read'));
+  assert.ok(writtenResult.result.assertions.includes('invalid open validates before replacing the current scene'));
+  assert.ok(writtenResult.result.assertions.includes('legacy .tessera documents open through the native repository path'));
 });
 
 test('runTauriBridgeStartupSmoke records a failed result when the bridge roundtrip fails', async () => {

@@ -292,6 +292,9 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
 - `npm run tauri:smoke:template` emits a pending desktop smoke result template.
 - `npm run tauri:smoke:write-template` writes
   `TAURI_DESKTOP_SMOKE_RESULTS.json` for the observed desktop run.
+- `npm run tauri:smoke:write-observed` writes
+  `TAURI_DESKTOP_SMOKE_RESULTS.json` from the observed Tauri runtime and
+  browser smoke evidence.
 - `npm run tauri:smoke:verified` validates `TAURI_DESKTOP_SMOKE_RESULTS.json`
   after real desktop evidence is recorded.
 - `npm run tauri:smoke:results -- --result <file>` validates desktop smoke

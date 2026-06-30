@@ -166,6 +166,8 @@ function writePackageJson(root: string, options: FixtureOptions): void {
     'tauri:smoke:template': 'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --print-template',
     'tauri:smoke:write-template':
       'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --write-template TAURI_DESKTOP_SMOKE_RESULTS.json',
+    'tauri:smoke:write-observed':
+      'node scripts/tauri-desktop-smoke-results.mjs --output TAURI_DESKTOP_SMOKE_RESULTS.json',
     'tauri:smoke:verified':
       'node scripts/browser-smoke-results.mjs --manifest TAURI_DESKTOP_SMOKE_MANIFEST.json --result TAURI_DESKTOP_SMOKE_RESULTS.json',
     'tauri:bridge-smoke': 'node scripts/tauri-native-bridge-smoke.mjs',
@@ -346,6 +348,7 @@ function writeRequiredFrontendFiles(root: string, planOverrides: Record<string, 
   );
   writeText(root, 'src/ui/mountApp.tsx', 'export function mountToposApp() {}\nexport const mountTesseraApp = mountToposApp;\n');
   writeText(root, 'scripts/tauri-native-bridge-smoke.mjs', '#!/usr/bin/env node\n');
+  writeText(root, 'scripts/tauri-desktop-smoke-results.mjs', '#!/usr/bin/env node\n');
 }
 
 function writeScaffoldPlan(root: string, overrides: Record<string, unknown>): void {

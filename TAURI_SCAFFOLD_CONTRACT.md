@@ -250,6 +250,9 @@ The first scaffold is not complete until these checks pass:
 - `npm run tauri:smoke:required`
 - `npm run tauri:smoke:template`
 - `npm run tauri:smoke:write-template`
+- `npm run tauri:smoke:write-observed` writes
+  `TAURI_DESKTOP_SMOKE_RESULTS.json` from the observed Tauri runtime and browser
+  smoke evidence
 - `npm run tauri:smoke:verified`
 - `npm run tauri:smoke:results -- --result <file>`
 - `npm run tauri:bridge-smoke` records a real Tauri native bridge startup
