@@ -12,39 +12,38 @@ Long-term roadmap lives in `PROJECT_PLAN.md`. Stay on the current goal below.
 
 ## CURRENT GOAL (build this, nothing more)
 
-Advance the **Tauri desktop shell** while preserving the latest verified web
-canvas behavior.
+Advance the scaffolded **Tauri desktop shell** toward a distributable desktop
+MVP while preserving the latest verified web canvas behavior.
 
 1. **Preserve the web baseline** — keep the current Phase 1/2/3 behavior working
-   on the Tauri apply branch: camera/pan/zoom, selection/marquee/group drag,
+   on the Tauri branch: camera/pan/zoom, selection/marquee/group drag,
    line/arrow body drag and endpoint resize, text/formula rendering/editing,
    object clipboard, resize handles, and the current toolbar/workspace flows.
-2. **Materialize the Tauri scaffold only from the approved apply branch** —
-   `codex/tauri-scaffold-real-materialization` is the integration/apply branch.
-   Do not add `@tauri-apps/*` packages or `src-tauri/` from another branch.
-3. **Wire native open/save through the existing document repository bridge** —
-   Tauri must provide the native file bridge; it must not own the scene model.
-4. **Verify desktop behavior with the existing gates and smoke contracts** —
-   keep `npm run tauri:gate` green before scaffold approval, then run the
-   post-approval Tauri runbook and desktop smoke validation after scaffold apply.
+2. **Keep the native file bridge stable** — Open / Save As / Save must continue
+   to go through `DocumentRepository` / `NativeDocumentRepository`; Tauri still
+   provides only the native file bridge and must not own the scene model.
+3. **Add build/bundle gates for the desktop MVP** — make the macOS `.app`
+   bundle build reproducibly with `npm run tauri:bundle:gate`, keep bundle
+   metadata aligned with Topos naming, and record DMG/signing/notarization as a
+   later distribution slice if it is not deterministic locally.
+4. **Verify desktop behavior with existing gates and smoke contracts** — keep
+   `npm run tauri:gate`, `npm run tauri:smoke:verified`, and
+   `npm run browser:smoke:verified` green while adding desktop delivery checks.
 
 All model mutations still go through the **command layer** (see below). **Yjs**
 provides undo/redo. Phase work is now a regression baseline, not the main line
 unless it blocks Tauri or loses an already verified behavior.
 
 ### Acceptance criteria (definition of done for this goal)
-- [ ] The Tauri apply branch contains the latest verified web functionality; no
-      known Phase 1/2/3 regression is introduced while moving toward desktop.
-- [ ] `npm run tauri:approval:gate` passes from
-      `codex/tauri-scaffold-real-materialization` immediately before explicit
-      scaffold approval.
-- [ ] After explicit approval, the scaffold apply runbook in
-      `TAURI_SCAFFOLD_APPROVAL.md` succeeds: approval-ready, apply-preflight,
-      tokenized materialize, `npm install`, readiness, promotion gate,
-      `npm run tauri:dev`, and desktop smoke validation.
-- [ ] Native Open / Save As / Save use the existing document repository bridge,
-      preserve undo/session semantics, and handle picker cancellation without
-      corrupting the current document.
+- [ ] The Tauri branch contains the latest verified web functionality; no known
+      Phase 1/2/3 regression is introduced while moving toward desktop delivery.
+- [ ] Native Open / Save As / Save continue to use the existing document
+      repository bridge, preserve undo/session semantics, and handle picker
+      cancellation without corrupting the current document.
+- [ ] `npm run tauri:bundle:gate` produces and validates the macOS `Topos.app`
+      bundle metadata and executable from the scaffolded Tauri shell.
+- [ ] `npm run tauri:gate`, `npm run tauri:smoke:verified`, and
+      `npm run browser:smoke:verified` pass after bundle-gate changes.
 - [ ] Strict TypeScript and the interaction hot-path rules remain enforced by
       the existing gates.
 
@@ -138,6 +137,8 @@ npm run dev        # dev server
 npm run build      # production build
 npm run typecheck  # tsc --noEmit
 npm run test       # focused engine tests
+npm run tauri:gate # Tauri/web promotion gate
+npm run tauri:bundle:gate # production macOS .app bundle gate
 ```
 
 (Adjust if the actual scaffold differs; keep this file updated when you do.)

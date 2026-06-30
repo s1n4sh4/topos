@@ -40,6 +40,9 @@
     "tauri:gate": "node scripts/tauri-readiness.mjs --with-web-gates",
     "tauri:rust:test": "cargo test --manifest-path src-tauri/Cargo.toml",
     "tauri:dev": "tauri dev",
+    "tauri:build:app": "tauri build --bundles app --no-sign",
+    "tauri:bundle:check": "node scripts/tauri-bundle-check.mjs",
+    "tauri:bundle:gate": "npm run tauri:build:app && npm run tauri:bundle:check",
     "tauri:build": "tauri build"
   },
   "dependencies": {

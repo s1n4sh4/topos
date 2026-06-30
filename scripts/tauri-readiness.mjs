@@ -27,6 +27,7 @@ const requiredFrontendFiles = [
   'src/ui/mountApp.tsx',
   'scripts/tauri-native-bridge-smoke.mjs',
   'scripts/tauri-desktop-smoke-results.mjs',
+  'scripts/tauri-bundle-check.mjs',
 ];
 
 const frontendTokenChecks = [
@@ -276,6 +277,9 @@ function checkPackage(packageJson) {
     'tauri:bridge-smoke',
     'tauri:readiness',
     'tauri:gate',
+    'tauri:build:app',
+    'tauri:bundle:check',
+    'tauri:bundle:gate',
   ]) {
     if (typeof packageJson.scripts?.[script] === 'string') {
       pass(`package script: ${script}`);
@@ -293,6 +297,10 @@ function checkPackage(packageJson) {
   }
   checkPackageScriptContains(packageJson, 'tauri:bridge-smoke', 'scripts/tauri-native-bridge-smoke.mjs');
   checkPackageScriptContains(packageJson, 'tauri:smoke:write-observed', 'scripts/tauri-desktop-smoke-results.mjs');
+  checkPackageScriptContains(packageJson, 'tauri:build:app', 'tauri build --bundles app --no-sign');
+  checkPackageScriptContains(packageJson, 'tauri:bundle:check', 'scripts/tauri-bundle-check.mjs');
+  checkPackageScriptContains(packageJson, 'tauri:bundle:gate', 'npm run tauri:build:app');
+  checkPackageScriptContains(packageJson, 'tauri:bundle:gate', 'npm run tauri:bundle:check');
 
   for (const command of approvalCommands) {
     const scriptName = getNpmRunScriptName(command.command);
@@ -463,6 +471,18 @@ function checkScaffoldConfig() {
     pass('tauri.conf.json productName is Topos');
   } else {
     fail('tauri.conf.json productName must be Topos');
+  }
+
+  if (config.identifier === 'local.topos.desktop') {
+    pass('tauri.conf.json identifier is local.topos.desktop');
+  } else {
+    fail('tauri.conf.json identifier must be local.topos.desktop');
+  }
+
+  if (typeof config.identifier === 'string' && !config.identifier.endsWith('.app')) {
+    pass('tauri.conf.json identifier does not end with .app');
+  } else {
+    fail('tauri.conf.json identifier must not end with .app');
   }
 
   if (config.build?.beforeDevCommand === 'npm run dev -- --host 127.0.0.1') {

@@ -305,6 +305,18 @@ Add the actual Tauri shell and wire it to the existing frontend bridge contract:
   round-trip through `NativeDocumentRepository` in the Tauri runtime.
 - `npm run tauri:gate` passes before and after the scaffold exists.
 - `npm run tauri:rust:test` passes once `src-tauri/` exists.
+- `npm run tauri:build:app` builds an unsigned macOS `.app` bundle without
+  forcing the DMG path.
+- `npm run tauri:bundle:check` validates the generated `Topos.app` bundle,
+  including `Info.plist`, executable presence, product name, and bundle
+  identifier.
+- `npm run tauri:bundle:gate` runs the app-bundle build and bundle check
+  together for the desktop delivery slice.
+- `src-tauri/tauri.conf.json` uses `local.topos.desktop` as the bundle
+  identifier so macOS metadata does not conflict with the `.app` bundle
+  extension.
+- Full DMG packaging, signing, and notarization remain later distribution
+  slices; they should not block the first reproducible `.app` desktop MVP gate.
 - index.html / src/main.tsx installs the Tauri native bridge before React
   mounts when launched by npm run tauri:dev.
 - New document starts as untitled and dirty only after a model mutation.

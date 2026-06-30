@@ -1,5 +1,6 @@
 declare module 'node:test' {
   export function test(name: string, fn: () => void | Promise<void>): void;
+  export function test(name: string, options: { skip?: boolean | string }, fn: () => void | Promise<void>): void;
 }
 
 declare module 'node:assert/strict' {
@@ -31,7 +32,7 @@ declare module 'node:fs' {
   export function mkdirSync(path: string, options?: { recursive?: boolean }): string | undefined;
   export function readFileSync(path: string, encoding: 'utf8'): string;
   export function rmSync(path: string, options?: { recursive?: boolean; force?: boolean }): void;
-  export function writeFileSync(path: string, data: string): void;
+  export function writeFileSync(path: string, data: string, options?: { mode?: number }): void;
 }
 
 declare module 'node:os' {
@@ -48,4 +49,5 @@ declare const process: {
   cwd(): string;
   execPath: string;
   pid: number;
+  platform: string;
 };

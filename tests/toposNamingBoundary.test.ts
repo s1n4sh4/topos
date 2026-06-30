@@ -44,7 +44,7 @@ test('Topos is the user-facing product name while compatibility protocol names a
   assert.ok(read('src/platform/tauriNativeFileBridge.ts').includes("TAURI_WRITE_TEXT_FILE_COMMAND = 'topos_write_text_file'"));
   assert.ok(read('BROWSER_SMOKE_MANIFEST.json').includes('Topos object MIME payload'));
   assert.equal(tauriConfig.productName, 'Topos');
-  assert.equal(tauriConfig.identifier, 'local.topos.app');
+  assert.equal(tauriConfig.identifier, 'local.topos.desktop');
   assert.equal(tauriWindows[0]?.title, 'Topos');
 
   assert.ok(namingDoc.includes('.topos'));

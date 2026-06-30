@@ -173,6 +173,9 @@ function writePackageJson(root: string, options: FixtureOptions): void {
     'tauri:bridge-smoke': 'node scripts/tauri-native-bridge-smoke.mjs',
     'tauri:readiness': 'node scripts/tauri-readiness.mjs',
     'tauri:gate': 'node scripts/tauri-readiness.mjs --with-web-gates',
+    'tauri:build:app': 'tauri build --bundles app --no-sign',
+    'tauri:bundle:check': 'node scripts/tauri-bundle-check.mjs',
+    'tauri:bundle:gate': 'npm run tauri:build:app && npm run tauri:bundle:check',
   };
   if (options.omitApprovalPacketScript) {
     delete scripts['tauri:approval:packet'];
@@ -349,6 +352,7 @@ function writeRequiredFrontendFiles(root: string, planOverrides: Record<string, 
   writeText(root, 'src/ui/mountApp.tsx', 'export function mountToposApp() {}\nexport const mountTesseraApp = mountToposApp;\n');
   writeText(root, 'scripts/tauri-native-bridge-smoke.mjs', '#!/usr/bin/env node\n');
   writeText(root, 'scripts/tauri-desktop-smoke-results.mjs', '#!/usr/bin/env node\n');
+  writeText(root, 'scripts/tauri-bundle-check.mjs', '#!/usr/bin/env node\n');
 }
 
 function writeScaffoldPlan(root: string, overrides: Record<string, unknown>): void {
@@ -422,6 +426,7 @@ function writeCompleteScaffold(root: string): void {
     JSON.stringify(
       {
         productName: 'Topos',
+        identifier: 'local.topos.desktop',
         build: {
           beforeDevCommand: 'npm run dev -- --host 127.0.0.1',
           beforeBuildCommand: 'npm run build',
@@ -483,6 +488,9 @@ test('Tauri readiness passes before scaffold exists when frontend contract is pr
   assert.ok(result.stdout.includes('package script: tauri:approval:decision'));
   assert.ok(result.stdout.includes('package script: tauri:approval:decision:json'));
   assert.ok(result.stdout.includes('package script: tauri:approval:gate'));
+  assert.ok(result.stdout.includes('package script: tauri:build:app'));
+  assert.ok(result.stdout.includes('package script: tauri:bundle:check'));
+  assert.ok(result.stdout.includes('package script: tauri:bundle:gate'));
   assert.ok(result.stdout.includes('approval packet package script exists: tauri:approval:packet'));
   assert.ok(result.stdout.includes('approval decision package script exists: tauri:approval:decision'));
   assert.ok(result.stdout.includes('approval decision JSON package script exists: tauri:approval:decision:json'));
@@ -758,6 +766,8 @@ test('Tauri readiness passes when scaffold contract is complete', () => {
   assert.ok(result.stdout.includes('devDependencies: @tauri-apps/cli'));
   assert.ok(result.stdout.includes('package-lock.json package entry: node_modules/@tauri-apps/api'));
   assert.ok(result.stdout.includes('tauri.conf.json productName is Topos'));
+  assert.ok(result.stdout.includes('tauri.conf.json identifier is local.topos.desktop'));
+  assert.ok(result.stdout.includes('tauri.conf.json identifier does not end with .app'));
 });
 
 test('Tauri readiness uses scaffold plan package changes after scaffold exists', () => {
